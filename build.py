@@ -57,7 +57,7 @@ def pay_month(raw, side):
     s = re.sub(r'(?<=\d),(?=\d{1,2}\b)', '.', s) if side == 'fr' else s       # 12,50 € -> 12.50
     s = s.replace(',', '')
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
-    if re.search(r'\bconvention\b|\bccn\b|\bgrille\b', s):   # 'selon convention 66' names a pay scale, not an amount
+    if re.search(r'\bconvention\b|\bccn\b|\bgrille\b', s) and not re.search(r'[€$ƒ]|\beuros?\b', s):   # 'selon convention 66' names a scale, not an amount
         return None
     if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
@@ -964,6 +964,7 @@ def selftest():
     assert pay_month('Chauffeur $2000/mo', 'nl') == (2000, 2000)
     assert pay_month('Horaire de 13.0 Euros à 14.0 Euros', 'fr') == (2249, 2422)
     assert pay_month('Annuel de 25000.0 Euros à 30000.0 Euros - télétravail, horaires flexibles', 'fr') == (2083, 2500)
+    assert pay_month('2 800 € à 3 000 € par mois. Selon grille de salaire', 'fr') == (2800, 3000)
     assert pay_month('Selon convention Nationale 66', 'fr') is None and pay_month("14 bruts de l'heure", 'fr') == (2422, 2422)
     assert pay_month('42 - 48 k€ brut annuel', 'fr') == (3500, 4000) and pay_month('à partir de 30 000,00€ par an', 'fr') == (2500, 2500)
     assert pay_month('1 800 € / mois', 'fr') == (1800, 1800) and pay_month('12,50 €/h', 'fr') == (2162, 2162)
