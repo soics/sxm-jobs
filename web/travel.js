@@ -16,7 +16,11 @@
   }
 
   const on = (r, id) => r[2].includes(id);
-  const cheapest = (list) => list.reduce((best, x) => (best && best.fare != null && (x.fare == null || best.fare <= x.fare) ? best : x), null);
+  // Best option: fares known first, then the cheaper one (mixed-currency legs compared by their plain
+  // sum, never shown), then checked routes.
+  const rank = (x) => [x.fare != null ? 0 : x.known ? 1 : 2, x.fare != null ? x.fare : x.cost || 0, x.verified ? 0 : 1];
+  const better = (x, y) => { const a = rank(x), b = rank(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+  const cheapest = (list) => list.reduce((best, x) => (best && !better(x, best) ? best : x), null);
 
   // Buses each way between two districts: n 0 (same district), 1, 2, or null (unknown).
   function buses(from, to) {
@@ -32,7 +36,7 @@
         if (a === b || !on(b, to) || !a[2].some((s) => on(b, s))) continue;
         // never add fares in different currencies
         const same = a[3] != null && b[3] != null && a[4] === b[4];
-        two.push({ n: 2, routes: [a[0], b[0]], fare: same ? a[3] + b[3] : null, currency: same ? a[4] : null, verified: Boolean(a[5] && b[5]) });
+        two.push({ n: 2, routes: [a[0], b[0]], fare: same ? a[3] + b[3] : null, currency: same ? a[4] : null, verified: Boolean(a[5] && b[5]), known: a[3] != null && b[3] != null, cost: (a[3] || 0) + (b[3] || 0) });
       }
     }
     return two.length ? cheapest(two) : { n: null, routes: [], fare: null, currency: null, verified: false };

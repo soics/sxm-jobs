@@ -19,4 +19,7 @@ assert.strictEqual(T.km('x', 18, -63), null);
 assert.strictEqual(T.km('a', '', ''), null);
 const k = T.km('a', 18.04, -63.1); // about 5.7 km
 assert(k > 5 && k < 6.5, k);
+// two changes, mixed currencies: the cheaper pair wins, and the internal cost is not shown as a fare
+self.SXMJ_ROUTES.routes.push(['r4', 'B-D long way', ['b', 'x2', 'd'], 5, 'EUR', false]);
+const bd2 = T.buses('a', 'd'); assert.deepStrictEqual(bd2.routes.slice(0, 1), ['r1s']);
 console.log('travel.js self-check passed');

@@ -1,13 +1,18 @@
 id	name	stops	fare	currency	verified	confidence	source
-nl-1	Line 1 Philipsburg - Marigot	philipsburg cul-de-sac cole-bay concordia marigot	2.00	USD	0	high	https://www.visitstmaarten.com/?p=10251; https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
-nl-1-senna	Line 1 short: Philipsburg - Bush Road	philipsburg cul-de-sac	1.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-1-colebay	Line 1/2 short: Philipsburg - Cole Bay	philipsburg cul-de-sac cole-bay	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-2	Line 2 Philipsburg - Maho - Mullet Bay	philipsburg cul-de-sac cole-bay simpson-bay airport maho mullet-bay	2.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251; https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
-nl-2-simpson	Line 2 short: Philipsburg - Simpson Bay	philipsburg cole-bay simpson-bay	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-mullet-simpson	Mullet Bay - Simpson Bay	mullet-bay maho simpson-bay	1.50	USD	0	low	https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
-nl-3	Line 3 Philipsburg - St Peters	philipsburg cul-de-sac saint-peters	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-4	Line 4 Philipsburg - French Quarter	philipsburg dutch-quarter quartier-d-orleans	2.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-4-dutchquarter	Line 4 short: Philipsburg - Dutch Quarter	philipsburg dutch-quarter	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
-nl-5	Line 5 Philipsburg - Sucker Garden	philipsburg defiance sucker-garden middle-region	1.50	USD	0	low	https://www.visitstmaarten.com/?p=10251
-fr-grand-case	Marigot - Grand Case	marigot grand-case	2.00	USD	0	medium	https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/; https://www.visitstmaarten.com/?p=10251
-fr-orient	Marigot - Grand Case - Orient Bay - French Quarter	marigot grand-case cul-de-sac-fr baie-orientale quartier-d-orleans			0	low	https://www.visitstmaarten.com/?p=10251; https://www.routard.com/fr/guide/a/transports/ameriques/saint-martin
+nl-1	Line 1 Philipsburg - Marigot	philipsburg cul-de-sac cole-bay concordia marigot	2.00	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses); https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
+nl-1-senna	Line 1 short: Philipsburg - Bush Road	philipsburg cul-de-sac	1.00	USD	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (day fare inferred from the $1-$2 range; night $2)
+nl-1-colebay	Line 1/2 short: Philipsburg - Cole Bay	philipsburg cul-de-sac cole-bay	1.50	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses)
+nl-2	Line 2 Philipsburg - Simpson Bay - Mullet Bay	philipsburg cul-de-sac cole-bay simpson-bay airport maho mullet-bay	2.00	USD	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (day fare to Mullet Bay inferred; night $3.50)
+nl-2-simpson	Line 2 short: Philipsburg - Simpson Bay	philipsburg cul-de-sac cole-bay simpson-bay	1.50	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses)
+nl-mullet-simpson	Mullet Bay - Simpson Bay	mullet-bay maho simpson-bay	1.50	USD	1	high	https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
+nl-3	Line 3 Philipsburg - St. Peters	philipsburg cul-de-sac saint-peters	1.50	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (via Bush Road and L.B. Scott Road)
+nl-4	Line 4 Philipsburg - French Quarter	philipsburg dutch-quarter quartier-d-orleans	2.00	USD	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (day fare to French Quarter inferred; night $3.50)
+nl-4-dutchquarter	Line 4 short: Philipsburg - Dutch Quarter	philipsburg dutch-quarter	1.50	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses)
+nl-5	Line 5 Philipsburg - Middle Region	philipsburg defiance sucker-garden belvedere middle-region	1.50	USD	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses)
+nl-6	Philipsburg - Pointe Blanche	philipsburg point-blanche		USD	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (route on the chart; only the night fare, $3, is shown)
+nl-7	Philipsburg - Little Bay	philipsburg little-bay		USD	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (Bush Road, Little Bay, Long Wall Road; only the night fare, $2, is shown)
+fr-grand-case	Line 1 north short: Marigot - Grand Case	marigot friar-s-bay rambaud grand-case	2.00	EUR	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (sources differ: €1.50 to the post office, €2 to Shanty Town or for the whole stretch; €2 used)
+fr-orient	Line 1 north: Marigot - Orient Bay	marigot friar-s-bay rambaud grand-case airport cul-de-sac-fr mont-vernon-1 baie-orientale	2.50	EUR	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses)
+fr-french-quarter	Line 1 north: Marigot - French Quarter - Oyster Pond	marigot grand-case cul-de-sac-fr baie-orientale quartier-d-orleans oyster-pond-fr	5.00	EUR	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (€5 is the fare to Oyster Pond; shorter rides cost less)
+fr-south	Line south: Marigot - Terres Basses	marigot sandy-ground baie-nettle les-terres-basses	2.25	EUR	0	medium	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (Nettle Bay €1.50, Baie Rouge €2.25)
+fr-colombier	Marigot - Saint-Louis - Colombier	marigot saint-louis colombier	2.00	EUR	1	high	https://about-sxm.com/buses-in-st-maarten/ (reproduces the fare chart posted in the buses) (Colombier, Saint-Louis and Pic Paradis €2)
