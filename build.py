@@ -245,7 +245,29 @@ def load_all():
         biz[r['id']] = {**r, 'ask': '', 'checked_on': '', 'flags': '', 'trust': 'listed',
                         'employs': {'1': 1, '0': 0}.get(r['employs'])}
 
-    # 3. hand fixes and removals always win
+    # 3. one listing per business and district: the register can hold several establishments of one
+    #    company in a district, and a map entry can sit too far from the register's point to merge above
+    best = {}
+    for b in list(biz.values()):
+        if b['trust'] != 'listed':
+            continue
+        key = (b['side'], name_key(b['name']), b['district'])
+        if len(key[1]) < 3:
+            continue
+        keep = best.get(key)
+        if keep is None:
+            best[key] = b
+            continue
+        rank = lambda x: (bool(contacts(x['contacts'])), x['id'].startswith('fr-'), bool(x['lat']), x['employs'] == 1)
+        win, lose = (b, keep) if rank(b) > rank(keep) else (keep, b)
+        win['contacts'] = win['contacts'] or lose['contacts']
+        if not win['lat'] and lose['lat']:
+            win['lat'], win['lon'] = lose['lat'], lose['lon']
+        win['employs'] = 1 if 1 in (win['employs'], lose['employs']) else win['employs']
+        best[key] = win
+        del biz[lose['id']]
+
+    # 4. hand fixes and removals always win
     for o in overrides:
         b = biz.get(o['id'])
         if not b:
@@ -670,9 +692,9 @@ def build():
             pg = Page(L, f'{L}/job/{j["id"]}/', j['side'], 'job')
             area = D.by_id[j['district']]['name'] if j['district'] else ''
             badge = {'open': f'<span class="badge checked">{e(t(L, "hiring"))}</span>', 'old': f'<span class="badge">{e(t(L, "old"))}</span>',
-                     'closed': f'<span class="badge">{e(t(L, "closed") if "closed" in STR else "Closed")}</span>'}[j['state']]
+                     'closed': f'<span class="badge">{e(t(L, "closed"))}</span>'}[j['state']]
             posted = f' · {e(t(L, "posted", date=fmt_date(L, j["posted"])))}' if j['posted'] else ''
-            needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs") if "no_needs" in STR else j["flags"] or "—")}</li>'
+            needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs"))}</li>'
             how = e(j['apply_text']) if j['apply_text'] else ''
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
             main = f'''  <article class="wrap detail">
@@ -738,11 +760,18 @@ def build():
             pages += 1
         # saved
         pg = Page(L, f'{L}/saved/', 'nl', 'saved')
-        main = f'''  <div class="wrap">
+        sides = ''.join(f'<a class="primary" href="{pg.up}{L}/{SIDE_SLUG[s]}/jobs/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)
+        main = f'''  <article class="wrap detail">
+    <a class="back" href="{pg.up}{L}/sint-maarten/jobs/">{e(t(L, 'all_jobs'))}</a>
     <h1>{e(t(L, 'saved_jobs'))}</h1>
-    <h2 role="status" id="status"></h2>
-    <div id="results"><p>{e(t(L, 'saved_empty'))}</p></div>
-  </div>'''
+    <p>{e(t(L, 'saved_hint'))}</p>
+    <noscript>{e(t(L, 'saved_js'))}</noscript>
+    <section data-js>
+      <h2 id="status" role="status"></h2>
+      <div id="results"><p>{e(t(L, 'saved_empty'))}</p></div>
+    </section>
+    <div class="row section">{sides}</div>
+  </article>'''
         write(pg.path + 'index.html', shell(pg, t(L, 'saved_jobs'), main, f'{L}/saint-martin/'))
         pages += 1
         pages += guide_page(L)
@@ -790,27 +819,59 @@ HERO_SVG = '''<svg viewBox="0 0 300 128" aria-hidden="true" fill="none" stroke="
 
 
 def guide_page(L):
-    """The first-job guide. Codex's web/proto/guide.html is the design; its <main> is reused when present."""
-    p = WEB / 'proto' / f'guide{"" if L == "en" else "-fr"}.html'
-    src = p if p.exists() else WEB / 'proto' / 'guide.html'
+    """The first-job guide, from data/strings.tsv in the structure of web/proto/guide.html."""
     pg = Page(L, f'{L}/guide/', 'nl', 'guide')
-    if src.exists():
-        m = re.search(r'<main[^>]*>(.*)</main>', src.read_text(encoding='utf-8'), re.S)
-        main = m.group(1).strip('\n') if m else ''
-        main = re.sub(r'href="(?!https?:|mailto:|#)[^"]*"', f'href="{pg.up}{L}/sint-maarten/"', main)
-    else:
-        main = f'  <div class="wrap detail"><h1>{e(t(L, "apply"))}</h1></div>'
-    write(pg.path + 'index.html', shell(pg, t(L, 'apply'), main, f'{L}/saint-martin/'))
+    g = lambda k: e(t(L, 'guide_' + k))
+    sides = ''.join(f'<a class="primary" href="{pg.up}{L}/{SIDE_SLUG[s]}/jobs/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)
+    main = f'''  <article class="wrap detail">
+    <a class="back" href="{pg.up}{L}/sint-maarten/jobs/">{e(t(L, 'all_jobs'))}</a>
+    <h1>{g('title')}</h1>
+    <p>{g('intro')}</p>
+    <section>
+      <h2>{g('cv')}</h2>
+      <ul>
+        <li>{g('contact')}</li>
+        <li>{g('skills')}</li>
+        <li>{g('file')}</li>
+      </ul>
+      <p>{g('example')}</p>
+    </section>
+    <section>
+      <h2>{g('say')}</h2>
+      <p>{g('adapt')}</p>
+      <details open>
+        <summary>WhatsApp</summary>
+        <p>{g('chat')}</p>
+      </details>
+      <details>
+        <summary>{g('email')}</summary>
+        <p><strong>{g('subject')}</strong></p>
+        <p>{g('message')}</p>
+      </details>
+      <details>
+        <summary>{g('walk')}</summary>
+        <p>{g('hello')}</p>
+      </details>
+    </section>
+    <section>
+      <h2>{g('bring')}</h2>
+      <p>{g('pack')}</p>
+      <p>{g('private')}</p>
+    </section>
+    <div class="row section">{sides}</div>
+  </article>'''
+    write(pg.path + 'index.html', shell(pg, t(L, 'guide_title'), main, f'{L}/saint-martin/'))
     return 1
 
 
 def not_found():
     pg = Page('en', '', 'nl', 'error')
-    main = '''  <div class="wrap detail">
-    <h1>Page not found</h1>
-    <p>This page moved or no longer exists. <a href="/sxm-jobs/">Go to SXM Jobs</a>.</p>
-    <p lang="fr">Cette page n’existe plus. <a href="/sxm-jobs/fr/saint-martin/">Aller à SXM Jobs</a>.</p>
-  </div>'''
+    main = '  <div class="wrap detail">\n' + '\n'.join(
+        f'''  <section lang="{L}">
+    <{'h1' if L == 'en' else 'h2'}>{e(t(L, 'not_found'))}</{'h1' if L == 'en' else 'h2'}>
+    <p>{e(t(L, 'not_found_hint'))}</p>
+    <div class="row">{''.join(f'<a class="primary" href="/sxm-jobs/{L}/{SIDE_SLUG[s]}/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)}</div>
+  </section>''' for L in LANGS) + '\n  </div>'
     # absolute links: a 404 can be served at any depth
     return shell(pg, 'Page not found', main, 'en/saint-martin/').replace('href="style.css"', 'href="/sxm-jobs/style.css"') \
         .replace('src="', 'src="/sxm-jobs/').replace('href="en/', 'href="/sxm-jobs/en/').replace('href="fr/', 'href="/sxm-jobs/fr/') \

@@ -50,7 +50,8 @@ header a, .tabs a, .primary, .categories a { text-decoration:none; font-weight:7
 .sides [aria-current] { color:white; border-color:#ff6477; background:#ffffff0e }
 .tabs { border-bottom:1px solid var(--line); margin:1rem 0 }
 .tabs [aria-current] { border-color:var(--red) }
-.tabs span { font-weight:400 }
+.tabs a { display:flex; flex-direction:column; align-items:center; line-height:1.25 }
+.tabs span { font-weight:400; white-space:nowrap }
 .hero { background:var(--tint); padding:clamp(24px,4vw,48px) 0 }
 .scene { display:flex; align-items:center; justify-content:space-between; gap:1rem }
 .scene h1 { font-size:clamp(2.1rem,5.5vw,4rem); max-width:13ch }
@@ -117,3 +118,6 @@ footer { margin-top:3rem; border-top:1px solid var(--line); padding:1rem 0 2rem 
   .search input { min-width:min(100%,9rem) }
 }
 html:not(.js) [data-js] { display:none !important }
+.detail details { margin-top:.75rem; background:var(--tint); padding:0 1rem; border-radius:6px }
+.detail details[open] { padding-bottom:1rem }
+.detail p + p { margin-top:.65rem }

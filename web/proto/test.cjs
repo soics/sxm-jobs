@@ -14,7 +14,7 @@ const data = side => ({
   biz:{cols:'id name cat district lat lon trust jobs contact ask employs'.split(' '),rows:[
     ['example','École <b>','it','cole-bay',18.04,-63.08,'checked',0,1,'Repair',0],
     ['a','Alpha','it','',null,null,'listed',0,0,'',0],
-    ['b','Beta','it','marigot',18.06,-63.1,'listed',0,0,'',1]]},
+    ['b','Beta','it','marigot',18.06,-63.1,'listed',0,1,'',1]]},
   jobs:{cols:'id biz title cat district lo hi hours needs status posted'.split(' '),rows:side === 'nl' ? [
     ['abcd1234','example','Tester','it','cole-bay',2000,2000,'full',['no_experience'],'open','2026-12-01'],
     ['01234567','b','Coder','it','marigot',3000,4000,'part',[],'old','2026-11-01'],
@@ -24,6 +24,7 @@ const data = side => ({
 (async () => {
   const browser = await firefox.launch({executablePath:process.env.PW_FIREFOX});
   try {
+    if (process.argv.includes('--site')) return await testSite(browser);
     const ctx = await browser.newContext({viewport:{width:390,height:844}});
     const errors = [], loads = [];
     await ctx.route('**/*', route => {
@@ -41,7 +42,7 @@ const data = side => ({
         ';self.SXMJ_STRINGS='+JSON.stringify(Object.fromEntries(rows.map(([key,en,fr])=>[key,fileLang === 'fr' ? fr : en]))));
       if (file.startsWith('fonts/') || file === 'style.css') return route.fulfill({path:__dirname+'/../'+file});
       const view = file.includes('saved') ? 'saved' : file.includes('places') ? 'places' : 'list';
-      const html = read(view === 'places' ? 'places.html' : 'list.html')
+      const html = read(view+'.html')
         .replace('lang="en"', 'lang="'+fileLang+'"').replace('<body>', '<body data-view="'+view+'">')
         .replace('../style.css',base+'style.css').replace('</head>', ['fixture','travel','app'].map(s =>
           '<script defer src="'+base+s+'.js"></script>').join('')+'</head>');
@@ -89,6 +90,8 @@ const data = side => ({
     await p.goto(list+'places/');
     await wait('#results :text("Ask about")');
     assert.deepEqual(await p.locator('#results h3').allTextContents(),['École <b>','Beta','Alpha']);
+    assert.deepEqual(await p.locator('#results h3 a').allTextContents(),['École <b>','Beta']);
+    assert.equal(await p.locator('#results h3 a').nth(1).getAttribute('href'),base+'en/business/b/');
     await p.evaluate(()=>localStorage.setItem('sxmjobs.saved',JSON.stringify(['j-abcd1234','1234abcd'])));
     fileLang='fr';
     await p.goto(base+'fr/saved/');
@@ -101,3 +104,86 @@ const data = side => ({
     console.log('Search, travel, pagination, history, places and bilingual saves passed.');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Serve site/ at 127.0.0.1:8766 and run node web/proto/test.cjs --site.
+async function testSite(browser) {
+  const site = 'http://127.0.0.1:8766/';
+  const errors = [];
+  for (const js of [true, false]) {
+    const ctx = await browser.newContext({ javaScriptEnabled:js, reducedMotion:'reduce',
+      viewport:{width:390, height:844}, colorScheme:js ? 'light' : 'dark' });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    p.on('console', m => {
+      if (m.type() === 'error' || /Content-Security-Policy|CSP/i.test(m.text())) errors.push(m.text());
+    });
+    const wait = selector => p.locator(selector).first().waitFor({timeout:5000});
+    async function layout() {
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'Overflow on '+p.url());
+      assert(await p.isVisible('main h1'), 'No heading on '+p.url());
+    }
+    async function visit(path) {
+      const res = await p.goto(site+path);
+      assert.equal(res.status(),200,path);
+      await layout();
+    }
+    await visit('en/sint-maarten/');
+    assert(await p.locator('.categories a').count() >= 15); // empty categories are left out
+    const category = await p.locator('.categories a[href$="it/"]').first().getAttribute('href');
+    await p.goto(new URL(category,p.url()).href);
+    await layout();
+    await p.locator('.tabs a').nth(1).click();
+    await wait('#results .entry');
+    await layout();
+    await p.locator('#results h3 a').first().click();
+    await wait('main h1');
+    assert.match(p.url(), /\/en\/business\//);
+    await layout();
+    await visit('en/sint-maarten/jobs/');
+    const first = p.locator('#results h3 a').first();
+    const title = (await first.textContent()).trim();
+    const job = new URL(await first.getAttribute('href'),p.url());
+    assert.match(job.pathname,/^\/en\/job\/[a-f0-9]{8}\/$/);
+    if (js) {
+      await p.fill('.search input',title);
+      await p.click('.search button');
+      await wait('#status:focus');
+      assert((await p.locator('#results h3 a').allTextContents()).some(t=>t.trim() === title));
+      await p.click('.filters summary');
+      await p.selectOption('#origin','philipsburg');
+      await p.selectOption('#buses','2');
+      await p.click('.fields .primary');
+      await wait('#status:focus');
+      assert.equal(await p.evaluate(()=>localStorage.getItem('sxmjobs.origin')),'philipsburg');
+      assert(!new URLSearchParams(new URL(p.url()).hash.slice(1)).has('origin'));
+      await p.goBack();
+      await wait('#results h3 a');
+      assert.equal(await p.evaluate(()=>document.querySelector('.search input').value),title);
+    }
+    await visit(job.pathname.slice(1));
+    if (js) {
+      await p.click('[data-save]');
+      await wait('[data-save][aria-pressed="true"]');
+      await visit('fr/saved/');
+      await wait('#results .entry');
+      assert.equal((await p.textContent('#results h3')).trim(),title);
+      await p.click('[data-save]');
+      await wait('#results > p');
+      assert.equal(await p.locator('#results .entry').count(),0);
+    } else {
+      await visit('en/saved/');
+      assert(await p.isVisible('main a'));
+    }
+    await visit('fr/saint-martin/');
+    await p.locator('.lang a[lang="en"], .lang a[hreflang="en"]').first().click();
+    assert.match(p.url(),/\/en\/saint-martin\//);
+    await p.locator('.sides a').first().click();
+    assert.match(p.url(),/\/en\/sint-maarten\//);
+    for (const path of ['en/guide/','fr/guide/','404.html']) await visit(path);
+    await p.setViewportSize({width:320,height:844});
+    await layout();
+    await ctx.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Generated site passed with JavaScript on and off.');
+}

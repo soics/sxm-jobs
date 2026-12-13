@@ -239,7 +239,7 @@
     const name = places ? biz.name : item.title;
     const heading = node('h3');
     const checked = biz.trust === 'checked';
-    if (!places || checked) {
+    if (!places || checked || biz.contact) {
       const a = node('a', name);
       a.href = local((places ? 'business/' : 'job/') + encodeURIComponent(item.id));
       heading.append(a);

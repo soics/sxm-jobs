@@ -5,6 +5,7 @@ Privacy rules (the French side is EU territory, so the GDPR applies):
 - Only establishments the register marks as public (statut_diffusion 'O').
 - A sole trader (legal form 1000) is listed only under a trade name, and never when that
   name repeats the owner's own name. No private person's name or number is ever listed.
+- Businesses that opposed reuse of their data (opposition_diffusion_commerciale) are skipped.
 - Property-holding companies (SCI, legal forms 654x) and pure holdings are skipped: they
   are not workplaces.
 """
@@ -85,6 +86,8 @@ def sirene(D):
                 seen.add(e['siret'])
                 if u.get('statut_diffusion') != 'O' or e.get('statut_diffusion_etablissement') != 'O':
                     skip('not public'); continue
+                if u.get('opposition_diffusion_commerciale'):
+                    skip('opposes reuse'); continue   # respected even though the site is free: paid listings may come later
                 if re.search(r'\[(?:PROT|ND\])', json.dumps([e.get('adresse'), e.get('latitude'), e.get('liste_enseignes'), e.get('nom_commercial'), u.get('nom_complet')], ensure_ascii=False)):
                     skip('protected fields'); continue  # '[PROTÉGÉ]' / '[ND]': the owner asked for privacy
                 naf = e.get('activite_principale') or u.get('activite_principale') or ''

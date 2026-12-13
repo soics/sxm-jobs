@@ -108,3 +108,27 @@ fix	Fix or remove a listing	Corriger ou supprimer une annonce
 estimate	Estimate	Estimation
 no_travel	Travel estimates are unavailable.	Les estimations de trajet sont indisponibles.
 open_site	Open SXM Jobs	Ouvrir SXM Jobs
+guide_title	Your first job	Votre premier emploi
+guide_intro	Choose a job you’d like to do. Read the listing and use the application method the employer asks for.	Choisissez un poste qui vous intéresse. Lisez l’annonce et suivez les consignes de candidature de l’employeur.
+guide_cv	Write a one-page CV	Rédigez un CV d’une page
+guide_contact	Start with your name, phone number, email and the job you want.	Indiquez votre nom, votre téléphone, votre adresse e-mail et le poste recherché.
+guide_skills	List your education, languages and availability. Give one example of a skill you used at school, at home or as a volunteer.	Précisez votre formation, les langues que vous parlez et vos disponibilités. Donnez un exemple de ce que vous avez fait à l’école, chez vous ou comme bénévole.
+guide_example	For example, “I kept track of sales and counted the cash after our school fundraiser.” Use an example from your own life.	Par exemple, « J’ai suivi les ventes et compté la recette après la collecte de fonds de mon école. » Choisissez un exemple tiré de votre expérience.
+guide_file	Check your contact details, then save the CV as a PDF with your name in the filename.	Vérifiez vos coordonnées, puis enregistrez le CV au format PDF avec votre nom dans le nom du fichier.
+guide_say	What to say	Comment vous présenter
+guide_adapt	Replace the words in brackets. If there’s no vacancy listed, ask whether the business is hiring before sending your CV.	Remplacez les mots entre crochets. Si aucune offre n’est publiée, demandez si l’établissement recrute avant d’envoyer votre CV.
+guide_chat	Hello, I’m [name]. I saw your opening for [job]. I’m available [days and times]. May I send my CV here?	Bonjour, je m’appelle [nom]. J’ai vu votre offre pour le poste de [poste]. Je suis disponible [jours et horaires]. Puis-je vous envoyer mon CV ici ?
+guide_email	By email	Par e-mail
+guide_subject	Subject — Application for [job] — [name]	Objet — Candidature au poste de [poste] — [nom]
+guide_message	Hello, I’d like to apply for [job]. I have experience in [skill or activity] and can start [date]. I’ve attached my CV. You can reach me at [phone]. Thank you, [name].	Bonjour, je souhaite postuler au poste de [poste]. J’ai de l’expérience en [compétence ou activité] et je suis disponible à partir du [date]. Vous trouverez mon CV en pièce jointe. Vous pouvez me joindre au [téléphone]. Cordialement, [nom].
+guide_walk	In person	Sur place
+guide_hello	Hello, I’m [name]. I’m looking for work in [field]. Are you hiring? Who should I speak to about applying?	Bonjour, je m’appelle [nom]. Je cherche un emploi dans le secteur [domaine]. Est-ce que vous recrutez ? À qui puis-je m’adresser pour postuler ?
+guide_bring	What to bring	Que faut-il apporter ?
+guide_pack	Bring a printed CV, a pen and any certificates the employer requested. Check the address and bus route before you leave.	Apportez un CV imprimé, un stylo et les certificats demandés. Vérifiez l’adresse et le trajet en bus avant de partir.
+guide_private	Keep your original documents. Leave ID numbers and bank details off your CV.	Gardez vos documents originaux. Ne mettez ni numéro de pièce d’identité ni coordonnées bancaires sur votre CV.
+saved_hint	Saved jobs are kept in this browser on this device. Clearing site data removes them.	Les offres sont enregistrées dans ce navigateur sur cet appareil. Elles disparaissent si vous effacez les données du site.
+saved_js	Turn on JavaScript to see your saved jobs. You can still browse vacancies below.	Activez JavaScript pour voir vos offres enregistrées. Vous pouvez toujours consulter les offres ci-dessous.
+not_found	Page not found	Page introuvable
+not_found_hint	This link may be out of date. Choose a side to find current vacancies and employers.	Ce lien n’est peut-être plus à jour. Choisissez un côté de l’île pour consulter les offres et les employeurs.
+no_needs	No requirements listed	Aucune condition indiquée
+closed	Closed	Clôturée
