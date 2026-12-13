@@ -104,3 +104,16 @@ footer { margin-top:3rem; border-top:1px solid var(--line); padding:1rem 0 2rem 
   .mast svg,.tabs span { display:none }
   .tabs a { font-size:.9375rem }
 }
+[hidden] { display:none !important }
+.categories b { font-size:.9375rem; text-align:end; flex:none; max-width:36% }
+.notice:not(:empty) { background:var(--tint); padding:.75rem; position:sticky; top:0; z-index:1 }
+#results:focus, #status:focus { scroll-margin-top:4rem }
+@media (max-width:480px) {
+  .categories a { gap:.65rem; flex-wrap:wrap }
+  .categories a > span { flex:1 }
+  .categories b { order:1; width:100%; max-width:none; text-align:start; padding-left:calc(42px + .65rem) }
+  .categories b small { display:inline; margin-left:.6rem }
+  .search { flex-wrap:wrap }
+  .search input { min-width:min(100%,9rem) }
+}
+html:not(.js) [data-js] { display:none !important }

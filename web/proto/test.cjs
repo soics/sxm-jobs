@@ -1,0 +1,103 @@
+// Run with PW_CORE and PW_FIREFOX pointing to Playwright Core and its Firefox binary.
+const { firefox } = require(process.env.PW_CORE || 'playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = file => fs.readFileSync(__dirname + '/' + file, 'utf8');
+const rows = read('../../data/strings.tsv').trim().split('\n').slice(1).map(line => line.split('\t'));
+assert(rows.every(r => r.length === 3 && r.every(Boolean)));
+assert.equal(new Set(rows.map(r => r[0])).size, rows.length);
+const districts = [['philipsburg','Philipsburg','nl',18.02,-63.05],['cole-bay','Cole Bay','nl',18.04,-63.08],['marigot','Marigot','fr',18.06,-63.1]];
+const routes = [['a','Line A',['philipsburg','cole-bay'],1.5,'USD',false],['b','Line B',['cole-bay','marigot'],2,'EUR',true]];
+const base = 'https://sxm.test/sxm-jobs/';
+const data = side => ({
+  v:1, side, cur:side === 'nl' ? 'USD' : 'EUR', districts, cats:[['it','IT','Informatique']],
+  biz:{cols:'id name cat district lat lon trust jobs contact ask employs'.split(' '),rows:[
+    ['example','École <b>','it','cole-bay',18.04,-63.08,'checked',0,1,'Repair',0],
+    ['a','Alpha','it','',null,null,'listed',0,0,'',0],
+    ['b','Beta','it','marigot',18.06,-63.1,'listed',0,0,'',1]]},
+  jobs:{cols:'id biz title cat district lo hi hours needs status posted'.split(' '),rows:side === 'nl' ? [
+    ['abcd1234','example','Tester','it','cole-bay',2000,2000,'full',['no_experience'],'open','2026-12-01'],
+    ['01234567','b','Coder','it','marigot',3000,4000,'part',[],'old','2026-11-01'],
+    ...Array.from({length:50},(_,i)=>[String(i).padStart(8,'0'),'a','Job '+i,'it','',null,null,'',[],'open',''])] :
+    [['1234abcd','b','Accueil','it','marigot',null,null,'',[],'open','']]}
+});
+(async () => {
+  const browser = await firefox.launch({executablePath:process.env.PW_FIREFOX});
+  try {
+    const ctx = await browser.newContext({viewport:{width:390,height:844}});
+    const errors = [], loads = [];
+    await ctx.route('**/*', route => {
+      const url = route.request().url();
+      assert(url.startsWith(base));
+      const file = url.slice(base.length);
+      const js = body => route.fulfill({contentType:'application/javascript',body});
+      if (file.startsWith('data/')) {
+        loads.push(file);
+        const code = file.includes('sint-maarten') ? 'nl' : 'fr';
+        return js('self.SXMJ_DATA ||= {}; self.SXMJ_DATA.'+code+'='+JSON.stringify(data(code)));
+      }
+      if (file === 'app.js' || file === 'travel.js') return js(read('../'+file));
+      if (file === 'fixture.js') return js('self.SXMJ_ROUTES='+JSON.stringify({districts,routes})+
+        ';self.SXMJ_STRINGS='+JSON.stringify(Object.fromEntries(rows.map(([key,en,fr])=>[key,fileLang === 'fr' ? fr : en]))));
+      if (file.startsWith('fonts/') || file === 'style.css') return route.fulfill({path:__dirname+'/../'+file});
+      const view = file.includes('saved') ? 'saved' : file.includes('places') ? 'places' : 'list';
+      const html = read(view === 'places' ? 'places.html' : 'list.html')
+        .replace('lang="en"', 'lang="'+fileLang+'"').replace('<body>', '<body data-view="'+view+'">')
+        .replace('../style.css',base+'style.css').replace('</head>', ['fixture','travel','app'].map(s =>
+          '<script defer src="'+base+s+'.js"></script>').join('')+'</head>');
+      return route.fulfill({contentType:'text/html',body:html});
+    });
+    let fileLang = 'en';
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    const wait = async selector => p.locator(selector).first().waitFor({timeout:4000});
+    const list = base+'en/sint-maarten/it/';
+    await p.goto(list);
+    assert.equal(loads.length,0);
+    await p.fill('.search input','ecole');
+    await p.click('.search button');
+    await wait('#status:text("1 vacancy")');
+    assert.equal(await p.locator('#results b').count(),0);
+    await p.click('[data-save]');
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('sxmjobs.saved'))), ['abcd1234']);
+    await p.click('summary');
+    await p.selectOption('#origin','philipsburg');
+    await p.selectOption('#buses','1');
+    await p.selectOption('#distance','5');
+    await p.fill('#pay','2000');
+    await p.check('#entry');
+    await p.click('.fields .primary');
+    await wait('#results :text("Estimate")');
+    assert.match(await p.textContent('#results'), /USD\s*3 round trip/);
+    assert(!p.url().includes('philipsburg'));
+    await p.click('summary');
+    await p.click('.fields button:not(.primary)');
+    await wait('#status:text("52 vacancies")');
+    const mixed = await p.locator('.entry').nth(1).textContent();
+    assert.match(mixed, /2 buses each way/);
+    assert(!mixed.includes('round trip'));
+    await p.click('#results nav a:text("Next")');
+    await wait('#results nav :text("Page 2")');
+    assert.equal(await p.locator('.entry').count(),2);
+    await p.selectOption('#sort','pay');
+    await wait('#results > article:first-child h3 :text("Coder")');
+    assert.equal(await p.locator('#results h3').first().textContent(),'Coder');
+    await p.goBack();
+    await wait('#results nav :text("Page 2")');
+    await p.goForward();
+    await wait('#results nav :text("Page 1")');
+    await p.goto(list+'places/');
+    await wait('#results :text("Ask about")');
+    assert.deepEqual(await p.locator('#results h3').allTextContents(),['École <b>','Beta','Alpha']);
+    await p.evaluate(()=>localStorage.setItem('sxmjobs.saved',JSON.stringify(['j-abcd1234','1234abcd'])));
+    fileLang='fr';
+    await p.goto(base+'fr/saved/');
+    await wait('#status:text("2 offres")');
+    assert.equal(await p.locator('.entry').count(),2);
+    await p.locator('[data-save]').first().click();
+    await wait('#status:text("1 offre")');
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(errors,[]);
+    console.log('Search, travel, pagination, history, places and bilingual saves passed.');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});

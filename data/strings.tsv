@@ -1,0 +1,110 @@
+key	en	fr
+skip	Skip to content	Aller au contenu
+language	Language	Langue
+side	Island side	Partie de l’île
+nl	Dutch side	Côté néerlandais
+fr	French side	Côté français
+saved	Saved	Enregistrées
+saved_jobs	Saved jobs	Offres enregistrées
+save	Save	Enregistrer
+remove	Remove	Retirer
+share	Share	Partager
+copied	Link copied.	Lien copié.
+copy	Copy this link	Copiez ce lien
+storage	Storage unavailable. Changes last only on this page.	Stockage indisponible. Les modifications restent sur cette page uniquement.
+saved_empty	No saved jobs yet. Save a vacancy to find it here.	Aucune offre enregistrée. Enregistrez une offre pour la retrouver ici.
+missing	Some saved jobs are no longer available.	Certaines offres enregistrées ne sont plus disponibles.
+home	Find work in {side}	Trouver un emploi à {side}
+category	Type of work	Domaine
+all_categories	All categories	Tous les domaines
+all_jobs	All vacancies	Toutes les offres
+listing_type	Listing type	Type d’annonce
+vacancies	Vacancies	Offres d’emploi
+places	Places to ask	Candidatures spontanées
+job_one	{n} vacancy	{n} offre
+job_many	{n} vacancies	{n} offres
+place_one	{n} place	{n} établissement
+place_many	{n} places	{n} établissements
+search	Search	Rechercher
+search_label	Search jobs and employers	Rechercher des offres et des employeurs
+placeholder	Job, skill or employer	Métier, compétence ou employeur
+filters	Filters & commute	Filtres et trajet
+district	Work area	Lieu de travail
+anywhere	Anywhere	Tous les quartiers
+minimum	Minimum per month ({currency})	Minimum par mois ({currency})
+published	Shows pay	Salaire indiqué
+recent	Hide old posts	Masquer les anciennes annonces
+entry	No experience required	Débutants acceptés
+origin	Starting area (optional)	Quartier de départ (facultatif)
+no_origin	No starting area	Aucun quartier de départ
+privacy	Saved on this device only. Select “No starting area” to clear it.	Enregistré uniquement sur cet appareil. Choisissez « Aucun quartier de départ » pour l’effacer.
+distance	Distance from area centre	Distance du centre du quartier
+any_distance	Any distance	Toutes les distances
+within	Within {n} km	Dans un rayon de {n} km
+buses	Buses each way	Bus par trajet
+any_buses	Any number	Sans limite
+one_bus	Up to 1 bus	1 bus maximum
+two_buses	Up to 2 buses	2 bus maximum
+travel_hint	Pick a starting area to estimate travel. Distances are straight-line estimates.	Choisissez un quartier de départ pour estimer le trajet. Les distances sont à vol d’oiseau.
+unknown	Include unknown distances or routes	Inclure les distances ou trajets inconnus
+clear	Clear filters	Effacer les filtres
+show	Show results	Voir les résultats
+sort	Sort results	Trier les résultats
+new	Newest first	Plus récentes
+pay	Highest pay	Meilleurs salaires
+nearest	Nearest first	Plus proches
+checked_first	Checked first	Vérifiés en premier
+name	Name	Nom
+checked	Checked	Vérifié
+listed	Listed, not checked yet	Répertorié, pas encore vérifié
+ask	Ask about: {roles}	Renseignez-vous sur ces postes : {roles}
+contact	Contact available	Coordonnées disponibles
+no_contact	No contact listed	Coordonnées non indiquées
+no_jobs	No vacancy listed	Aucune offre publiée
+hiring	Hiring now	Recrutement en cours
+old	Older posting	Annonce ancienne
+posted	Posted {date}	Publiée le {date}
+pay_unknown	Pay not listed	Salaire non indiqué
+monthly	{pay} per month	{pay} par mois
+from_pay	From {pay}	À partir de {pay}
+to_pay	Up to {pay}	Jusqu’à {pay}
+full	Full-time	Temps plein
+part	Part-time	Temps partiel
+shift	Shift work	Horaires postés
+needs	Requirements	Conditions requises
+licence	Driving licence required	Permis de conduire requis
+police_record	Police record required	Extrait de casier judiciaire requis
+id	ID required	Pièce d’identité requise
+diploma	Diploma required	Diplôme requis
+experience	Experience required	Expérience requise
+training_given	Training provided	Formation assurée
+no_experience	No experience required	Débutants acceptés
+apply	How to apply	Comment postuler
+enquire	Ask about work	Se renseigner sur les postes
+enquire_text	Ask whether the business accepts applications before sending your CV.	Avant d’envoyer votre CV, demandez si l’établissement accepte les candidatures spontanées.
+email	Email	Envoyer un e-mail
+call	Call	Appeler
+sms	Text	Envoyer un SMS
+website	Website	Site web
+whatsapp	WhatsApp	WhatsApp
+source	View original source	Voir la source
+travel	Getting there	Trajet
+from	From {area}	Depuis {area}
+same	Same district	Même quartier
+route_unknown	Route unknown	Trajet inconnu
+distance_unknown	Distance unknown	Distance inconnue
+km	About {n} km straight-line	Environ {n} km à vol d’oiseau
+bus_one	1 bus each way	1 bus par trajet
+bus_many	{n} buses each way	{n} bus par trajet
+fare	About {fare} round trip	Environ {fare} aller-retour
+unverified	Route not verified	Trajet non vérifié
+unavailable	Search unavailable. Browse the category links or try again.	Recherche indisponible. Parcourez les domaines ou réessayez.
+empty	No matches. Try another area or clear the filters.	Aucun résultat. Essayez un autre quartier ou effacez les filtres.
+previous	Previous	Précédent
+next	Next	Suivant
+page	Page {n} of {total}	Page {n} sur {total}
+made	Made by Myths	Créé par Myths
+fix	Fix or remove a listing	Corriger ou supprimer une annonce
+estimate	Estimate	Estimation
+no_travel	Travel estimates are unavailable.	Les estimations de trajet sont indisponibles.
+open_site	Open SXM Jobs	Ouvrir SXM Jobs
