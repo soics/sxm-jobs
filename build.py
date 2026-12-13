@@ -57,19 +57,23 @@ def pay_month(raw, side):
     s = re.sub(r'(?<=\d),(?=\d{1,2}\b)', '.', s) if side == 'fr' else s       # 12,50 € -> 12.50
     s = s.replace(',', '')
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
+    if re.search(r'\bconvention\b|\bccn\b|\bgrille\b', s):   # 'selon convention 66' names a pay scale, not an amount
+        return None
     if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
     ranged = re.search(r'\d[^\d]{0,12}?\s*(?:[-–]|\bà\b|\bto\b)\s*[€$]?\d', s)   # '13.0 euros à 14.0 euros'
     lo, hi = nums[0], (nums[1] if len(nums) > 1 and ranged else nums[0])
-    mult = 1.0
+    mult = 1000.0 if re.search(r'\d\s*k\b|\bk€', s) else 1.0             # '42 - 48 k€'
     if side == 'nl':
         if '€' in s or re.search(r'\beuros?\b|\beur\b', s):
             mult = USD_PER_EUR
         elif re.search(r'\b(naf|ang|xcg|cg|nlg)\b|ƒ', s):
             mult = 1 / XCG
-    if re.search(r'\bweek|\bsemaine', s):
+    if re.search(r'\bannuel|\bpar an\b|/\s*an\b|\bper year|\ba year|/\s*y(?:ea)?r\b|\bannual', s):
+        mult /= 12
+    elif re.search(r'\bweek|\bsemaine', s):
         mult *= 4.33
-    elif re.search(r'\bhrs?\b|/\s*h\b|\bhour|\bheure|\bhoraire', s) or hi < 60:   # bare small numbers are hourly ("$7")
+    elif re.search(r'\bhrs?\b|/\s*h\b|\bhour|\bheure|\bhoraire\b', s) or hi * mult < 60:   # 'horaires flexibles' is not hourly   # bare small numbers are hourly ("$7")
         mult *= HOURS
     return round(lo * mult), round(hi * mult)
 
@@ -959,6 +963,9 @@ def selftest():
     assert pay_month('$3000 negotiable through experience', 'nl') == (3000, 3000)
     assert pay_month('Chauffeur $2000/mo', 'nl') == (2000, 2000)
     assert pay_month('Horaire de 13.0 Euros à 14.0 Euros', 'fr') == (2249, 2422)
+    assert pay_month('Annuel de 25000.0 Euros à 30000.0 Euros - télétravail, horaires flexibles', 'fr') == (2083, 2500)
+    assert pay_month('Selon convention Nationale 66', 'fr') is None and pay_month("14 bruts de l'heure", 'fr') == (2422, 2422)
+    assert pay_month('42 - 48 k€ brut annuel', 'fr') == (3500, 4000) and pay_month('à partir de 30 000,00€ par an', 'fr') == (2500, 2500)
     assert pay_month('1 800 € / mois', 'fr') == (1800, 1800) and pay_month('12,50 €/h', 'fr') == (2162, 2162)
     assert latest_day('2026-09') == date(2026, 9, 30) and latest_day('2026') == date(2026, 12, 31) and latest_day('x') is None
     assert pay_month('to be discussed', 'nl') is None and pay_month('9' * 400, 'nl') is None
