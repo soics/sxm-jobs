@@ -2,7 +2,7 @@ id	name	side	lat	lon	coords	aliases
 agrement	Agrément	fr	18.0756	-63.078	osm	agr[eé]ment
 anse-marcel	Anse Marcel	fr	18.1118	-63.0387	osm	anse marcel
 baie-nettle	Baie Nettlé	fr	18.0605	-63.1114	osm	baie nettl[eé]|nettle bay
-baie-orientale	Baie Orientale	fr	18.0878	-63.0256	osm	orient bay|baie orientale
+baie-orientale	Baie Orientale	fr	18.0878	-63.0256	osm	orient bay|baie orientale|jardins d'orient
 bellevue	Bellevue	fr	18.0589	-63.0867	osm	bellevue
 bienvenue	Bienvenue	fr	18.0852	-63.0796	osm	bienvenue
 colombier	Colombier	fr	18.0714	-63.06	osm	colombier
@@ -17,7 +17,7 @@ la-batterie	La Batterie	fr	18.0894	-63.0778	osm	la batterie
 la-savane	La Savane	fr	18.0949	-63.0659	osm	la savane|savane
 les-hauts-de-concordia	Les Hauts de Concordia	fr	18.0624	-63.0785	osm	hauts de concordia
 les-terres-basses	Les Terres Basses	fr	18.065	-63.1403	osm	terres basses
-marigot	Marigot	fr	18.0669	-63.0849	osm	marigot|bord de mer|rue de hollande|rue du g[eé]n[eé]ral de gaulle|port royal
+marigot	Marigot	fr	18.0669	-63.0849	osm	marigot|bord de mer|rue de hollande|rue du g[eé]n[eé]ral de gaulle|port royal|hameau du pont|arrondell|howell|fayel|chevrise|mont choisy|jean.luc hamlet
 mont-vernon-1	Mont Vernon 1	fr	18.0969	-63.0248	osm	mont vernon
 mont-vernon-2	Mont Vernon 2	fr	18.0942	-63.0347	osm	mont vernon 2
 morne-valois	Morne Valois	fr	18.0772	-63.0723	osm	morne valois
