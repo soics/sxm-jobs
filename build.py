@@ -15,7 +15,8 @@ from sxmdata import DATA, ROOT, Districts, categories, load_tsv, name_key, km
 
 OUT = ROOT / 'site'
 WEB = ROOT / 'web'
-SITE_URL = 'https://soics.github.io/sxm-jobs/'
+SITE_URL = 'https://soics.github.io/sxm-jobs/'   # change here when moving to sxmjobs.com
+BASE = '/' + SITE_URL.split('/', 3)[3]            # '/sxm-jobs/'
 LANGS = ('en', 'fr')
 SIDE_SLUG = {'nl': 'sint-maarten', 'fr': 'saint-martin'}
 SIDE_NAME = {'nl': 'Sint Maarten', 'fr': 'Saint-Martin'}
@@ -52,20 +53,22 @@ def check_text(rows, name):
 
 def pay_month(raw, side):
     """(low, high) per month in the side's currency, or None when the ad gives no number."""
-    s = raw.lower().replace(',', '')
+    s = re.sub(r'(?<=\d)[\s\u202f\u00a0.](?=\d{3}\b)', '', raw.lower())   # 1 800 € / 1.800 -> 1800
+    s = re.sub(r'(?<=\d),(?=\d{1,2}\b)', '.', s) if side == 'fr' else s       # 12,50 € -> 12.50
+    s = s.replace(',', '')
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
     if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
-    lo, hi = nums[0], (nums[1] if len(nums) > 1 and re.search(r'\d\s*[-–]\s*[€$]?\d', s) else nums[0])
+    lo, hi = nums[0], (nums[1] if len(nums) > 1 and re.search(r'\d\s*[-–à]\s*[€$]?\d', s) else nums[0])
     mult = 1.0
     if side == 'nl':
-        if '€' in s or 'eur' in s:
+        if '€' in s or re.search(r'\beuros?\b|\beur\b', s):
             mult = USD_PER_EUR
         elif re.search(r'\b(naf|ang|xcg|cg|nlg)\b|ƒ', s):
             mult = 1 / XCG
-    if 'week' in s:
+    if re.search(r'\bweek|\bsemaine', s):
         mult *= 4.33
-    elif 'hr' in s or 'hour' in s or 'heure' in s or hi < 60:   # bare small numbers are hourly ("$7")
+    elif re.search(r'\bhrs?\b|/\s*h\b|\bhour|\bheure|\bhoraire', s) or hi < 60:   # bare small numbers are hourly ("$7")
         mult *= HOURS
     return round(lo * mult), round(hi * mult)
 
@@ -75,7 +78,7 @@ def pay_month(raw, side):
 PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b'
                    r'|(?:\+590|00590|\b0)[ .-]?(?:590|690|691)(?:[ .-]?\d{2}){3}\b')
 EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
-SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw|mf|info|biz|travel|shop)'
+SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw|mf|info|biz|travel|shop|page|guide|app|co|us|me|dev|online|site|store|eu|ai)'
                   r'(?![\w@-]|\.\w)(?:/[\w./%#?=&+~-]*)?)', re.I)
 
 
@@ -145,9 +148,22 @@ def job_status(r):
     age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r['posted'].lower())
     if age and int(age.group(1)) >= STALE_DAYS:
         return 'old'
-    if re.match(r'\d{4}-\d{2}-\d{2}$', r['posted']) and (date.today() - date.fromisoformat(r['posted'])).days >= STALE_DAYS:
+    end = latest_day(r['posted'])
+    if end and (date.today() - end).days >= STALE_DAYS:
         return 'old'
     return 'open'
+
+
+def latest_day(posted):
+    """The last day a 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD' date can mean, or None."""
+    m = re.match(r'(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$', posted or '')
+    if not m:
+        return None
+    y, mo, d = int(m.group(1)), int(m.group(2) or 12), m.group(3)
+    if d:
+        return date(y, mo, int(d))
+    nxt = date(y + (mo == 12), mo % 12 + 1, 1)
+    return date.fromordinal(nxt.toordinal() - 1)
 
 
 def job_hours(r):
@@ -208,9 +224,11 @@ def load_all():
         cands = [r for r in by_key.get((b['side'], name_key(b['name'])), []) if r['id'] not in used]
         if not cands or len(name_key(b['name'])) < 4:
             continue
-        if b['district']:
-            cands.sort(key=lambda r: r['district'] != b['district'])
-        r = cands[0]
+        # only the branch in the same district; with no district known, only an unambiguous single match
+        same = [r for r in cands if r['district'] == b['district']] if b['district'] else (cands if len(cands) == 1 else [])
+        if not same:
+            continue
+        r = same[0]
         used.add(r['id'])
         if not b['lat'] and r['lat']:
             b['lat'], b['lon'] = r['lat'], r['lon']
@@ -275,6 +293,8 @@ def load_all():
         if o['field'] == 'hide':
             del biz[o['id']]
         elif o['field'] in ('name', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'trust'):
+            if (o['field'] == 'cat' and o['value'] not in cat_ids) or (o['field'] == 'trust' and o['value'] not in ('checked', 'listed')):
+                raise ValueError(f'overrides.tsv {o["id"]}: bad {o["field"]} {o["value"]}')
             b[o['field']] = o['value']
         else:
             raise ValueError(f'overrides.tsv: unknown field {o["field"]}')
@@ -609,7 +629,7 @@ def build():
             S = SIDE_SLUG[side]
             bs = sorted((b for b in biz.values() if b['side'] == side),
                         key=lambda b: (b['trust'] != 'checked', b['employs'] != 1, not b['links'], b['name'].lower()))
-            js = sorted((j for j in jobs if j['side'] == side and j['state'] != 'closed'), key=lambda j: j['posted'] or '', reverse=True)
+            js = sorted((j for j in jobs if j['side'] == side and j['state'] != 'closed'), key=lambda j: latest_day(j['posted']) or date.min, reverse=True)
             js.sort(key=lambda j: j['state'] == 'old')   # stable: newest first, old posts last
             # home
             pg = Page(L, f'{L}/{S}/', side, 'home')
@@ -789,6 +809,7 @@ def build():
     write('feed.xml', feed(jobs, biz, today))
     for side in SIDE_SLUG:
         write(f'data/{SIDE_SLUG[side]}-jobs.csv', jobs_csv([j for j in jobs if j['side'] == side], biz))
+    shutil.copy(OUT / 'data/sint-maarten-jobs.csv', OUT / 'jobs.csv')   # v1 linked /jobs.csv
     pages += 2
     return pages, biz, jobs
 
@@ -884,11 +905,11 @@ def not_found():
         f'''  <section lang="{L}">
     <{'h1' if L == 'en' else 'h2'}>{e(t(L, 'not_found'))}</{'h1' if L == 'en' else 'h2'}>
     <p>{e(t(L, 'not_found_hint'))}</p>
-    <div class="row">{''.join(f'<a class="primary" href="/sxm-jobs/{L}/{SIDE_SLUG[s]}/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)}</div>
+    <div class="row">{''.join(f'<a class="primary" href="{BASE}{L}/{SIDE_SLUG[s]}/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)}</div>
   </section>''' for L in LANGS) + '\n  </div>'
     # absolute links: a 404 can be served at any depth
-    return shell(pg, 'Page not found', main, 'en/saint-martin/').replace('href="style.css"', 'href="/sxm-jobs/style.css"') \
-        .replace('src="', 'src="/sxm-jobs/').replace('href="en/', 'href="/sxm-jobs/en/').replace('href="fr/', 'href="/sxm-jobs/fr/') \
+    return shell(pg, 'Page not found', main, 'en/saint-martin/').replace('href="style.css"', f'href="{BASE}style.css"') \
+        .replace('src="', f'src="{BASE}').replace('href="en/', f'href="{BASE}en/').replace('href="fr/', f'href="{BASE}fr/') \
         
 
 
@@ -934,6 +955,10 @@ def selftest():
     assert pay_month('€1800/mois', 'fr') == (1800, 1800)
     assert pay_month('NAf 1790/mo', 'nl') == (1000, 1000)
     assert pay_month('€45.40/week', 'nl') == (214, 214)
+    assert pay_month('$3000 negotiable through experience', 'nl') == (3000, 3000)
+    assert pay_month('Chauffeur $2000/mo', 'nl') == (2000, 2000)
+    assert pay_month('1 800 € / mois', 'fr') == (1800, 1800) and pay_month('12,50 €/h', 'fr') == (2162, 2162)
+    assert latest_day('2026-09') == date(2026, 9, 30) and latest_day('2026') == date(2026, 12, 31) and latest_day('x') is None
     assert pay_month('to be discussed', 'nl') is None and pay_month('9' * 400, 'nl') is None
     a = contacts('HR@x.com / WhatsApp +1 721 586-8143 · call 542-0640 · worksxm.com')
     assert [x['kind'] for x in a] == ['email', 'whatsapp', 'call', 'website'], a

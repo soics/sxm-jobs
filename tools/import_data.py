@@ -9,11 +9,11 @@ Privacy rules (the French side is EU territory, so the GDPR applies):
 - Property-holding companies (SCI, legal forms 654x) and pure holdings are skipped: they
   are not workplaces.
 """
-import json, re, sys
+import json, re, sys, unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sxmdata import DATA, Districts, write_tsv  # noqa: E402
+from sxmdata import DATA, Districts, write_tsv, name_key  # noqa: E402
 
 RAW = DATA / 'raw'
 OUT = DATA / 'import'
@@ -70,6 +70,14 @@ def tidy(name):
     return ''.join(out)
 
 
+def words(s):
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
+    return set(re.findall(r'[a-z0-9]+', s))
+
+
+BLOCKED = set()   # name keys of register entries that are not public or opposed reuse: never list them from the map either
+
+
 def sirene(D):
     seen, rows, skipped = set(), [], {}
 
@@ -87,6 +95,9 @@ def sirene(D):
                 if u.get('statut_diffusion') != 'O' or e.get('statut_diffusion_etablissement') != 'O':
                     skip('not public'); continue
                 if u.get('opposition_diffusion_commerciale'):
+                    for n in [u.get('nom_raison_sociale'), u.get('nom_complet'), e.get('nom_commercial')] + (e.get('liste_enseignes') or []):
+                        if n and len(name_key(n)) >= 4:
+                            BLOCKED.add(name_key(re.sub(r'\s*\(.*$', '', n)))
                     skip('opposes reuse'); continue   # respected even though the site is free: paid listings may come later
                 if re.search(r'\[(?:PROT|ND\])', json.dumps([e.get('adresse'), e.get('latitude'), e.get('liste_enseignes'), e.get('nom_commercial'), u.get('nom_complet')], ensure_ascii=False)):
                     skip('protected fields'); continue  # '[PROTÉGÉ]' / '[ND]': the owner asked for privacy
@@ -95,9 +106,11 @@ def sirene(D):
                     skip('property or holding company'); continue
                 trade = (e.get('liste_enseignes') or [None])[0] or e.get('nom_commercial')
                 if nj == '1000':
-                    # nom_complet is 'FIRST LAST (TRADE NAME)': compare the person part only
-                    owner = (u.get('nom_complet') or '').lower().split(' (')[0].strip()
-                    if not trade or not owner or trade.lower() in owner or owner in trade.lower():
+                    # nom_complet is 'FIRST LAST (TRADE NAME)': compare the person part only, word by word,
+                    # so 'OLIVE FREDERIC' as a trade name still counts as the owner's own name
+                    owner = words((u.get('nom_complet') or '').split(' (')[0])
+                    trade_w = words(trade or '')
+                    if not trade or not owner or len(owner & trade_w) >= 2 or owner <= trade_w or trade_w <= owner:
                         skip('sole trader without own trade name'); continue
                 name = trade or u.get('nom_raison_sociale') or u.get('nom_complet') or ''
                 name = re.sub(r'\s*\((?:[^)]*)\)\s*$', '', name).strip()
@@ -169,7 +182,7 @@ def osm(D):
                 continue
             seen.add(key)
             cat, kind = osm_cat(t)
-            if not cat:
+            if not cat or (side == 'fr' and name_key(t['name']) in BLOCKED):
                 continue
             c = el.get('center') or el
             lat, lon = round(c['lat'], 5), round(c['lon'], 5)
@@ -190,6 +203,7 @@ def selftest():
     assert tidy('LE BISTROT DE MARIGOT') == 'Le Bistrot de Marigot'
     assert tidy('SARL BISTROT CARAIBES') == 'Bistrot Caraibes' and tidy("'EPICERIE") == 'Epicerie'
     assert tidy('SXM TAXI') == 'SXM Taxi' and tidy('Domino\'s') == "Domino's"
+    assert words('Frédéric OLIVE') == {'frederic', 'olive'} and words('OLIVE-FREDERIC') <= words('frederic olive')
     assert osm_cat({'amenity': 'restaurant'})[0] == 'food'
     assert osm_cat({'amenity': 'bench'})[0] is None and osm_cat({'shop': 'vacant'})[0] is None
     assert osm_cat({'shop': 'shoes'}) == ('retail', 'shop=shoes')
