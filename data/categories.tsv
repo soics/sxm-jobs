@@ -1,0 +1,20 @@
+id	en	fr	en_roles	fr_roles	icon	v1
+it	IT & Tech	Informatique et tech	Coding, networks, cybersecurity, computer and phone repair	Développement, réseaux, cybersécurité, réparation informatique et téléphone	monitor	IT & Tech
+airport	Airport & aviation	Aéroport et aviation	Check-in, ground crew, cargo, passenger service	Enregistrement, piste, fret, accueil passagers	plane	Airport & Aviation
+hotel	Hotels & guests	Hôtels et accueil	Front desk, housekeeping, concierge, guest services	Réception, ménage, conciergerie, service clients	bed-double	Hotel & Front Desk
+food	Food, bars & kitchens	Restaurants, bars et cuisine	Cook, server, bartender, kitchen helper, bakery	Cuisinier, serveur, barman, commis, boulangerie	utensils	Bar, Restaurant & Kitchen
+retail	Shops & stores	Commerces et magasins	Cashier, sales associate, stock, store supervisor	Caissier, vendeur, mise en rayon, responsable de magasin	shopping-bag	Retail & Sales
+marine	Boats, ocean & diving	Bateaux, mer et plongée	Deck crew, dive guide, marine mechanic, marina	Matelot, guide de plongée, mécanicien marine, marina	waves	Marine & Yachting
+tourism	Tours, casinos & fun	Tourisme, casinos et loisirs	Tour guide, excursion crew, casino, events, sports	Guide, excursions, casino, événements, sport	ticket	Tourism & Activities
+construction	Building & construction	Bâtiment et construction	Mason, carpenter, electrician, plumber, site helper	Maçon, charpentier, électricien, plombier, manœuvre	hard-hat	
+trades	Mechanic, repair & maintenance	Mécanique, réparation et entretien	Car and diesel mechanic, AC tech, maintenance, workshop	Mécanicien auto, frigoriste, maintenance, atelier	wrench	Trades & Technical
+office	Office, bank & money	Bureau, banque et finance	Admin, clerk, bank teller, accounting, HR, legal	Administratif, guichet, comptabilité, RH, juridique	briefcase	Office, Admin & Finance
+sales	Sales, marketing & media	Vente, marketing et médias	Sales rep, wholesale, marketing, social media, design	Commercial, grossiste, marketing, réseaux sociaux, design	megaphone	Sales & Marketing
+transport	Driving, delivery & warehouse	Transport, livraison et entrepôt	Driver, delivery, warehouse, dispatcher, car rental	Chauffeur, livreur, entrepôt, répartiteur, location de voitures	truck	Transport & Logistics
+security	Security	Sécurité	Security officer, patrol, guard, control room	Agent de sécurité, patrouille, gardiennage	shield	Security
+government	Government & public	Administration et service public	Police, customs, immigration, Coast Guard, public offices	Police, douane, immigration, garde-côtes, services publics	landmark	Government & Public
+health	Health & caring	Santé et social	Nursing, pharmacy, clinic reception, care, social work	Infirmier, pharmacie, accueil clinique, aide à domicile, social	heart-pulse	Healthcare & Social
+education	Teaching & school	Enseignement et école	Teacher, assistant, school staff, training	Enseignant, assistant, personnel scolaire, formation	graduation-cap	Education
+beauty	Beauty & wellness	Beauté et bien-être	Hair, nails, barber, spa, massage	Coiffure, ongles, barbier, spa, massage	scissors	
+cleaning	Cleaning, gardens & facilities	Nettoyage, jardins et entretien	Cleaner, laundry, gardener, pool, facilities	Agent d'entretien, blanchisserie, jardinier, piscine	spray-can	
+other	Other work	Autres métiers	Everything else	Tout le reste	circle-ellipsis	Other

@@ -1,0 +1,13 @@
+id	name	stops	fare	currency	verified	confidence	source
+nl-1	Line 1 Philipsburg - Marigot	philipsburg cul-de-sac cole-bay concordia marigot	2.00	USD	0	high	https://www.visitstmaarten.com/?p=10251; https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
+nl-1-senna	Line 1 short: Philipsburg - Bush Road	philipsburg cul-de-sac	1.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-1-colebay	Line 1/2 short: Philipsburg - Cole Bay	philipsburg cul-de-sac cole-bay	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-2	Line 2 Philipsburg - Maho - Mullet Bay	philipsburg cul-de-sac cole-bay simpson-bay airport maho mullet-bay	2.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251; https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
+nl-2-simpson	Line 2 short: Philipsburg - Simpson Bay	philipsburg cole-bay simpson-bay	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-mullet-simpson	Mullet Bay - Simpson Bay	mullet-bay maho simpson-bay	1.50	USD	0	low	https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/
+nl-3	Line 3 Philipsburg - St Peters	philipsburg cul-de-sac saint-peters	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-4	Line 4 Philipsburg - French Quarter	philipsburg dutch-quarter quartier-d-orleans	2.00	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-4-dutchquarter	Line 4 short: Philipsburg - Dutch Quarter	philipsburg dutch-quarter	1.50	USD	0	medium	https://www.visitstmaarten.com/?p=10251
+nl-5	Line 5 Philipsburg - Sucker Garden	philipsburg defiance sucker-garden middle-region	1.50	USD	0	low	https://www.visitstmaarten.com/?p=10251
+fr-grand-case	Marigot - Grand Case	marigot grand-case	2.00	USD	0	medium	https://www.st-maarten.com/getting-around-by-bus-on-sint-maarten/; https://www.visitstmaarten.com/?p=10251
+fr-orient	Marigot - Grand Case - Orient Bay - French Quarter	marigot grand-case cul-de-sac-fr baie-orientale quartier-d-orleans			0	low	https://www.visitstmaarten.com/?p=10251; https://www.routard.com/fr/guide/a/transports/ameriques/saint-martin

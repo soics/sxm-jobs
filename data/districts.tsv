@@ -1,0 +1,66 @@
+id	name	side	lat	lon	coords	aliases
+agrement	Agrément	fr	18.0756	-63.078	osm	agr[eé]ment
+anse-marcel	Anse Marcel	fr	18.1118	-63.0387	osm	anse marcel
+baie-nettle	Baie Nettlé	fr	18.0605	-63.1114	osm	baie nettl[eé]|nettle bay
+baie-orientale	Baie Orientale	fr	18.0878	-63.0256	osm	orient bay|baie orientale
+bellevue	Bellevue	fr	18.0589	-63.0867	osm	bellevue
+bienvenue	Bienvenue	fr	18.0852	-63.0796	osm	bienvenue
+colombier	Colombier	fr	18.0714	-63.06	osm	colombier
+concordia	Concordia	fr	18.0666	-63.0797	osm	concordia
+cul-de-sac-fr	Cul de Sac	fr	18.1026	-63.0281	osm	cul de sac
+friar-s-bay	Friar's Bay	fr	18.092	-63.0756	osm	friar'?s bay
+galisbay	Galisbay	fr	18.0721	-63.0819	osm	galisbay|galis bay
+grand-case	Grand Case	fr	18.1005	-63.0576	osm	grand.case
+helligard	Helligard	fr	18.0771	-63.0686	osm	helligard
+hope-estate	Hope-Estate	fr	18.0965	-63.0396	osm	hope estate
+la-batterie	La Batterie	fr	18.0894	-63.0778	osm	la batterie
+la-savane	La Savane	fr	18.0949	-63.0659	osm	la savane|savane
+les-hauts-de-concordia	Les Hauts de Concordia	fr	18.0624	-63.0785	osm	hauts de concordia
+les-terres-basses	Les Terres Basses	fr	18.065	-63.1403	osm	terres basses
+marigot	Marigot	fr	18.0669	-63.0849	osm	marigot|bord de mer|rue de hollande|rue du g[eé]n[eé]ral de gaulle|port royal
+mont-vernon-1	Mont Vernon 1	fr	18.0969	-63.0248	osm	mont vernon
+mont-vernon-2	Mont Vernon 2	fr	18.0942	-63.0347	osm	mont vernon 2
+morne-valois	Morne Valois	fr	18.0772	-63.0723	osm	morne valois
+oyster-pond-fr	Oyster Pond	fr	18.0583	-63.0149	osm	oyster pond
+pointe-des-fleurs	Pointe des Fleurs	fr	18.0707	-63.1208	osm	pointe des fleurs
+quartier-d-orleans	Quartier d'Orléans	fr	18.0705	-63.0349	osm	french quarter|quartier d'?orl[eé]ans|orleans
+rambaud	Rambaud	fr	18.0784	-63.0693	osm	rambaud
+saint-louis	Saint-Louis	fr	18.085	-63.0721	osm	saint.louis|st\.? louis
+sandy-ground	Sandy Ground	fr	18.0581	-63.1	osm	sandy ground
+spring	Spring	fr	18.0684	-63.0785	osm	\bspring\b
+airport	Airport (Princess Juliana)	nl	18.041	-63.109	approx	princess juliana|\bsxm airport|airport
+beacon-hill	Beacon Hill	nl	18.039	-63.124	approx	beacon hill
+belair	Belair	nl	18.03	-63.066	approx	belair|bel air
+belvedere	Belvedere	nl	18.0547	-63.0381	osm	belvedere
+betty-s-estate	Betty's Estate	nl	18.0471	-63.0608	osm	betty'?s? estate
+cay-bay	Cay Bay	nl	18.0271	-63.0827	osm	cay bay
+cay-hill	Cay Hill	nl	18.033	-63.073	approx	cay hill
+cole-bay	Cole Bay	nl	18.0394	-63.0808	osm	orange grove|union road|union farm|well road|wellington|cole bay
+cul-de-sac	Cul-de-Sac	nl	18.0333	-63.0641	osm	cul.de.sac(?! valley.*fr)|bush road|st\.? peters? road
+cupecoy	Cupecoy	nl	18.043	-63.153	approx	cupecoy
+dawn-beach	Dawn Beach	nl	18.0453	-63.0193	osm	dawn beach
+defiance	Defiance	nl	18.0469	-63.0323	osm	defiance
+dutch-quarter	Dutch Quarter	nl	18.058	-63.03	approx	dutch quarter
+ebenezer	Ebenezer	nl	18.055	-63.065	approx	ebenezer
+guana-bay	Guana Bay	nl	18.0348	-63.0277	osm	guana bay
+little-bay	Little Bay	nl	18.0245	-63.059	osm	little bay
+lower-prince-s-quarter	Lower Prince's Quarter	nl	18.0507	-63.0448	osm	lower prince(?:ss|s)? quarter
+lowlands	Lowlands	nl	18.0504	-63.129	osm	lowlands
+madame-estate	Madame Estate	nl	18.033	-63.056	approx	madame estate|a\.? ?th?\.? illidge
+maho	Maho	nl	18.0472	-63.1243	osm	maho
+mary-s-fancy	Mary's Fancy	nl	18.039	-63.0602	osm	mary'?s fancy
+middle-region	Middle Region	nl	18.0464	-63.0413	osm	middle region
+mullet-bay	Mullet Bay	nl	18.043	-63.14	approx	mullet bay
+oyster-pond	Oyster Pond	nl	18.0532	-63.0199	osm	oyster pond
+pelican-key	Pelican Key	nl	18.0285	-63.0922	osm	pelican
+philipsburg	Philipsburg	nl	18.0251	-63.0483	osm	front street|back street|great bay|clem labega|emmaplein|walter nisbeth
+point-blanche	Point Blanche	nl	18.017	-63.035	approx	pointe? blanche
+pond-island	Pond Island	nl	18.027	-63.05	approx	pond island
+saint-john-s-estate	Saint John's Estate	nl	18.0448	-63.0664	osm	st\.? ?john'?s
+saint-peters	Saint Peters	nl	18.0514	-63.0672	osm	st\.? peters?(?! road)
+saunders	Saunders	nl	18.0445	-63.061	osm	saunders
+simpson-bay	Simpson Bay	nl	18.0397	-63.0972	osm	simpson bay|welfare road|airport road|mary'?s boon|kim sha|royal palm
+south-reward	South Reward	nl	18.057	-63.0629	osm	south reward
+sucker-garden	Sucker Garden	nl	18.05	-63.05	approx	sucker garden
+upper-prince-s-quarter	Upper Prince's Quarter	nl	18.0352	-63.0408	osm	upper prince(?:ss|s)? quarter
+vineyard	Vineyard	nl	18.0207	-63.0366	osm	vineyard
