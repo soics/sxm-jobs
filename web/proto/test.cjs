@@ -92,6 +92,17 @@ const data = side => ({
     assert.deepEqual(await p.locator('#results h3').allTextContents(),['École <b>','Beta','Alpha']);
     assert.deepEqual(await p.locator('#results h3 a').allTextContents(),['École <b>','Beta']);
     assert.equal(await p.locator('#results h3 a').nth(1).getAttribute('href'),base+'en/business/b/');
+    await p.click('summary');
+    await p.check('#has-contact');
+    await p.click('.fields .primary');
+    await wait('#applied button');
+    assert.deepEqual(await p.locator('#results h3').allTextContents(),['École <b>','Beta']);
+    assert(p.url().includes('has-contact=1'));
+    await p.click('#applied button');
+    await wait('#status:text("3 places")');
+    await p.goBack();
+    await wait('#status:text("2 places")');
+    assert(await p.locator('#has-contact').isChecked());
     await p.evaluate(()=>localStorage.setItem('sxmjobs.saved',JSON.stringify(['j-abcd1234','1234abcd'])));
     fileLang='fr';
     await p.goto(base+'fr/saved/');
@@ -140,6 +151,7 @@ async function testSite(browser) {
     assert.match(p.url(), /\/en\/business\//);
     await layout();
     await visit('en/sint-maarten/jobs/');
+    assert.equal(await p.locator('#has-contact').count(),0);
     const first = p.locator('#results h3 a').first();
     const title = (await first.textContent()).trim();
     const job = new URL(await first.getAttribute('href'),p.url());
@@ -185,6 +197,20 @@ async function testSite(browser) {
       const count = document.querySelector('.tabs a:nth-child(2) span');
       return count && count.offsetHeight <= parseFloat(getComputedStyle(count).lineHeight) + 1;
     }), 'French places count wraps');
+    if (js) {
+      await p.click('.filters summary');
+      await p.setViewportSize({width:320,height:844});
+      await layout();
+      await p.check('#has-contact');
+      await p.click('.fields .primary');
+      await wait('#applied button');
+      assert.match(await p.textContent('#applied'), /Coordonnées disponibles/);
+      const visible = await p.locator('#results .entry').count();
+      assert(visible > 0);
+      assert.equal(await p.locator('#results .entry h3 a').count(), visible);
+      assert(!/Coordonnées non indiquées/.test(await p.textContent('#results')));
+      await p.setViewportSize({width:390,height:844});
+    }
     // The local server mounts site/ at the root. GitHub Pages mounts it at /sxm-jobs/.
     await ctx.route(site+'sxm-jobs/**', route => route.continue({
       url:route.request().url().replace(site+'sxm-jobs/', site)

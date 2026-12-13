@@ -54,7 +54,7 @@ header a, .tabs a, .primary, .categories a { text-decoration:none; font-weight:7
 .tabs span { font-weight:400; white-space:nowrap }
 .hero { background:var(--tint); padding:clamp(24px,4vw,48px) 0 }
 .scene { display:flex; align-items:center; justify-content:space-between; gap:1rem }
-.scene h1 { font-size:clamp(2.1rem,5.5vw,4rem); max-width:13ch }
+.scene h1 { font-size:clamp(2.1rem,5.5vw,4rem); max-width:12ch; text-wrap:balance }
 .scene svg { width:40%; flex:none; max-width:22rem; color:var(--blue) }
 .search { display:flex; gap:.45rem; margin-top:1rem }
 .search input { flex:1; padding:.8rem }
@@ -71,20 +71,20 @@ header a, .tabs a, .primary, .categories a { text-decoration:none; font-weight:7
 .filters { background:var(--tint); padding:0 1rem; border-radius:6px }
 summary { padding:.8rem 0; font-weight:700 }
 .fields { display:grid; gap:1rem; padding-bottom:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)) }
-.fields label { display:grid; gap:.35rem; align-content:start; font-weight:700 }
+.fields label { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:.35rem; align-content:start; font-weight:700 }
 .fields select,.fields input { font-weight:400 }
-.fields .check { display:flex; align-items:center; min-height:44px }
-.check input { width:1.25rem; min-height:1.25rem; margin:0 .3rem 0 0 }
+.fields .check { display:flex; cursor:pointer; align-items:center; min-height:44px }
+.check input { width:1.25rem; flex:none; accent-color:var(--blue); min-height:1.25rem; margin:0 .3rem 0 0 }
 .wide { grid-column:1/-1 }
 .toolbar { margin:1rem 0 }
 .toolbar select { width:auto; max-width:100% }
 .entry { border-top:1px solid var(--line); padding:1rem 0; display:grid; gap:.3rem }
-.entry h3 a { text-decoration:none }
-.entry h3 { flex:1 }
+.entry h3 a { text-decoration:underline; text-decoration-color:var(--edge); text-decoration-thickness:1px }
+.entry h3 { flex:1 1 10rem }
 .badge { display:inline-block; background:var(--tint); font-size:.9rem; font-weight:700; padding:.2rem .5rem; border-radius:4px }
 .checked { color:var(--ok) }
 .route { display:flex; align-items:center; gap:.6rem; margin:.5rem 0; color:var(--blue); font-weight:700 }
-.track { flex:1; height:3px; background:currentColor; position:relative; transform-origin:left }
+.track { flex:1; min-width:2rem; height:3px; background:currentColor; position:relative; transform-origin:left }
 .track::before,.track::after { content:""; position:absolute; top:-5px; width:7px; height:7px; border-radius:50%; border:3px solid; background:var(--paper) }
 .track::after { right:0 }
 @media (prefers-reduced-motion:no-preference) {
@@ -102,7 +102,9 @@ footer { margin-top:3rem; border-top:1px solid var(--line); padding:1rem 0 2rem 
   .categories a:hover,.entry h3 a:hover,header a:hover,.tabs a:hover { text-decoration:underline }
 }
 @media (max-width:360px) {
-  .mast svg,.tabs span { display:none }
+  .mast svg { display:none }
+  .mast { gap:0 }
+  .scene svg { width:32% }
   .tabs a { font-size:.9375rem }
 }
 [hidden] { display:none !important }
@@ -110,7 +112,7 @@ footer { margin-top:3rem; border-top:1px solid var(--line); padding:1rem 0 2rem 
 .notice:not(:empty) { background:var(--tint); padding:.75rem; position:sticky; top:0; z-index:1 }
 #results:focus, #status:focus { scroll-margin-top:4rem }
 @media (max-width:480px) {
-  .categories a { gap:.65rem; flex-wrap:wrap }
+  .categories a { gap:.25rem .65rem; flex-wrap:wrap }
   .categories a > span { flex:1 }
   .categories b { order:1; width:100%; max-width:none; text-align:start; padding-left:calc(42px + .65rem) }
   .categories b small { display:inline; margin-left:.6rem }
@@ -121,3 +123,17 @@ html:not(.js) [data-js] { display:none !important }
 .detail details { margin-top:.75rem; background:var(--tint); padding:0 1rem; border-radius:6px }
 .detail details[open] { padding-bottom:1rem }
 .detail p + p { margin-top:.65rem }
+
+.applied { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.65rem }
+.applied button { color:var(--blue); font-weight:700; border-color:var(--blue) }
+.matching { font-weight:700; margin-bottom:.5rem }
+.entry button[aria-pressed="true"] { background:var(--tint); border-color:var(--blue); color:var(--blue) }
+.filters .fields button { max-width:100% }
+@media (max-width:600px) {
+  .fields { gap:.55rem }
+  .filters .fields .row { display:grid; grid-template-columns:1fr 1fr }
+  .filters .fields button { padding-inline:.4rem }
+  .search input { padding-inline:.55rem }
+  .search button { padding-inline:.8rem }
+  .tabs a { justify-content:flex-end }
+}
