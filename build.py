@@ -1,340 +1,902 @@
 #!/usr/bin/env python3
-"""Build index.html + jobs.csv from data/jobs.tsv.
+"""Build the static SXM Jobs site into site/ from data/ (contract: .agents/CONTRACT.md).
 
-Static site, no server: every value from the data is HTML-escaped, every link is built
-here from a fixed scheme (https, mailto, tel, sms), and the page ships a strict CSP.
+No server, no cookies, no tracking: every page is plain HTML that works without JavaScript,
+and web/app.js adds search, filters and travel estimates on the phone. Every data value is
+HTML-escaped, every link is built here from a fixed scheme (https, mailto, tel, sms), and
+every page ships a strict CSP.
 """
-import csv, hashlib, html, io, re
-import xml.etree.ElementTree as ET
+import hashlib, html, json, math, re, shutil, sys
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-D = Path(__file__).parent
+from sxmdata import DATA, ROOT, Districts, categories, load_tsv, name_key, km
+
+OUT = ROOT / 'site'
+WEB = ROOT / 'web'
 SITE_URL = 'https://soics.github.io/sxm-jobs/'
-EUR = 1 / 0.92   # US$ per €
-HOURS = 173      # hours per month for hourly pay
+LANGS = ('en', 'fr')
+SIDE_SLUG = {'nl': 'sint-maarten', 'fr': 'saint-martin'}
+SIDE_NAME = {'nl': 'Sint Maarten', 'fr': 'Saint-Martin'}
+CURRENCY = {'nl': 'USD', 'fr': 'EUR'}
+PER_PAGE = 50
+HOURS = 173            # hours per month for hourly pay
+USD_PER_EUR = 1 / 0.92  # only used when a Dutch-side ad quotes euros
+XCG = 1.79             # ANG / XCG per US$ (fixed peg)
+STALE_DAYS = 60
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
+       "connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests")
 e = html.escape
-COLS = ['cat', 'title', 'employer', 'area', 'pay_raw', 'status', 'posted', 'source', 'apply', 'flags']
 
-# data category, plain name, example roles, icon file
-GROUPS = [
-    ('Airport & Aviation', 'Airport & planes', 'Check-in, passenger service, greeter, ramp, cargo, air traffic control', 'plane'),
-    ('Hotel & Front Desk', 'Hotels & guests', 'Front desk, concierge, bellman, guest services, housekeeping', 'bed-double'),
-    ('Marine & Yachting', 'Boats, ocean & diving', 'Dive guide, Sea Trek, yacht crew, marine mechanic, sailing instructor', 'waves'),
-    ('Trades & Technical', 'Mechanic, maintenance & building', 'Car and diesel mechanic, AC tech, electrician, construction, IT tech', 'wrench'),
-    ('IT & Tech', 'Computers, IT & tech', 'IT support, networks, phone and computer repair, web and app development', 'monitor'),
-    ('Office, Admin & Finance', 'Office, bank & money', 'Admin, clerk, bank teller, accounting, HR, customer service', 'briefcase'),
-    ('Tourism & Activities', 'Tours, casinos & fun', 'Tour guide, excursion crew, casino host or dealer, youth leader', 'ticket'),
-    ('Transport & Logistics', 'Driving, delivery & warehouse', 'Driver, delivery, warehouse, dispatcher, car rental counter', 'truck'),
-    ('Security', 'Security', 'Security officer, patrol, command center, campus patrol', 'shield'),
-    ('Government & Public', 'Government, police & coast guard', 'Police, customs, immigration, Coast Guard, Marechaussee', 'landmark'),
-    ('Retail & Sales', 'Shops & stores', 'Cashier, sales associate, jewelry sales, store supervisor', 'shopping-bag'),
-    ('Sales & Marketing', 'Sales & marketing', 'Sales rep, account manager, marketing, social media', 'megaphone'),
-    ('Bar, Restaurant & Kitchen', 'Food, bars & kitchens', 'Bartender, cook, chef, server, kitchen helper', 'utensils'),
-    ('Healthcare & Social', 'Health & caring', 'Nursing, pharmacy, therapy, social work, lab', 'heart-pulse'),
-    ('Education', 'Teaching & school', 'Teacher, faculty, proctor, school staff', 'graduation-cap'),
-    ('Other', 'Other jobs', 'Everything else', 'circle-ellipsis'),
-]
+BIZ_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'checked_on', 'source', 'flags']
+JOB_COLS = ['biz', 'title', 'cat', 'area', 'pay_raw', 'hours', 'status', 'posted', 'source', 'apply', 'flags']
+IMPORT_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'employs', 'kind', 'source']
+OVERRIDE_COLS = ['id', 'field', 'value', 'note']
 
-# area keyword -> filter value (include every match)
-AREAS = [
-    (r'philipsburg|front street|pond island|point blanche|great bay|little bay|bobby', 'Philipsburg'),
-    (r'simpson bay|airport|maho|pelican|cupecoy|mullet', 'Simpson Bay, Maho & airport'),
-    (r'cole bay|cay bay|rockland', 'Cole Bay'),
-    (r'cul.de.sac|\bst\.? john|cay hill|dawn beach|oyster pond', 'Cul de Sac, Cay Hill & east'),
-]
-AREA_ORDER = [a for _, a in AREAS] + ['Around the island']
+# ---------- text checks ----------
 
-# what a job asks for, found in title + notes
-NEEDS = [
-    (r"driver'?s? licen[sc]e|needs licen[sc]e|driving experience", "Driver's license"),
-    (r'police record', 'Police record'),
-    (r'passport|dutch id|citizen|nationality', 'ID or passport'),
-    (r'degree|bachelor|diploma|\bacca\b|nursing|\bcert|pharmacist|licensed', 'Diploma or certificate'),
-    (r'(?<!\d)\d+\s*(?:\+\s*)?(?:yrs?|years)\b(?!\s*old)|exp required|\bsenior\b|experience required', 'Experience'),
-    (r'training given|paid training|trainee', 'Training given'),
-]
+# control chars, angle brackets, and invisible/bidi chars that can spoof displayed text
+BAD_TEXT = re.compile('[\x00-\x1f\x7f-\x9f<>\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]')
 
-def usd_month(raw):
-    """(low, high) US$/month, or None when no number. 173 h/month, 4.33 weeks/month."""
+
+def check_text(rows, name):
+    """Reject values that could break a page or spoof text. ValueError (not assert: survives python -O)."""
+    for i, r in enumerate(rows, 2):
+        for k, v in r.items():
+            if isinstance(v, str) and BAD_TEXT.search(v):
+                raise ValueError(f'{name} line {i}: bad character in {k}')
+
+# ---------- pay ----------
+
+
+def pay_month(raw, side):
+    """(low, high) per month in the side's currency, or None when the ad gives no number."""
     s = raw.lower().replace(',', '')
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
     if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
     lo, hi = nums[0], (nums[1] if len(nums) > 1 and re.search(r'\d\s*[-–]\s*[€$]?\d', s) else nums[0])
-    mult = EUR if '€' in s else 1
+    mult = 1.0
+    if side == 'nl':
+        if '€' in s or 'eur' in s:
+            mult = USD_PER_EUR
+        elif re.search(r'\b(naf|ang|xcg|cg|nlg)\b|ƒ', s):
+            mult = 1 / XCG
     if 'week' in s:
         mult *= 4.33
-    elif 'hr' in s or 'hour' in s or hi < 60:   # bare small numbers are hourly ("$7")
+    elif 'hr' in s or 'hour' in s or 'heure' in s or hi < 60:   # bare small numbers are hourly ("$7")
         mult *= HOURS
     return round(lo * mult), round(hi * mult)
 
-PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b')
-EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
-SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w@-]|\.\w)(?:/[\w./%#?=&+-]*)?)', re.I)
+# ---------- contacts ----------
 
-def actions(text):
-    """Contact buttons found in free text: [(label, href, shown text)]. Hrefs use fixed schemes only (https, mailto, tel, sms)."""
+
+PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b'
+                   r'|(?:\+590|00590|\b0)[ .-]?(?:590|690|691)(?:[ .-]?\d{2}){3}\b')
+EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
+SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw|mf|info|biz|travel|shop)'
+                  r'(?![\w@-]|\.\w)(?:/[\w./%#?=&+~-]*)?)', re.I)
+
+
+def phone_digits(raw):
+    d = re.sub(r'\D', '', raw)
+    if d.startswith('00590'):
+        d = d[2:]
+    if len(d) == 10 and d[0] == '0' and d[1:4] in ('590', '690', '691'):
+        return '590' + d[1:]                       # French-side national format 0590 / 0690
+    if d.startswith('590') and len(d) == 12:
+        return d
+    d = '1721' + d if len(d) == 7 else '1' + d if len(d) == 10 else d
+    return d if len(d) == 11 else ''
+
+
+def contacts(text):
+    """Contact buttons found in free text: [{kind, href, text}]. Hrefs use fixed schemes only."""
     out = []
     for m in EMAIL.finditer(text):
-        out.append(('Email', 'mailto:' + m.group(0), m.group(0)))
+        out.append({'kind': 'email', 'href': 'mailto:' + m.group(0), 'text': m.group(0)})
     for m in PHONE.finditer(SITE.sub(lambda m: ' ' * len(m[0]), text)):
-        d = re.sub(r'\D', '', m.group(0))
-        d = '1721' + d if len(d) == 7 else '1' + d if len(d) == 10 else d
-        if len(d) != 11:
+        d = phone_digits(m.group(0))
+        if not d:
             continue
         before = re.split(r'[·,/;]| or ', text[max(0, m.start() - 40):m.start()])[-1]
         if re.search(r'\bwhatsapp\b', before, re.I):
-            out.append(('WhatsApp', f'https://wa.me/{d}', m.group(0)))
+            out.append({'kind': 'whatsapp', 'href': f'https://wa.me/{d}', 'text': m.group(0).strip()})
         elif re.search(r'\b(text|sms)\b', before, re.I):
-            out.append(('Text', f'sms:+{d}', m.group(0)))
+            out.append({'kind': 'sms', 'href': f'sms:+{d}', 'text': m.group(0).strip()})
         else:
-            out.append(('Call', f'tel:+{d}', m.group(0)))
+            out.append({'kind': 'call', 'href': f'tel:+{d}', 'text': m.group(0).strip()})
     for m in SITE.finditer(EMAIL.sub(' ', text)):
-        out.append(('Website', 'https://' + m.group(1), m.group(1)))
+        out.append({'kind': 'website', 'href': 'https://' + m.group(1), 'text': m.group(1)})
     seen = set()
-    return [a for a in out if not (a[1] in seen or seen.add(a[1]))]
+    return [c for c in out if not (c['href'].lower() in seen or seen.add(c['href'].lower()))]
 
-def leftover(text, acts):
+
+def leftover(text, found):
     """Apply text minus the contacts already shown as buttons (e.g. 'walk in at the marina')."""
-    for _, _, s in acts:
-        text = text.replace(s, '')
+    for c in found:
+        text = text.replace(c['text'], '')
     text = re.sub(r'https?://', '', text, flags=re.I)
     text = re.sub(r'\b(WhatsApp|text|sms|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
     text = re.sub(r'\(\s*\)', '', text)
     parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
     return ' · '.join(p for p in parts if len(p) > 2)
 
-STALE_DAYS = 60
+# ---------- jobs ----------
 
-def status(r):
-    """Plain-words status: (label, css class)."""
+
+NEEDS = [
+    (r"driver'?s? licen[sc]e|needs licen[sc]e|driving experience|permis", 'licence'),
+    (r'police record|casier', 'police_record'),
+    (r'passport|dutch id|citizen|nationality', 'id'),
+    (r'degree|bachelor|diploma|\bacca\b|nursing|\bcert|pharmacist|licensed|dipl[oô]me', 'diploma'),
+    (r'(?<!\d)\d+\s*(?:\+\s*)?(?:yrs?|years|ans)\b(?!\s*old)|exp required|\bsenior\b|experience required', 'experience'),
+    (r'training given|paid training|trainee|formation', 'training_given'),
+    (r'no experience|entry.level|d[ée]butant|school leaver|trainee', 'no_experience'),
+]
+
+
+def job_status(r):
+    """open, old or closed (from the status words and the post's age)."""
     s, f = r['status'].lower(), r['flags'].lower()
-    if 'closed' in s: return 'Closed: watch for the next round', 'closed'
-    age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r.get('posted', '').lower())
-    if age and int(age.group(1)) >= STALE_DAYS: return 'Old post: check it is still open', 'old'
-    if s.startswith('open?'): return 'Probably hiring: check first', 'maybe'
-    if s.startswith('open application') or 'not posting' in s or 'rolling' in s:
-        return 'Not advertising: send your CV anyway', 'ask'
-    if 'periodic' in s: return 'Hires in rounds: ask when the next one is', 'ask'
-    if 'future' in s: return 'Opening soon', 'ask'
-    if 'seasonal' in s: return 'Hires each school year', 'ask'
-    return 'Hiring now', 'open'
+    if 'closed' in s:
+        return 'closed'
+    age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r['posted'].lower())
+    if age and int(age.group(1)) >= STALE_DAYS:
+        return 'old'
+    if re.match(r'\d{4}-\d{2}-\d{2}$', r['posted']) and (date.today() - date.fromisoformat(r['posted'])).days >= STALE_DAYS:
+        return 'old'
+    return 'open'
 
-def area(r):
-    """Every filter area a listing names, e.g. 'Cole Bay / Philipsburg' -> both."""
-    a = r['area'].lower()
-    return [v for p, v in AREAS if re.search(p, a)] or ['Around the island']
 
-def needs(r):
+def job_hours(r):
+    t = (r['hours'] + ' ' + r['flags'] + ' ' + r['title']).lower()
+    if 'part' in t or 'temps partiel' in t:
+        return 'part'
+    if re.search(r'shift|night|rotating', t):
+        return 'shift'
+    if 'full' in t or 'temps plein' in t:
+        return 'full'
+    return ''
+
+
+def job_needs(r):
     t = (r['title'] + ' ' + r['flags']).lower()
-    return [v for p, v in NEEDS if re.search(p, t)]
+    return [k for p, k in NEEDS if re.search(p, t)]
 
-def job_id(r):
-    return 'j-' + hashlib.sha1((r['title'] + '|' + r['employer']).encode()).hexdigest()[:8]
 
-# icons are inlined, so only these plain-shape elements/attributes are allowed
-SVG_TAGS = {'svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'}
-SVG_ATTRS = {'class', 'xmlns', 'width', 'height', 'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap',
-             'stroke-linejoin', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points'}
+def job_id(title, employer):
+    """8 hex characters, the same as v1's 'j-xxxxxxxx' ids, so old shared links still resolve."""
+    return hashlib.sha1((title + '|' + employer).encode()).hexdigest()[:8]
 
-SVG_NS = '{http://www.w3.org/2000/svg}'
-SVG_VALUE = re.compile(r'^[\w\s.,#%-]*$')   # numbers, path data, colour names; no url(), no quotes
+# ---------- merging the sources ----------
 
-def svg_clean(text, name='icon'):
-    """Parse an SVG and rebuild it from allowed elements/attributes only; anything else raises."""
-    root = ET.fromstring(text)
-    def walk(el):
-        tag = el.tag.removeprefix(SVG_NS)
-        if tag not in SVG_TAGS or (el.text or '').strip() or (el.tail or '').strip():
-            raise ValueError(f'{name}: element {el.tag!r} not allowed')
-        bad = [k for k, v in el.attrib.items() if k not in SVG_ATTRS - {'xmlns'} or not SVG_VALUE.match(v)]
-        if bad:
-            raise ValueError(f'{name}: attribute {bad} not allowed')
-        attrs = ''.join(f' {k}="{e(v)}"' for k, v in el.attrib.items())
-        return f'<{tag}{attrs}>' + ''.join(walk(c) for c in el) + f'</{tag}>'
-    if root.tag != SVG_NS + 'svg':
-        raise ValueError(f'{name}: not an SVG')
-    return walk(root).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"', 1)
 
-def icon(name):
-    return svg_clean((D / 'icons' / f'{name}.svg').read_text(encoding='utf-8'), f'icon {name}')
+def load_all():
+    D = Districts()
+    cats = categories()
+    cat_ids = {c['id'] for c in cats}
+    curated = load_tsv(DATA / 'businesses.tsv', BIZ_COLS)
+    jobs_raw = load_tsv(DATA / 'jobs.tsv', JOB_COLS)
+    imports = []
+    for name in ('sirene', 'osm'):
+        p = DATA / 'import' / f'{name}.tsv'
+        if p.exists():
+            imports += load_tsv(p, IMPORT_COLS)
+    overrides = load_tsv(DATA / 'overrides.tsv', OVERRIDE_COLS)
+    for rows, name in ((curated, 'businesses.tsv'), (jobs_raw, 'jobs.tsv'), (imports, 'import'), (overrides, 'overrides.tsv')):
+        check_text(rows, name)
 
-# control chars, angle brackets, and invisible/bidi chars that can spoof displayed text
-BAD_TEXT = re.compile('[\x00-\x1f\x7f-\x9f<>\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]')
+    biz = {}
+    for r in curated:
+        if r['side'] not in SIDE_SLUG or r['cat'] not in cat_ids or not r['name'].strip() or not r['source'].strip():
+            raise ValueError(f'businesses.tsv {r["id"]}: bad side, category, name or source')
+        if r['id'] in biz:
+            raise ValueError(f'businesses.tsv: duplicate id {r["id"]}')
+        biz[r['id']] = {**r, 'trust': 'checked', 'employs': 1, 'kind': ''}
+    for r in imports:
+        if r['side'] not in SIDE_SLUG or r['cat'] not in cat_ids:
+            raise ValueError(f'import {r["id"]}: bad side or category')
 
-def validate(rows, order):
-    """Reject rows that would break the page or spoof text. Raises ValueError (not assert: survives python -O)."""
-    for i, r in enumerate(rows, 2):
-        if None in r or any(r.get(c) is None for c in COLS):
-            raise ValueError(f'data/jobs.tsv line {i}: expected exactly {len(COLS)} columns')
-        if r['cat'] not in order or not all(r[c].strip() for c in ('title', 'employer', 'source', 'apply', 'status', 'area')):
-            raise ValueError(f'data/jobs.tsv line {i}: unknown category or missing required field')
-        for c in COLS:
-            if BAD_TEXT.search(r[c]):
-                raise ValueError(f'data/jobs.tsv line {i}: bad character in {c}')
+    # 1. a checked business absorbs the import with the same name on its side (coordinates, map contacts)
+    by_key = defaultdict(list)
+    for r in imports:
+        by_key[(r['side'], name_key(r['name']))].append(r)
+    used = set()
+    for b in biz.values():
+        cands = [r for r in by_key.get((b['side'], name_key(b['name'])), []) if r['id'] not in used]
+        if not cands or len(name_key(b['name'])) < 4:
+            continue
+        if b['district']:
+            cands.sort(key=lambda r: r['district'] != b['district'])
+        r = cands[0]
+        used.add(r['id'])
+        if not b['lat'] and r['lat']:
+            b['lat'], b['lon'] = r['lat'], r['lon']
+        b['district'] = b['district'] or r['district']
+        if r['contacts'] and not contacts(b['contacts']):
+            b['contacts'] = r['contacts']
+    # 2. the same French business in the register and on the map becomes one listing
+    osm_fr = defaultdict(list)
+    for r in imports:
+        if r['id'].startswith('osm-') and r['side'] == 'fr' and r['id'] not in used:
+            osm_fr[name_key(r['name'])].append(r)
+    merged = []
+    for r in imports:
+        if r['id'] in used:
+            continue
+        if r['id'].startswith('fr-'):
+            for o in osm_fr.get(name_key(r['name']), []):
+                if o['id'] in used or len(name_key(r['name'])) < 4:
+                    continue
+                near = not (r['lat'] and o['lat']) or km(float(r['lat']), float(r['lon']), float(o['lat']), float(o['lon'])) < 0.5
+                if near:
+                    used.add(o['id'])
+                    r = {**r, 'lat': r['lat'] or o['lat'], 'lon': r['lon'] or o['lon'], 'contacts': o['contacts'],
+                         'district': r['district'] or o['district']}
+                    break
+        elif r['id'] in used:
+            continue
+        merged.append(r)
+    for r in merged:
+        if r['id'] in used:
+            continue
+        biz[r['id']] = {**r, 'ask': '', 'checked_on': '', 'flags': '', 'trust': 'listed',
+                        'employs': {'1': 1, '0': 0}.get(r['employs'])}
+
+    # 3. hand fixes and removals always win
+    for o in overrides:
+        b = biz.get(o['id'])
+        if not b:
+            raise ValueError(f'overrides.tsv: unknown id {o["id"]}')
+        if o['field'] == 'hide':
+            del biz[o['id']]
+        elif o['field'] in ('name', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'trust'):
+            b[o['field']] = o['value']
+        else:
+            raise ValueError(f'overrides.tsv: unknown field {o["field"]}')
+
+    for b in biz.values():
+        if b['district'] and b['district'] not in D.by_id:
+            raise ValueError(f'{b["id"]}: unknown district {b["district"]}')
+        if b['district'] and D.by_id[b['district']]['side'] != b['side']:
+            raise ValueError(f'{b["id"]}: district {b["district"]} is on the other side')
+        if b['lat'] and not (17.85 < float(b['lat']) < 18.2 and -63.2 < float(b['lon']) < -62.9):
+            raise ValueError(f'{b["id"]}: coordinates outside the island')
+        b['links'] = contacts(b['contacts'])
+        b['jobs'] = []
+        b['ask_list'] = [a for a in b['ask'].split(' · ') if a]
+        # a page for every checked business and every business people can contact
+        b['page'] = b['trust'] == 'checked' or bool(b['links'])
+
+    jobs, ids = [], set()
+    for r in jobs_raw:
+        b = biz.get(r['biz'])
+        if not b:
+            raise ValueError(f'jobs.tsv: unknown business {r["biz"]}')
+        if r['cat'] not in cat_ids or not r['title'].strip() or not r['source'].strip():
+            raise ValueError(f'jobs.tsv {r["title"]}: bad category, title or source')
+        jid = job_id(r['title'], b['name'])
+        if jid in ids:
+            raise ValueError(f'jobs.tsv: duplicate job {r["title"]} at {b["name"]}')
+        ids.add(jid)
+        pay = pay_month(r['pay_raw'], b['side']) if r['pay_raw'] else None
+        found = contacts(r['apply'])
+        j = {**r, 'id': jid, 'side': b['side'], 'district': D.match(r['area'], b['side']) or b['district'],
+             'lo': pay[0] if pay else None, 'hi': pay[1] if pay else None, 'state': job_status(r),
+             'hours_id': job_hours(r), 'needs': job_needs(r), 'links': found or b['links'],
+             'apply_text': leftover(r['apply'], found), 'biz_name': b['name']}
+        b['jobs'].append(j)
+        jobs.append(j)
+    return D, cats, biz, jobs
+
+# ---------- strings ----------
+
+
+STR = {}
+
+
+def load_strings():
+    for r in load_tsv(DATA / 'strings.tsv', ['key', 'en', 'fr']):
+        STR[r['key']] = {'en': r['en'], 'fr': r['fr']}
+
+
+def t(lang, key, **kw):
+    s = STR[key][lang]
+    return re.sub(r'\{(\w+)\}', lambda m: str(kw[m.group(1)]), s)
+
+
+def count(lang, kind, n):
+    return t(lang, f'{kind}_{"one" if n == 1 else "many"}', n=f'{n:,}'.replace(',', '\u202f' if lang == 'fr' else ','))
+
+
+MONTHS = {'en': 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(),
+          'fr': 'janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split()}
+
+
+def fmt_date(lang, s):
+    m = re.match(r'(\d{4})-(\d{2})(?:-(\d{2}))?$', s or '')
+    if not m:
+        return e(s or '')
+    y, mo, d = m.group(1), MONTHS[lang][int(m.group(2)) - 1], m.group(3)
+    return f'{int(d)} {mo} {y}' if d else f'{mo} {y}'
+
+
+def money(lang, n, cur):
+    s = f'{n:,}'.replace(',', '\u202f' if lang == 'fr' else ',')
+    return f'{s} {cur}' if lang == 'fr' else f'{cur} {s}'
+
+
+def salary(lang, j):
+    cur = CURRENCY[j['side']]
+    if j['lo'] is None:
+        return t(lang, 'pay_unknown')
+    p = money(lang, j['lo'], cur) + ('–' + money(lang, j['hi'], cur) if j['hi'] != j['lo'] else '')
+    return t(lang, 'monthly', pay=p)
+
+# ---------- page shell ----------
+
+
+class Page:
+    def __init__(self, lang, path, side='nl', view='home'):
+        self.lang, self.path, self.side, self.view = lang, path, side, view
+        self.up = '../' * path.count('/')   # path like 'en/sint-maarten/it/' -> '../../../'
+
+    def link(self, path):
+        return self.up + path
+
+
+def twin(path, lang):
+    """The same page in the other language (paths start with the language)."""
+    return lang + path[2:] if re.match(r'(en|fr)/', path) else path
+
+
+SAVED_ICON = ('<svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2H16V18L9 13L2 18Z" '
+              'fill="none" stroke="currentColor" stroke-width="2"/></svg>')
+
+
+def shell(pg, title, main, other_side_path, desc='', extra_head=''):
+    L, up = pg.lang, pg.up
+    other = 'fr' if L == 'en' else 'en'
+    langs = ''.join(
+        f'<a href="{e(pg.link(twin(pg.path, x)))}"'
+        + (' aria-current="page"' if x == L else f' lang="{x}" hreflang="{x}"')
+        + f' aria-label="{"English" if x == "en" else "Français"}">{x.upper()}</a>' for x in LANGS)
+    here = pg.view in ('home', 'list', 'places')
+    sides = ''.join(
+        f'<a href="{e(pg.link((pg.path if here else f"{L}/{SIDE_SLUG[s]}/") if s == pg.side else other_side_path))}"'
+        + (' aria-current="true"' if s == pg.side and pg.view not in ('saved', 'guide', 'error') else '')
+        + f'>{SIDE_NAME[s]}<small>{e(t(L, s))}</small></a>' for s in SIDE_SLUG)
+    return f'''<!DOCTYPE html>
+<html lang="{L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b3c5d">
+<title>{e(title)} · SXM Jobs</title>
+<meta name="description" content="{e(desc or title)}">
+<link rel="canonical" href="{e(SITE_URL + pg.path)}">
+<link rel="alternate" hreflang="{other}" href="{e(SITE_URL + twin(pg.path, other))}">
+<link rel="stylesheet" href="{up}style.css">
+{extra_head}<script defer src="{up}data/strings-{L}.js"></script>
+<script defer src="{up}data/routes.js"></script>
+<script defer src="{up}travel.js"></script>
+<script defer src="{up}app.js"></script>
+</head>
+<body data-side="{pg.side}" data-view="{pg.view}">
+<a class="skip" href="#main">{e(t(L, 'skip'))}</a>
+<header>
+  <div class="wrap row mast">
+    <a class="brand" href="{up}{L}/{SIDE_SLUG[pg.side]}/">SXM Jobs</a>
+    <a href="{up}{L}/saved/">{SAVED_ICON}{e(t(L, 'saved'))}</a>
+    <nav class="lang" aria-label="{e(t(L, 'language'))}">{langs}</nav>
+  </div>
+  <nav class="sides" aria-label="{e(t(L, 'side'))}">
+    <div class="wrap">{sides}</div>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+{main}
+</main>
+<footer>
+  <div class="wrap row">
+    <a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a>
+    <span>{e(t(L, 'made'))} · <a href="https://instagram.com/mv.lls" rel="noreferrer">{e(t(L, 'fix'))}</a></span>
+    <small>{e(CREDITS[L])}</small>
+  </div>
+</footer>
+</body>
+</html>
+'''
+
+
+CREDITS = {
+    'en': 'Business data: INSEE Sirene (Licence Ouverte) and © OpenStreetMap contributors (ODbL). Listings marked "Listed" have not been checked by us yet.',
+    'fr': 'Données : INSEE Sirene (Licence Ouverte) et © contributeurs OpenStreetMap (ODbL). Les fiches « Répertorié » n’ont pas encore été vérifiées.',
+}
+
+# ---------- page bodies ----------
+
+
+def search_box(L):
+    return (f'<div class="search" role="search" data-js><input type="search" aria-label="{e(t(L, "search_label"))}" '
+            f'placeholder="{e(t(L, "placeholder"))}" autocomplete="off">'
+            f'<button class="primary" disabled>{e(t(L, "search"))}</button></div>')
+
+
+def options(pairs, selected=''):
+    return ''.join(f'<option value="{e(v)}"{" selected" if v == selected else ""}>{e(n)}</option>' for v, n in pairs)
+
+
+def filters(L, side, cats, D, cat, places):
+    cat_opts = options([(c['id'], c[L]) for c in cats] + [('', t(L, 'all_categories'))], cat)
+    dist_opts = options([('', t(L, 'anywhere'))] + sorted(((r['id'], r['name']) for r in D.rows if r['side'] == side), key=lambda x: x[1]))
+    origin = ''.join(
+        f'<optgroup label="{SIDE_NAME[s]}">' + options(sorted(((r['id'], r['name']) for r in D.rows if r['side'] == s), key=lambda x: x[1])) + '</optgroup>'
+        for s in SIDE_SLUG)
+    pay = '' if places else (
+        f'<label>{e(t(L, "minimum", currency=CURRENCY[side]))}<input type="number" min="0" inputmode="numeric" id="pay"></label>'
+        f'<label class="check"><input type="checkbox" id="published">{e(t(L, "published"))}</label>'
+        f'<label class="check"><input type="checkbox" id="recent">{e(t(L, "recent"))}</label>'
+        f'<label class="check"><input type="checkbox" id="entry">{e(t(L, "entry"))}</label>')
+    return f'''<details class="filters section" data-js>
+      <summary>{e(t(L, 'filters'))}</summary>
+      <div class="fields">
+        <label>{e(t(L, 'category'))}<select id="category">{cat_opts}</select></label>
+        <label>{e(t(L, 'district'))}<select id="district">{dist_opts}</select></label>
+        {pay}
+        <div class="wide">
+          <label>{e(t(L, 'origin'))}
+            <select id="origin" aria-describedby="privacy"><option value="">{e(t(L, 'no_origin'))}</option>{origin}</select>
+          </label>
+          <small id="privacy">{e(t(L, 'privacy'))}</small>
+        </div>
+        <label>{e(t(L, 'distance'))}
+          <select id="distance">{options([('', t(L, 'any_distance'))] + [(str(n), t(L, 'within', n=n)) for n in (3, 5, 10)])}</select>
+        </label>
+        <label>{e(t(L, 'buses'))}
+          <select id="buses">{options([('', t(L, 'any_buses')), ('1', t(L, 'one_bus')), ('2', t(L, 'two_buses'))])}</select>
+        </label>
+        <small class="wide">{e(t(L, 'travel_hint'))}</small>
+        <label class="check wide"><input type="checkbox" id="unknown">{e(t(L, 'unknown'))}</label>
+        <div class="wide row"><button disabled>{e(t(L, 'clear'))}</button><button class="primary" disabled>{e(t(L, 'show'))}</button></div>
+      </div>
+    </details>'''
+
+
+def job_row(pg, j, D, show_side=False):
+    L = pg.lang
+    area = D.by_id[j['district']]['name'] if j['district'] else ''
+    need = next((n for n in j['needs'] if n in STR), '')
+    meta = ' · '.join(x for x in (t(L, 'old') if j['state'] == 'old' else '', t(L, need) if need else '',
+                                   t(L, j['hours_id']) if j['hours_id'] else '', fmt_date(L, j['posted']) if j['posted'] else '') if x)
+    return f'''      <article class="entry">
+        <div class="row"><h3><a href="{e(pg.link(f'{L}/job/{j["id"]}/'))}">{e(j['title'])}</a></h3><button data-save="{j['id']}" aria-pressed="false" aria-label="{e(t(L, 'save'))}: {e(j['title'])}" data-js disabled>{e(t(L, 'save'))}</button></div>
+        <p>{e(' · '.join(x for x in (j['biz_name'], area) if x))}</p>
+        <strong>{e(salary(L, j))}</strong>
+        <p class="meta">{e(meta)}</p>
+      </article>'''
+
+
+def biz_row(pg, b, D, cat_name):
+    L = pg.lang
+    area = D.by_id[b['district']]['name'] if b['district'] else ''
+    open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
+    title = (f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name']))
+    badge = (f'<span class="badge checked">{e(t(L, "checked"))}</span>' if b['trust'] == 'checked'
+             else f'<span class="badge">{e(t(L, "listed"))}</span>')
+    ask = f'\n        <p>{e(t(L, "ask", roles=" · ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
+    meta = ' · '.join((count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs'), t(L, 'contact' if b['links'] else 'no_contact')))
+    return f'''      <article class="entry" id="biz-{e(b['id'])}">
+        <div class="row"><h3>{title}</h3>{badge}</div>
+        <p>{e(' · '.join(x for x in (area, cat_name) if x))}</p>{ask}
+        <p class="meta">{e(meta)}</p>
+      </article>'''
+
+
+def pager(pg, n, total, base):
+    if total < 2:
+        return ''
+    links = []
+    if n > 1:
+        links.append(f'<a href="{e(pg.link(base + ("" if n == 2 else f"{n - 1}/")))}">{e(t(pg.lang, "previous"))}</a>')
+    links.append(f'<span>{e(t(pg.lang, "page", n=n, total=total))}</span>')
+    if n < total:
+        links.append(f'<a href="{e(pg.link(base + f"{n + 1}/"))}">{e(t(pg.lang, "next"))}</a>')
+    return f'\n    <nav class="row" data-pagination aria-label="{e(t(pg.lang, "page", n=n, total=total))}">{"".join(links)}</nav>'
+
+
+def detail_contacts(L, links, label_first):
+    out = []
+    for i, c in enumerate(links):
+        label = label_first if i == 0 and label_first else t(L, c['kind'])
+        cls = ' class="primary"' if i == 0 else ''
+        rel = ' rel="noreferrer"' if c['href'].startswith('https:') else ''
+        out.append(f'<div class="row"><a{cls} href="{e(c["href"])}"{rel}>{e(label)}</a>{e(c["text"])}</div>')
+    return '\n      '.join(out)
+
+
+def journey_box(b):
+    return (f'<div data-journey data-district="{e(b["district"])}" data-lat="{e(str(b["lat"]))}" data-lon="{e(str(b["lon"]))}"></div>')
+
+# ---------- build ----------
+
+
+def write(path, text):
+    p = OUT / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding='utf-8')
+
+
+def js_data(var, key, obj):
+    """A same-origin script that assigns JSON. <, >, &, U+2028 and U+2029 are escaped, so data can never end the script."""
+    s = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    s = s.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+    target = f'self.{var}=self.{var}||{{}};self.{var}[{json.dumps(key)}]=' if key else f'self.{var}='
+    return target + s + ';\n'
+
+
+def build():
+    load_strings()
+    D, cats, biz, jobs = load_all()
+    cat_by = {c['id']: c for c in cats}
+    today = date.today().isoformat()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    for f in ('style.css', 'app.js', 'travel.js'):
+        shutil.copy(WEB / f, OUT / f)
+    shutil.copytree(WEB / 'fonts', OUT / 'fonts')
+    shutil.copytree(WEB / 'icons', OUT / 'icons')
+    (OUT / '.nojekyll').write_text('')
+
+    # data scripts
+    for L in LANGS:
+        write(f'data/strings-{L}.js', js_data('SXMJ_STRINGS', None, {k: v[L] for k, v in STR.items()}))
+    write('data/routes.js', js_data('SXMJ_ROUTES', None, {
+        'districts': [[r['id'], r['name'], r['side'], float(r['lat']), float(r['lon'])] for r in D.rows],
+        'routes': [[r['id'], r['name'], r['stops'].split(), float(r['fare']) if r['fare'] else None, r['currency'] or None, r['verified'] == '1']
+                   for r in load_tsv(DATA / 'routes.tsv')]}))
+    num = lambda v: float(v) if v not in ('', None) else None
+    for side in SIDE_SLUG:
+        bs = [b for b in biz.values() if b['side'] == side]
+        js = [j for j in jobs if j['side'] == side]
+        write(f'data/{SIDE_SLUG[side]}.js', js_data('SXMJ_DATA', side, {
+            'v': 1, 'side': side, 'built': today, 'cur': CURRENCY[side],
+            'cats': [[c['id'], c['en'], c['fr']] for c in cats],
+            'districts': [[r['id'], r['name'], float(r['lat']), float(r['lon'])] for r in D.rows if r['side'] == side],
+            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted'],
+                     'rows': [[j['id'], j['biz'], j['title'], j['cat'], j['district'], j['lo'], j['hi'], j['hours_id'],
+                               j['needs'], j['state'], j['posted']] for j in js]},
+            'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page'],
+                    'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
+                              sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
+                              ' · '.join(b['ask_list']), b['employs'], int(b['page'])] for b in bs]}}))
+    write('data/legacy.js', js_data('SXMJ_LEGACY', None, {
+        **{'j-' + j['id']: f'en/job/{j["id"]}/' for j in jobs if j['side'] == 'nl'},
+        'saved': 'en/saved/',
+        **{slug_v1: f'en/sint-maarten/{cid}/' for slug_v1, cid in V1_GROUPS.items()}}))
+
+    pages = 0
+    for L in LANGS:
+        for side in SIDE_SLUG:
+            S = SIDE_SLUG[side]
+            bs = sorted((b for b in biz.values() if b['side'] == side),
+                        key=lambda b: (b['trust'] != 'checked', b['employs'] != 1, not b['links'], b['name'].lower()))
+            js = sorted((j for j in jobs if j['side'] == side and j['state'] != 'closed'), key=lambda j: j['posted'] or '', reverse=True)
+            js.sort(key=lambda j: j['state'] == 'old')   # stable: newest first, old posts last
+            # home
+            pg = Page(L, f'{L}/{S}/', side, 'home')
+            rows = []
+            for c in cats:
+                nj = sum(1 for j in js if j['cat'] == c['id'])
+                nb = sum(1 for b in bs if b['cat'] == c['id'])
+                if not nj and not nb:
+                    continue
+                rows.append(f'''      <a href="{c['id']}/">
+        <img src="{pg.up}icons/{c['icon']}.svg" alt="">
+        <span>{e(c[L])}<small>{e(c[L + '_roles'])}</small></span>
+        <b>{e(count(L, 'job', nj))}<small>{e(count(L, 'place', nb))}</small></b>
+      </a>''')
+            main = f'''  <div class="hero">
+    <div class="wrap">
+      <div class="scene">
+        <h1>{e(t(L, 'home', side=SIDE_NAME[side]))}</h1>
+        {HERO_SVG}
+      </div>
+      {search_box(L)}
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="row section"><h2>{e(t(L, 'category'))}</h2><a href="jobs/">{e(t(L, 'all_jobs'))}</a></div>
+    <div class="categories">
+{chr(10).join(rows)}
+    </div>
+  </div>'''
+            other = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/'
+            write(pg.path + 'index.html', shell(pg, t(L, 'home', side=SIDE_NAME[side]), main, other))
+            pages += 1
+            # category lists: vacancies and places, plus all vacancies
+            for c in cats + [None]:
+                cid = c['id'] if c else 'jobs'
+                cname = c[L] if c else t(L, 'all_jobs')
+                cj = [j for j in js if not c or j['cat'] == c['id']]
+                cb = [b for b in bs if c and b['cat'] == c['id']]
+                kinds = [('list', cj)] + ([('places', cb)] if c else [])
+                for view, items in kinds:
+                    base = f'{L}/{S}/{cid}/' + ('places/' if view == 'places' else '')
+                    total = max(1, math.ceil(len(items) / PER_PAGE))
+                    for n in range(1, total + 1):
+                        pg = Page(L, base + ('' if n == 1 else f'{n}/'), side, view)
+                        chunk = items[(n - 1) * PER_PAGE:n * PER_PAGE]
+                        if view == 'list':
+                            body = '\n'.join(job_row(pg, j, D) for j in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
+                            status = count(L, 'job', len(items))
+                            sort = options([('new', t(L, 'new')), ('pay', t(L, 'pay')), ('nearest', t(L, 'nearest'))])
+                        else:
+                            body = '\n'.join(biz_row(pg, b, D, cname) for b in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
+                            status = count(L, 'place', len(items))
+                            sort = options([('checked', t(L, 'checked_first')), ('name', t(L, 'name')), ('nearest', t(L, 'nearest'))])
+                        tabs = '' if not c else f'''
+    <nav class="tabs" aria-label="{e(t(L, 'listing_type'))}">
+      <a href="{e(pg.link(f'{L}/{S}/{cid}/'))}"{' aria-current="page"' if view == 'list' else ''}>{e(t(L, 'vacancies'))} <span>{len(cj)}</span></a>
+      <a href="{e(pg.link(f'{L}/{S}/{cid}/places/'))}"{' aria-current="page"' if view == 'places' else ''}>{e(t(L, 'places'))} <span>{len(cb)}</span></a>
+    </nav>'''
+                        main = f'''  <div class="wrap">
+    <a class="back" href="{e(pg.link(f'{L}/{S}/'))}">{e(t(L, 'all_categories'))}</a>
+    <h1>{e(cname)}</h1>{tabs}
+    {search_box(L)}
+    {filters(L, side, cats, D, c['id'] if c else '', view == 'places')}
+    <div class="row toolbar">
+      <h2 role="status" id="status">{e(status)}</h2>
+      <select id="sort" aria-label="{e(t(L, 'sort'))}" data-js>{sort}</select>
+    </div>
+    <div id="results">
+{body}
+    </div>{pager(pg, n, total, base)}
+  </div>'''
+                        other_path = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/{cid}/' + ('places/' if view == 'places' else '')
+                        title = f'{cname} · {t(L, "places" if view == "places" else "vacancies")} · {SIDE_NAME[side]}'
+                        write(pg.path + 'index.html', shell(pg, title + (f' ({n}/{total})' if total > 1 else ''), main, other_path))
+                        pages += 1
+        # job details
+        for j in jobs:
+            b = biz[j['biz']]
+            S = SIDE_SLUG[j['side']]
+            pg = Page(L, f'{L}/job/{j["id"]}/', j['side'], 'job')
+            area = D.by_id[j['district']]['name'] if j['district'] else ''
+            badge = {'open': f'<span class="badge checked">{e(t(L, "hiring"))}</span>', 'old': f'<span class="badge">{e(t(L, "old"))}</span>',
+                     'closed': f'<span class="badge">{e(t(L, "closed") if "closed" in STR else "Closed")}</span>'}[j['state']]
+            posted = f' · {e(t(L, "posted", date=fmt_date(L, j["posted"])))}' if j['posted'] else ''
+            needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs") if "no_needs" in STR else j["flags"] or "—")}</li>'
+            how = e(j['apply_text']) if j['apply_text'] else ''
+            biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
+            main = f'''  <article class="wrap detail">
+    <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
+    <p>{badge}{posted}</p>
+    <h1>{e(j['title'])}</h1>
+    <p>{' · '.join(x for x in (biz_link, e(area), e(t(L, j['hours_id'])) if j['hours_id'] else '') if x)}</p>
+    <strong>{e(salary(L, j))}</strong>{f'<p class="meta">{e(j["pay_raw"])}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
+    <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
+    <section>
+      <h2>{e(t(L, 'needs'))}</h2>
+      <ul>{needs}</ul>
+    </section>
+    <section>
+      <h2>{e(t(L, 'apply'))}</h2>
+      {f'<p>{how}</p>' if how else ''}
+      {detail_contacts(L, j['links'], '')}
+    </section>
+    <section>
+      <h2>{e(t(L, 'travel'))}</h2>
+      <p>{e(' · '.join(x for x in (area, SIDE_NAME[j['side']]) if x))}</p>
+      {journey_box({**b, 'district': j['district']})}
+    </section>
+    <section>{source_link(L, j['source'])}</section>
+  </article>'''
+            write(pg.path + 'index.html', shell(pg, f'{j["title"]} · {b["name"]}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
+                                                desc=f'{j["title"]} at {b["name"]}, {area or SIDE_NAME[j["side"]]}. {salary("en", j)}.'))
+            pages += 1
+        # business details
+        for b in biz.values():
+            if not b['page']:
+                continue
+            S = SIDE_SLUG[b['side']]
+            pg = Page(L, f'{L}/business/{b["id"]}/', b['side'], 'business')
+            area = D.by_id[b['district']]['name'] if b['district'] else ''
+            badge = (f'<span class="badge checked">{e(t(L, "checked"))}</span> · {fmt_date(L, b["checked_on"])}' if b['trust'] == 'checked'
+                     else f'<span class="badge">{e(t(L, "listed"))}</span>')
+            open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
+            jobs_html = ('\n'.join(job_row(pg, j, D) for j in open_jobs) if open_jobs else
+                         f'<h2>{e(t(L, "no_jobs"))}</h2>\n      <p>{e(t(L, "enquire_text"))}</p>')
+            ask = f'<p>{e(t(L, "ask", roles=" · ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
+            extra = leftover(b['contacts'], b['links'])
+            main = f'''  <article class="wrap detail">
+    <a class="back" href="{e(pg.link(f'{L}/{S}/{b["cat"]}/places/'))}">{e(t(L, 'places'))}</a>
+    <p>{badge}</p>
+    <h1>{e(b['name'])}</h1>
+    <p>{e(' · '.join(x for x in (cat_by[b['cat']][L], area) if x))}</p>{f'{chr(10)}    <p class="meta">{e(b["address"])}</p>' if b['address'] and b['address'] != area else ''}
+    <section>
+      {jobs_html}
+      {ask}
+      {f'<p>{e(extra)}</p>' if extra else ''}
+      {detail_contacts(L, b['links'], t(L, 'enquire') if not open_jobs else '')}
+    </section>
+    <section>
+      <h2>{e(t(L, 'travel'))}</h2>
+      <p>{e(' · '.join(x for x in (area, SIDE_NAME[b['side']]) if x))}</p>
+      {journey_box(b)}
+    </section>
+    <section>{source_link(L, b['source'])}</section>
+  </article>'''
+            write(pg.path + 'index.html', shell(pg, b['name'], main, f'{L}/{SIDE_SLUG["fr" if b["side"] == "nl" else "nl"]}/',
+                                                desc=f'{b["name"]}, {cat_by[b["cat"]]["en"]} in {area or SIDE_NAME[b["side"]]}.'))
+            pages += 1
+        # saved
+        pg = Page(L, f'{L}/saved/', 'nl', 'saved')
+        main = f'''  <div class="wrap">
+    <h1>{e(t(L, 'saved_jobs'))}</h1>
+    <h2 role="status" id="status"></h2>
+    <div id="results"><p>{e(t(L, 'saved_empty'))}</p></div>
+  </div>'''
+        write(pg.path + 'index.html', shell(pg, t(L, 'saved_jobs'), main, f'{L}/saint-martin/'))
+        pages += 1
+        pages += guide_page(L)
+
+    # root: the English Dutch-side home, plus old-link redirects
+    root = (OUT / 'en/sint-maarten/index.html').read_text(encoding='utf-8')
+    root = root.replace('href="../../', 'href="').replace('src="../../', 'src="').replace('<a href="it/"', '<a href="en/sint-maarten/it/"')
+    root = re.sub(r'<a href="(?!https?:|mailto:|tel:|sms:|#|en/|fr/|style|icons|data|app|travel)([\w-]+/)"', r'<a href="en/sint-maarten/\1"', root)
+    root = root.replace('<script defer src="data/strings-en.js">', '<script defer src="data/legacy.js"></script>\n<script defer src="data/strings-en.js">')
+    root = root.replace(f'<link rel="canonical" href="{SITE_URL}en/sint-maarten/">', f'<link rel="canonical" href="{SITE_URL}">')
+    write('index.html', root)
+    write('404.html', not_found())
+    write('sitemap.xml', sitemap())
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n')
+    write('feed.xml', feed(jobs, biz, today))
+    for side in SIDE_SLUG:
+        write(f'data/{SIDE_SLUG[side]}-jobs.csv', jobs_csv([j for j in jobs if j['side'] == side], biz))
+    pages += 2
+    return pages, biz, jobs
+
+
+def source_link(L, src):
+    found = contacts(src) if src else []
+    web = [c for c in found if c['kind'] == 'website']
+    if web:
+        return f'<a href="{e(web[0]["href"])}" rel="noreferrer">{e(t(L, "source"))}</a>'
+    return f'<p class="meta">{e(t(L, "source"))}: {e(src)}</p>' if src else ''
+
+
+V1_GROUPS = {   # v1 group anchors -> v2 categories, for old shared links
+    'airport-aviation': 'airport', 'hotel-front-desk': 'hotel', 'marine-yachting': 'marine', 'trades-technical': 'trades',
+    'office-admin-finance': 'office', 'tourism-activities': 'tourism', 'transport-logistics': 'transport', 'security': 'security',
+    'government-public': 'government', 'retail-sales': 'retail', 'sales-marketing': 'sales', 'bar-restaurant-kitchen': 'food',
+    'healthcare-social': 'health', 'education': 'education', 'it-tech': 'it', 'other': 'other',
+}
+
+HERO_SVG = '''<svg viewBox="0 0 300 128" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="212" cy="41" r="26" fill="var(--red)" stroke="none"/>
+          <path d="M4 92L42 76L56 77L82 60L111 73M170 76L201 58L222 69L258 44L296 76V92" fill="currentColor" opacity=".13"/>
+          <path d="M4 92L42 76L56 77L82 60L111 73M170 76L201 58L222 69L258 44L296 76M4 93H296M40 105H99M176 105H272M114 117H177"/>
+          <path d="M139 10V77H104ZM147 31L172 77H147Z" fill="var(--paper)"/>
+          <path d="M94 85H182L172 94H105Z" fill="currentColor"/>
+          <path d="M29 37Q37 35 43 42Q50 33 58 34M68 19Q75 18 80 23Q85 16 91 16"/>
+        </svg>'''
+
+
+def guide_page(L):
+    """The first-job guide. Codex's web/proto/guide.html is the design; its <main> is reused when present."""
+    p = WEB / 'proto' / f'guide{"" if L == "en" else "-fr"}.html'
+    src = p if p.exists() else WEB / 'proto' / 'guide.html'
+    pg = Page(L, f'{L}/guide/', 'nl', 'guide')
+    if src.exists():
+        m = re.search(r'<main[^>]*>(.*)</main>', src.read_text(encoding='utf-8'), re.S)
+        main = m.group(1).strip('\n') if m else ''
+        main = re.sub(r'href="(?!https?:|mailto:|#)[^"]*"', f'href="{pg.up}{L}/sint-maarten/"', main)
+    else:
+        main = f'  <div class="wrap detail"><h1>{e(t(L, "apply"))}</h1></div>'
+    write(pg.path + 'index.html', shell(pg, t(L, 'apply'), main, f'{L}/saint-martin/'))
+    return 1
+
+
+def not_found():
+    pg = Page('en', '', 'nl', 'error')
+    main = '''  <div class="wrap detail">
+    <h1>Page not found</h1>
+    <p>This page moved or no longer exists. <a href="/sxm-jobs/">Go to SXM Jobs</a>.</p>
+    <p lang="fr">Cette page n’existe plus. <a href="/sxm-jobs/fr/saint-martin/">Aller à SXM Jobs</a>.</p>
+  </div>'''
+    # absolute links: a 404 can be served at any depth
+    return shell(pg, 'Page not found', main, 'en/saint-martin/').replace('href="style.css"', 'href="/sxm-jobs/style.css"') \
+        .replace('src="', 'src="/sxm-jobs/').replace('href="en/', 'href="/sxm-jobs/en/').replace('href="fr/', 'href="/sxm-jobs/fr/') \
+        
+
+
+def sitemap():
+    urls = sorted(p.relative_to(OUT).as_posix()[:-len('index.html')] for p in OUT.rglob('index.html'))
+    body = ''.join(f'<url><loc>{e(SITE_URL + u)}</loc></url>' for u in urls if not re.search(r'/\d+/$', u))
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
+
+
+def feed(jobs, biz, today):
+    recent = sorted((j for j in jobs if j['state'] == 'open'), key=lambda j: j['posted'] or '', reverse=True)[:50]
+    items = ''.join(
+        f'<item><title>{e(j["title"])} · {e(j["biz_name"])}</title><link>{e(SITE_URL)}en/job/{j["id"]}/</link>'
+        f'<guid>{e(SITE_URL)}en/job/{j["id"]}/</guid><description>{e(salary("en", j))}</description></item>' for j in recent)
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>SXM Jobs: new vacancies</title>'
+            f'<link>{e(SITE_URL)}</link><description>New job openings on St. Martin, Dutch and French side.</description>'
+            f'<lastBuildDate>{today}</lastBuildDate>{items}</channel></rss>\n')
+
 
 def csv_cell(v):
     if isinstance(v, str) and re.match(r'^\s*[=+\-@＝＋－＠]', v):
-        return "'" + v
+        return "'" + v   # spreadsheet apps run cells starting with = + - @ as formulas
     return v
 
+
+def jobs_csv(js, biz):
+    import csv, io
+    buf = io.StringIO(newline='')
+    w = csv.writer(buf)
+    w.writerow(['title', 'employer', 'category', 'district', 'pay_per_month_low', 'pay_per_month_high', 'currency', 'pay_as_written', 'status', 'posted', 'apply', 'source'])
+    for j in js:
+        w.writerow([csv_cell(x) for x in (j['title'], j['biz_name'], j['cat'], j['district'], j['lo'] if j['lo'] is not None else '',
+                                          j['hi'] if j['hi'] is not None else '', CURRENCY[j['side']], j['pay_raw'], j['state'], j['posted'], j['apply'], j['source'])])
+    return buf.getvalue()
+
+# ---------- self-test ----------
+
+
 def selftest():
-    assert usd_month('$2500/mo') == (2500, 2500)
-    assert usd_month('$8-12/hr') == (1384, 2076)
-    assert usd_month('€4132-6275/mo')[0] == 4491
-    assert usd_month('€45.40/week') == (214, 214)
-    assert usd_month('to be discussed') is None
-    assert pay_html({'pay_raw': '$1500/mo'})[0].startswith('<p class="pay">US$1,500 a month')
-    assert 'at 173 hours a month, before tips' in pay_html({'pay_raw': '$7/hr + tips'})[0]
-    assert pay_html({'pay_raw': 'negotiable'}) == ('<p class="pay">negotiable</p>', 0)
-    assert 'not public' in pay_html({'pay_raw': ''})[0]
-    a = actions('HR@x.com / WhatsApp +1 721 586-8143 · call 542-0640 · worksxm.com')
-    assert [x[0] for x in a] == ['Email', 'WhatsApp', 'Call', 'Website'], a
-    assert a[1][1] == 'https://wa.me/17215868143' and a[2][1] == 'tel:+17215420640'
-    assert actions('WhatsApp Eliane 721-526-9169')[0][1] == 'https://wa.me/17215269169'
-    assert [x[0] for x in actions('info@smdf.sx')] == ['Email']
-    assert all(h.split(':')[0] in ('https', 'mailto', 'tel') for _, h, _ in actions('x.com javascript:alert(1) a@b.co 542-0640'))
-    t = 'HR@x.com / Cannegieter Street #71'
-    assert leftover(t, actions(t)) == 'Cannegieter Street #71'
-    assert status({'status': 'open (NESC)', 'flags': ''})[0] == 'Hiring now'
-    assert status({'status': 'open?', 'flags': '~178 days old'})[1] == 'old'
-    assert area({'area': 'Airport, Simpson Bay'}) == ['Simpson Bay, Maho & airport']
-    assert needs({'title': 'Patrol Officer', 'flags': "needs driver's license; nights"}) == ["Driver's license"]
-    for bad in ('<script>', 'Acme\u202eevil', '\t', '\n', 'A\u2060B', '\x7f'):
+    assert pay_month('$2500/mo', 'nl') == (2500, 2500)
+    assert pay_month('$8-12/hr', 'nl') == (1384, 2076)
+    assert pay_month('€4132-6275/mo', 'nl')[0] == 4491
+    assert pay_month('€1800/mois', 'fr') == (1800, 1800)
+    assert pay_month('NAf 1790/mo', 'nl') == (1000, 1000)
+    assert pay_month('€45.40/week', 'nl') == (214, 214)
+    assert pay_month('to be discussed', 'nl') is None and pay_month('9' * 400, 'nl') is None
+    a = contacts('HR@x.com / WhatsApp +1 721 586-8143 · call 542-0640 · worksxm.com')
+    assert [x['kind'] for x in a] == ['email', 'whatsapp', 'call', 'website'], a
+    assert a[1]['href'] == 'https://wa.me/17215868143' and a[2]['href'] == 'tel:+17215420640'
+    assert contacts('+590 590 87 50 04')[0]['href'] == 'tel:+590590875004'
+    assert contacts('0690 12 34 56')[0]['href'] == 'tel:+590690123456'
+    assert all(c['href'].split(':')[0] in ('https', 'mailto', 'tel', 'sms') for c in contacts('x.com javascript:alert(1) a@b.co 542-0640'))
+    assert [c['text'] for c in contacts('foo.community bar.com a.com.evil.ru')] == ['bar.com']
+    assert contacts('text 588-2509')[0]['href'] == 'sms:+17215882509'
+    t1 = 'HR@x.com / Cannegieter Street #71'
+    assert leftover(t1, contacts(t1)) == 'Cannegieter Street #71'
+    assert job_status({'status': 'open', 'flags': 'posted ~181 days ago', 'posted': ''}) == 'old'
+    assert job_status({'status': 'closed', 'flags': '', 'posted': ''}) == 'closed'
+    assert job_needs({'title': 'Driver', 'flags': 'licence; 3 yrs'}) == ['licence', 'experience']
+    assert job_needs({'title': 'Trainee cashier', 'flags': ''}) == ['training_given', 'no_experience']
+    assert job_hours({'hours': '', 'flags': 'part-time', 'title': 'x'}) == 'part'
+    assert job_id('Red Coat (passenger service)', 'Delta Air Lines') == hashlib.sha1(b'Red Coat (passenger service)|Delta Air Lines').hexdigest()[:8]
+    assert '\\u003c/script' in js_data('X', None, {'a': '</script>'}) and '\u2028' not in js_data('X', None, {'a': '\u2028'})
+    assert all(csv_cell('  ' + c + 'SUM()').startswith("'") for c in '=+-@＝＋－＠') and csv_cell('A+B') == 'A+B'
+    for bad in ('<script>', 'Acme\u202eevil', 'A\u2060B', '\x7f', 'a\tb'):
         try:
-            validate([dict.fromkeys(COLS, 'x') | {'apply': 'x' + bad}], ['x'])
-            raise SystemExit(f'validate let {bad!r} through')
+            check_text([{'x': bad}], 'test')
+            raise SystemExit(f'check_text let {bad!r} through')
         except ValueError:
             pass
-    assert usd_month('9' * 400) is None
-    assert usd_month('$1500/mo + 10% tips - negotiable') == (1500, 1500)
-    assert [x[0] for x in actions('WhatsApp 721-526-9169 or 542-0640 / 542-0640')] == ['WhatsApp', 'Call']
-    assert needs({'title': 'Concert host', 'flags': 'must be 18 years old'}) == []
-    assert needs({'title': 'Driver', 'flags': 'licence; 3 yrs'}) == ["Driver's license", 'Experience']
-    assert 'converted from euros' in pay_html({'pay_raw': '€2800/mo'})[0]
-    assert [x[2] for x in actions('foo.community bar.com a.com.evil.ru')] == ['bar.com']
-    assert actions("o'brien@example.org")[0][1] == "mailto:o'brien@example.org"
-    assert actions('https://example.com/jobs?id=3')[0][1] == 'https://example.com/jobs?id=3'
-    assert actions('text 588-2509')[0][:2] == ('Text', 'sms:+17215882509')
-    assert status({'status': 'open?', 'flags': 'posted ~181 days ago'})[1] == 'old'
-    assert status({'status': 'open', 'flags': 'posted 5 days ago'})[1] == 'open'
-    assert area({'area': 'Cole Bay / Philipsburg'}) == ['Philipsburg', 'Cole Bay']
-    assert fill('a{{X}}b', {'X': '{{X}}'}) == 'a{{X}}b'
-    try:
-        fill('{{X}}{{X}}', {'X': 'x'})
-        raise SystemExit('duplicate template placeholder accepted')
-    except ValueError:
-        pass
-    assert all(csv_cell('  ' + c + 'SUM()').startswith("'") for c in '=+-@＝＋－＠')
-    assert csv_cell(0) == 0 and csv_cell('A+B') == 'A+B'
-    url = 'https://Example.sx/jobs/7215420000'
-    assert actions(url) == [('Website', url, url[8:])] and not leftover(url, actions(url))
-    ok = svg_clean('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"><path d="M1 2h3"/></svg>')
-    assert ok.count('<path') == 1 and 'aria-hidden' in ok
-    for bad in ('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>',
-                '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1" hidden=""/></svg>',
-                '<svg xmlns="http://www.w3.org/2000/svg" fill="url(https://e.vil/x)"></svg>'):
-        try:
-            svg_clean(bad)
-            raise SystemExit(f'svg_clean let {bad!r} through')
-        except ValueError:
-            pass
+    assert twin('en/sint-maarten/it/', 'fr') == 'fr/sint-maarten/it/'
+    assert fmt_date('fr', '2026-12-05') == '5 déc. 2026' and fmt_date('en', '2026-12') == 'Dec 2026'
 
-RANK = {'open': 0, 'ask': 1, 'maybe': 1, 'old': 2, 'closed': 2}
-
-def pay_html(r):
-    """Posted pay first; the monthly US$ figure is an estimate under it. Returns (html, usd mid or 0)."""
-    raw, p = r['pay_raw'], usd_month(r['pay_raw']) if r['pay_raw'] else None
-    if not raw:
-        return '<p class="pay none">Pay not public: ask the employer</p>', 0
-    if not p:
-        return f'<p class="pay">{e(raw)}</p>', 0
-    usd = f"US${p[0]:,}" + (f"–{p[1]:,}" if p[1] != p[0] else '')
-    s = raw.lower()
-    if '$' in s and re.search(r'/\s*mo|month', s):
-        main, note = f'{usd} a month', 'as posted' + (' (plus tips or commission)' if re.search('tip|commission', s) else '')
-    else:
-        how = ('at 4.33 weeks a month' if 'week' in s else 'converted from euros' if '€' in s
-               else 'at 173 hours a month')
-        main, note = e(raw), f'about {usd} a month, {how}' + (', before tips' if 'tip' in s else '')
-    return f'<p class="pay">{main}<small>{note}</small></p>', sum(p) // 2
-
-def card(r):
-    acts = actions(r['apply'])
-    btns = ''.join(f'<a class="btn b-{l.lower()}" href="{e(h)}" rel="noopener noreferrer">{l}<small>{e(s)}</small></a>' for l, h, s in acts)
-    rest = leftover(r['apply'], acts) or ('' if acts else 'Ask at the business')
-    pay, payv = pay_html(r)
-    emp = 'Employer listed at the NESC job centre' if 'NESC login' in r['employer'] else r['employer']
-    lab, st = status(r)
-    jid = job_id(r)
-    need = needs(r)
-    q = ' '.join([r['title'], emp, r['area'], r['_name'], ' '.join(need)]).lower()
-    more = (f'<p>{e(r["flags"])}</p>' if r['flags'] else '') + f'<p>Seen {e(r["posted"])} on {e(r["source"])}.</p>'
-    return (f'<article class="card" id="{jid}" tabindex="-1" data-st="{st}" data-rank="{RANK[st]}" data-payv="{payv}"'
-            f' data-area="{e('|'.join(area(r)))}" data-q="{e(q)}" aria-labelledby="{jid}-t">'
-            f'<p class="badge">{lab}</p><h3 id="{jid}-t">{e(r["title"])}</h3>'
-            f'<p class="emp">{e(emp)}<span>{e(r["area"])}</span></p>{pay}'
-            + (f'<ul class="needs" aria-label="What you need">{"".join(f"<li>{e(n)}</li>" for n in need)}</ul>' if need else '')
-            + f'<div class="how"><p class="how-h">How to apply</p>{btns}' + (f'<p class="how-t">{e(rest)}</p>' if rest else '') + '</div>'
-            + f'<details class="more"><summary>More details</summary>{more}</details>'
-            + f'<div class="acts"><button type="button" class="save" data-id="{jid}" aria-pressed="false" aria-describedby="{jid}-t">Save</button>'
-            f'<button type="button" class="share" data-id="{jid}" aria-describedby="{jid}-t" data-title="{e(r["title"] + " (" + emp + ")")}">Share</button></div></article>')
-
-def fill(tpl, vals):
-    """Replace {{KEY}} in one pass, so text inside the values is never read as a placeholder."""
-    keys = re.findall(r'{{(\w+)}}', tpl)
-    if sorted(keys) != sorted(vals):
-        raise ValueError(f'template placeholders {sorted(keys)} != values {sorted(vals)}')
-    return re.sub(r'{{(\w+)}}', lambda m: vals[m.group(1)], tpl)
 
 def main():
+    import sxmdata
+    sxmdata.selftest()
     selftest()
-    with open(D / 'data/jobs.tsv', encoding='utf-8', newline='') as data:
-        reader = csv.DictReader(data, delimiter='\t', strict=True)
-        if reader.fieldnames != COLS:
-            raise ValueError('Unexpected data/jobs.tsv header')
-        rows = list(reader)
-    order = [g[0] for g in GROUPS]
-    validate(rows, order)
-    for r in rows:
-        p = usd_month(r['pay_raw']) if r['pay_raw'] else None
-        r['usd_low'], r['usd_high'] = p if p else ('', '')
-        r['sort'] = sum(p) / 2 if p else -1
-        g = GROUPS[order.index(r['cat'])]
-        r['_name'], r['_roles'] = g[1], g[2]
-    # old/closed posts last; then best pay; then "hiring now" first
-    rows.sort(key=lambda r: (order.index(r['cat']), RANK[status(r)[1]] == 2, -r['sort'], RANK[status(r)[1]], r['title']))
-    ids = [job_id(r) for r in rows]
-    if len(ids) != len(set(ids)):
-        raise ValueError('duplicate job id (check title + employer)')
-    buf = io.StringIO(newline='')
-    w = csv.DictWriter(buf, COLS[:5] + ['usd_low', 'usd_high'] + COLS[5:], extrasaction='ignore')
-    w.writeheader()
-    # spreadsheet apps run cells starting with = + - @ as formulas
-    w.writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
-    tiles, secs = [], []
-    for cat, name, roles, ic in GROUPS:
-        rs = [r for r in rows if r['cat'] == cat]
-        if not rs:
-            continue
-        cid = re.sub(r'\W+', '-', cat.lower()).strip('-')
-        hiring = sum(1 for r in rs if status(r)[1] == 'open')
-        tiles.append(f'<li><a class="tile" href="#{cid}" data-g="{cid}">{icon(ic)}<span class="t-name">{e(name)}</span>'
-                     f'<span class="t-roles">{e(roles)}</span><span class="t-count">{len(rs)} jobs, {hiring} hiring now</span></a></li>')
-        secs.append(f'<section id="{cid}" class="grp" aria-labelledby="{cid}-h"><div class="gh">'
-                    f'<a class="back" href="#top">Back to all types of work</a><h2 id="{cid}-h">{icon(ic)}{e(name)}</h2>'
-                    f'<p>{e(roles)}. Best pay first.</p><p class="gcount" aria-live="polite"></p></div>'
-                    f'<div class="cards">{"".join(card(r) for r in rs)}</div></section>')
-    areas = ''.join(f'<option>{e(a)}</option>' for a in AREA_ORDER)
-    tpl = (D / 'template.html').read_text(encoding='utf-8')
-    emp = len({r['employer'] for r in rows if 'NESC login' not in r['employer']})
-    out = fill(tpl, {
-        'COUNT': str(len(rows)), 'EMP': str(emp), 'HIRING': str(sum(1 for r in rows if status(r)[1] == 'open')),
-        'DATE': date.today().strftime('%-d %B %Y'), 'AREAS': areas, 'TILES': ''.join(tiles), 'SECTIONS': ''.join(secs)})
-    (D / 'jobs.csv').write_text(buf.getvalue(), encoding='utf-8', newline='')
-    (D / 'index.html').write_text(out, encoding='utf-8')
-    print(len(rows), 'rows,', emp, 'employers -> index.html, jobs.csv')
+    pages, biz, jobs = build()
+    n = lambda side: sum(1 for b in biz.values() if b['side'] == side)
+    print(f'{pages} pages -> site/ · businesses: {n("nl")} Dutch side, {n("fr")} French side '
+          f'({sum(1 for b in biz.values() if b["trust"] == "checked")} checked) · jobs: {len(jobs)}')
+
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

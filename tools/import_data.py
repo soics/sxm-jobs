@@ -47,10 +47,14 @@ def naf_cat(code):
 SMALL = {'de', 'du', 'des', 'la', 'le', 'les', 'et', 'd', 'l', 'a', 'au', 'aux', 'en', 'of', 'and', 'the', 'by'}
 
 
+FORM = re.compile(r'^(?:sarl|sas|sasu|eurl|snc|sa|selarl|scp)\s+|\s+(?:sarl|sas|sasu|eurl|snc|sa|selarl|scp)$', re.I)
+
+
 def tidy(name):
-    """'LE BISTROT DE MARIGOT' -> 'Le Bistrot de Marigot'. Acronyms without vowels (SXM, BNP) stay upper case."""
+    """'SARL LE BISTROT DE MARIGOT' -> 'Le Bistrot de Marigot'. Acronyms without vowels (SXM, BNP) stay upper case."""
+    name = FORM.sub('', name.strip(" '\"-.,")).strip()   # legal form and stray punctuation are not part of the name
     if name != name.upper():
-        return name.strip()
+        return name
     out = []
     for i, w in enumerate(re.split(r'(\W+)', name.strip())):
         lw = w.lower()
@@ -181,6 +185,7 @@ def selftest():
     assert naf_cat('56.10A') == 'food' and naf_cat('52.23Z') == 'airport' and naf_cat('96.02A') == 'beauty'
     assert naf_cat('') == 'other'
     assert tidy('LE BISTROT DE MARIGOT') == 'Le Bistrot de Marigot'
+    assert tidy('SARL BISTROT CARAIBES') == 'Bistrot Caraibes' and tidy("'EPICERIE") == 'Epicerie'
     assert tidy('SXM TAXI') == 'SXM Taxi' and tidy('Domino\'s') == "Domino's"
     assert osm_cat({'amenity': 'restaurant'})[0] == 'food'
     assert osm_cat({'amenity': 'bench'})[0] is None and osm_cat({'shop': 'vacant'})[0] is None
