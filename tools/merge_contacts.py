@@ -38,10 +38,14 @@ def main():
     keep = [o for o in load_tsv(OVR) if not o['note'].startswith('enrich:')]
     write_tsv(OVR, ['id', 'field', 'value', 'note'], keep)   # judge 'already has contacts' without our own earlier rows
     try:
-        _, _, biz, _ = build.load_all()
+        merge(keep)
     except BaseException:
-        OVR.write_text(original, encoding='utf-8')   # a failed run leaves the file as it was
+        OVR.write_text(original, encoding='utf-8')   # a failed run (bad input file, build error) leaves the file as it was
         raise
+
+
+def merge(keep):
+    _, _, biz, _ = build.load_all()
     have = {o['id'] for o in keep if o['field'] == 'contacts'}
     stats = {'merged': 0, 'unknown id': 0, 'already has contacts': 0, 'nothing usable': 0, 'low confidence': 0}
     best = {}
