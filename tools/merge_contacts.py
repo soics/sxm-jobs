@@ -22,7 +22,8 @@ OVR = ROOT / 'data/overrides.tsv'
 
 # Listings the business registers and maintains itself (member directories, official bodies).
 SELF_LISTED = ('visitstmaarten.com', 'shta.com', 'sintmaartengov.org', 'st-martin.org', 'com-saint-martin.fr',
-               'cci-iles-du-nord.fr', 'chamberofcommerce.sx', 'sxmairport.com', 'portstmaarten.com')
+               'cci-iles-du-nord.fr', 'chamberofcommerce.sx', 'sxmairport.com', 'portstmaarten.com',
+               'education.gouv.fr')   # the ministry's official school directory
 
 
 def controlled(source, site):
