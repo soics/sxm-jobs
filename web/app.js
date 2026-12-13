@@ -88,9 +88,9 @@
       const on = saved.has(button.dataset.save);
       const title = button.closest('article')?.querySelector('h3,h1')?.textContent;
       button.disabled = false;
-      button.textContent = text(on ? 'saved' : 'save');
+      button.textContent = text(on ? 'remove' : 'save');
       button.setAttribute('aria-pressed', String(on));
-      button.setAttribute('aria-label', [text('save'), title].filter(Boolean).join(' '));
+      button.setAttribute('aria-label', [button.textContent, title].filter(Boolean).join(' '));
     }
     if ($('#saved-n')) $('#saved-n').textContent = saved.size;
   }
@@ -142,7 +142,7 @@
     const km = trip.km == null ? text('distance_unknown') :
       text('km', { n: trip.km.toLocaleString(locale, { maximumFractionDigits: 1 }) });
     return join(trip.n != null && !trip.verified && text('estimate'), bus, km,
-      trip.fare != null && text('fare', { fare: amount(trip.fare * 2, trip.currency) }));
+      trip.n > 0 && trip.fare != null && text('fare', { fare: amount(trip.fare * 2, trip.currency) }));
   }
   function detailTravel() {
     const box = $('[data-journey]');
@@ -150,7 +150,7 @@
     const trip = journey(box.dataset.district, box.dataset);
     box.replaceChildren();
     if (!trip) return;
-    if (trip.verified && trip.n > 0) {
+    if (trip.n > 0) {
       const line = node('div', districts.get(from), 'route changed');
       line.append(node('span', '', 'track'), districts.get(box.dataset.district));
       box.append(line);
@@ -174,7 +174,6 @@
     write(originKey, from);
     setOrigin();
     if (!travel) announce('no_travel');
-    else if (results) render();
   });
 
   // An index is loaded only on demand. Failed downloads leave the static links usable.
@@ -269,7 +268,7 @@
     return article;
   }
 
-  const fields = ['category','district','pay','published','recent','entry','distance','buses','unknown','sort'];
+  const fields = ['category','district','pay','published','recent','entry','has-contact','distance','buses','unknown','sort'];
   const initialCategory = $('#category option[selected]')?.value ?? $('#category')?.value ?? '';
   const initialPage = Math.max(1, parseInt(location.pathname.match(/\/(\d+)\/$/)?.[1], 10) || 1);
   function state() {
@@ -323,6 +322,10 @@
       }
       return collator.compare(x.name, y.name);
     }
+    if (!sort || sort === 'new') {
+      const stale = Number(x.status === 'old') - Number(y.status === 'old');
+      if (stale) return stale;
+    }
     if (sort === 'pay') {
       const diff = (Number.isFinite(y.lo) ? y.lo : -1) - (Number.isFinite(x.lo) ? x.lo : -1);
       if (diff) return diff;
@@ -337,6 +340,7 @@
     return rows.filter(r => {
       const j = r.item;
       if (savedPage && !saved.has(j.id)) return false;
+      if (!jobs && params.has('has-contact') && !r.biz.contact) return false;
       if ((cat && j.cat !== cat) || (area && r.district !== area) || !words.every(w => r.words.includes(w))) return false;
       if (jobs && ((params.has('published') && !Number.isFinite(j.lo) && !Number.isFinite(j.hi)) ||
         (pay && (!Number.isFinite(j.lo) || j.lo < Number(pay))) ||
@@ -393,16 +397,50 @@
       tabs[0].textContent = jobs.length;
       tabs[1].textContent = businesses.length;
     }
-    if ($('#category') && !savedPage) $('main h1').textContent = $('#category').selectedOptions[0].textContent;
+    if ($('#category') && !savedPage) {
+      $('main h1').textContent = !places && !$('#category').value ? text('all_jobs') : $('#category').selectedOptions[0].textContent;
+    }
     status.textContent = join(count(places ? 'place' : 'job', matches.length),
       districts.has(from) && text('from', { area: districts.get(from) }));
     paintSaved();
     updateLinks(params);
+    showFilters(params);
+    if (!savedPage && !places && !tabs.length && businesses.length && params.has('q')) {
+      // The static catalogue has a Places page per category. An empty category searches them all.
+      const next = new URLSearchParams(params);
+      next.set('category', params.get('category') || '');
+      for (const key of ['pay','published','recent','entry','sort']) next.delete(key);
+      const a = node('a', text('matching_places', { n: businesses.length }), 'matching');
+      a.href = local(slug(side) + '/' + encodeURIComponent(businesses[0].item.cat) + '/places') + fragment(next);
+      results.prepend(a);
+    }
     if (focus) {
       status.tabIndex = -1;
       status.focus();
       status.scrollIntoView({ block:'nearest' });
     }
+  }
+  function showFilters(params) {
+    const panel = $('.filters');
+    if (!panel) return;
+    $('#applied')?.remove();
+    const group = node('div', null, 'applied');
+    group.id = 'applied';
+    for (const id of fields) {
+      if (!params.has(id) || ['category','sort'].includes(id)) continue;
+      const el = $('#' + id);
+      const label = el.selectedOptions?.[0]?.textContent || el.labels[0].textContent.trim();
+      const value = id === 'pay' ? label + ' ' + el.value : label;
+      const button = node('button', value + ' ×');
+      button.setAttribute('aria-label', text('remove') + ' ' + value);
+      button.addEventListener('click', () => {
+        if (el.type === 'checkbox') el.checked = false;
+        else el.value = '';
+        apply();
+      });
+      group.append(button);
+    }
+    if (group.childElementCount) panel.after(group);
   }
   function apply() {
     if ($('#pay') && !$('#pay').reportValidity()) return;

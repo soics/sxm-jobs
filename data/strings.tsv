@@ -4,7 +4,7 @@ language	Language	Langue
 side	Island side	Partie de l’île
 nl	Dutch side	Côté néerlandais
 fr	French side	Côté français
-saved	Saved	Enregistrées
+saved	Saved	Favoris
 saved_jobs	Saved jobs	Offres enregistrées
 save	Save	Enregistrer
 remove	Remove	Retirer
@@ -27,7 +27,7 @@ place_one	{n} place	{n} établissement
 place_many	{n} places	{n} établissements
 search	Search	Rechercher
 search_label	Search jobs and employers	Rechercher des offres et des employeurs
-placeholder	Job, skill or employer	Métier, compétence ou employeur
+placeholder	Job, skill or employer	Métier ou employeur
 filters	Filters & commute	Filtres et trajet
 district	Work area	Lieu de travail
 anywhere	Anywhere	Tous les quartiers
@@ -132,3 +132,5 @@ not_found	Page not found	Page introuvable
 not_found_hint	This link may be out of date. Choose a side to find current vacancies and employers.	Ce lien n’est peut-être plus à jour. Choisissez un côté de l’île pour consulter les offres et les employeurs.
 no_needs	No requirements listed	Aucune condition indiquée
 closed	Closed	Clôturée
+has_contact	Has contact details	Coordonnées disponibles
+matching_places	See places to ask ({n})	Voir les établissements ({n})
