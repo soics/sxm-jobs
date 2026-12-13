@@ -3,7 +3,8 @@
 
 Input columns: id, website, email, phone, source, confidence (high or medium).
 Only businesses that have no contact yet are filled. Contacts not taken from the business's own
-site or a listing it registered itself keep only websites and landlines. Rows the build cannot turn into a
+site or a listing it registered itself keep only websites, plus the phones and emails that
+tools/verify_contacts.py --enrich found on the business's own website. Rows the build cannot turn into a
 contact button (bad phone, unknown website form) are dropped and counted. Earlier rows
 written by this tool (note starting 'enrich:') are replaced, so it can be re-run.
 """
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
-from sxmdata import business_only, load_tsv, write_tsv  # noqa: E402
+from sxmdata import business_only, contact_key, load_tsv, write_tsv  # noqa: E402
 
 OVR = ROOT / 'data/overrides.tsv'
 
@@ -46,6 +47,10 @@ def main():
 
 def merge(keep):
     _, _, biz, _ = build.load_all()
+    verified = {}   # phones and emails tools/verify_contacts.py --enrich found on the business's own site
+    vpath = ROOT / '.agents/enrich/verified.tsv'
+    for v in (load_tsv(vpath) if vpath.exists() else []):
+        verified.setdefault(v['id'], set()).add(contact_key(v['value']))
     have = {o['id'] for o in keep if o['field'] == 'contacts'}
     stats = {'merged': 0, 'unknown id': 0, 'already has contacts': 0, 'nothing usable': 0, 'low confidence': 0}
     best = {}
@@ -69,7 +74,7 @@ def merge(keep):
         site = r['website'].strip().removeprefix('https://').removeprefix('http://').rstrip('/')
         text = ' · '.join(x for x in (r['phone'].strip(), r['email'].strip(), site) if x)
         if not controlled(r['source'], site):
-            text = business_only(text)
+            text = business_only(text, verified.get(bid, set()))
         if not build.contacts(text):
             stats['nothing usable'] += 1
             continue

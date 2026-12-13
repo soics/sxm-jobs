@@ -22,6 +22,7 @@ A free job finder for the whole island of St. Martin, in English and French. The
 ```bash
 python3 tools/fetch.py          # optional: download fresh register and map data into data/raw/
 python3 tools/import_data.py    # turn data/raw/ into data/import/
+python3 tools/verify_contacts.py && python3 tools/import_data.py   # keep only map phones and emails found on the business's own site
 python3 build.py                # self-tests, then build site/
 python3 tools/check_site.py     # links, CSP, sizes
 tools/publish.sh                # commit site/ as the new gh-pages tip (add --push to make it live)
@@ -31,7 +32,7 @@ To add a job, add a row to `data/jobs.tsv`. If the employer is new, add it to `d
 
 ## Privacy
 
-The site collects nothing. French-side register data is limited to establishments marked public. It leaves out sole traders who have no trade name of their own, records whose owners opposed reuse of their data, and property-holding companies. If your business is missing, a listing is wrong, or you want it removed, DM [@mv.lls](https://instagram.com/mv.lls) on Instagram.
+The site collects nothing. French-side register data is limited to establishments marked public. It leaves out sole traders who have no trade name of their own, records whose owners opposed reuse of their data, and property-holding companies. Phone numbers and emails are published only when the business itself publishes them: on its own website, or in a listing it registered itself. If your business is missing, a listing is wrong, or you want it removed, DM [@mv.lls](https://instagram.com/mv.lls) on Instagram.
 
 ## Credits
 

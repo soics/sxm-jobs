@@ -13,7 +13,7 @@ import json, re, sys, unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sxmdata import DATA, Districts, write_tsv, name_key, business_only  # noqa: E402
+from sxmdata import DATA, Districts, business_only, contact_key, load_tsv, name_key, write_tsv  # noqa: E402
 
 RAW = DATA / 'raw'
 OUT = DATA / 'import'
@@ -172,7 +172,15 @@ def osm_cat(t):
 
 
 def osm(D):
-    rows, seen = [], set()
+    """Map entries. Phones and emails are kept only when tools/verify_contacts.py found them on the
+    business's own website (data/import/osm-verified.tsv); every phone or email of an entry that has
+    a website is written to data/import/osm-candidates.tsv for that check."""
+    verified = {}
+    vpath = DATA / 'import/osm-verified.tsv'
+    if vpath.exists():
+        for v in load_tsv(vpath):
+            verified.setdefault(v['id'], set()).add(contact_key(v['value']))
+    rows, seen, cands = [], set(), []
     raw = json.loads((RAW / 'osm.json').read_text(encoding='utf-8'))
     for side in ('nl', 'fr'):
         for el in raw[side]:
@@ -190,10 +198,18 @@ def osm(D):
                                            'website', 'contact:website') if t.get(k)]
             addr = ' '.join(t.get(k, '') for k in ('addr:housenumber', 'addr:street', 'addr:city')).strip()
             dist = D.nearest(lat, lon, side) or D.match(addr, side)
-            rows.append({'id': f'osm-{el["type"][0]}{el["id"]}', 'name': t['name'].strip(), 'side': side, 'cat': cat,
+            oid = f'osm-{el["type"][0]}{el["id"]}'
+            parts = list(dict.fromkeys(p.strip() for c in contacts for p in c.split(';') if p.strip()))
+            site = t.get('website') or t.get('contact:website')
+            if site:
+                cands += [{'id': oid, 'value': p, 'website': site.split(';')[0].strip()} for p in parts
+                          if contact_key(p) and p not in site]
+            rows.append({'id': oid, 'name': t['name'].strip(), 'side': side, 'cat': cat,
                          'district': dist, 'address': addr, 'lat': lat, 'lon': lon,
-                         'contacts': business_only(' · '.join(dict.fromkeys(p.strip() for c in contacts for p in c.split(';')))),
+                         'contacts': business_only(' · '.join(parts), verified.get(oid, set())),
                          'employs': '', 'kind': kind, 'source': f'https://www.openstreetmap.org/{el["type"]}/{el["id"]}'})
+    write_tsv(DATA / 'import/osm-candidates.tsv', ['id', 'value', 'website'],
+              [c for c in cands if '@' in c['value'] or len(re.sub(r'\D', '', c['value'])) >= 7])
     return rows
 
 

@@ -84,18 +84,23 @@ class Districts:
 
 
 
-def business_only(contacts):
+def contact_key(part):
+    """What identifies a phone or email when checking it against a page: an email in lower case,
+    or the last 7 digits of a phone (prefixes such as +1 721 or 0590 are written many ways)."""
+    part = part.strip()
+    return part.lower() if '@' in part else re.sub(r'\D', '', part)[-7:]
+
+
+def business_only(contacts, verified=frozenset()):
     """Contacts from a source the business does not control (map data, third-party directories):
-    keep websites and landlines; drop emails and mobile numbers, which may be a sole trader's
-    private details and cannot be shown to come from the business. Parts are ' · '-separated."""
+    keep websites, plus the phones and emails found on the business's own website (`verified`
+    holds their contact_key). Everything else is dropped: it cannot be shown to come from the
+    business and may be a sole trader's private details. Parts are ' · '-separated."""
     keep = []
     for part in [p.strip() for p in contacts.split(' · ') if p.strip()]:
-        if '@' in part:   # an address on a business domain still proves nothing about who published it
-            continue
-        digits = re.sub(r'\D', '', part)
-        if len(digits) >= 7 and not re.search(r'[a-z]{2,}\.', part, re.I):   # a phone number
-            # French landlines 0590 / +590 590; Dutch-side landlines +1 721 54x
-            if re.fullmatch(r'(?:00)?590590\d{6}|0590\d{6}|(?:1)?72154\d{5}', digits):
+        is_phone = len(re.sub(r'\D', '', part)) >= 7 and not re.search(r'[a-z]{2,}\.', part, re.I)
+        if '@' in part or is_phone:
+            if contact_key(part) in verified:
                 keep.append(part)
             continue
         keep.append(part)   # website
@@ -109,7 +114,7 @@ def categories():
 def selftest():
     assert business_only('cassavacoalpot@gmail.com · +17215803370') == ''
     assert business_only('info@bluebitchbar.com · +1 721 526 0918 · https://www.bluebitchbar.com') == 'https://www.bluebitchbar.com'
-    assert business_only('+1 721 543 0140 · 05 90 87 50 00 · +590 690 12 34 56') == '+1 721 543 0140 · 05 90 87 50 00'
+    assert business_only('Info@Bar.com · +1 721 526 0918 · bar.com', {'5260918', 'info@bar.com'}) == 'Info@Bar.com · +1 721 526 0918 · bar.com'
     d = Districts([
         {'id': 'philipsburg', 'name': 'Philipsburg', 'side': 'nl', 'lat': '18.025', 'lon': '-63.045', 'coords': 'osm', 'aliases': 'philipsburg|front street'},
         {'id': 'simpson-bay', 'name': 'Simpson Bay', 'side': 'nl', 'lat': '18.03', 'lon': '-63.1', 'coords': 'osm', 'aliases': 'simpson bay'},
