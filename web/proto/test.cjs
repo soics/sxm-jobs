@@ -179,7 +179,19 @@ async function testSite(browser) {
     assert.match(p.url(),/\/en\/saint-martin\//);
     await p.locator('.sides a').first().click();
     assert.match(p.url(),/\/en\/sint-maarten\//);
-    for (const path of ['en/guide/','fr/guide/','404.html']) await visit(path);
+    for (const path of ['en/guide/','fr/guide/']) await visit(path);
+    await visit('fr/saint-martin/food/places/');
+    assert(await p.evaluate(() => {
+      const count = document.querySelector('.tabs a:nth-child(2) span');
+      return count && count.offsetHeight <= parseFloat(getComputedStyle(count).lineHeight) + 1;
+    }), 'French places count wraps');
+    // The local server mounts site/ at the root. GitHub Pages mounts it at /sxm-jobs/.
+    await ctx.route(site+'sxm-jobs/**', route => route.continue({
+      url:route.request().url().replace(site+'sxm-jobs/', site)
+    }));
+    await visit('404.html');
+    assert(await p.evaluate(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson')), 'Missing 404 CSS');
+    if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/404-'+(js?'light':'dark')+'.png'});
     await p.setViewportSize({width:320,height:844});
     await layout();
     await ctx.close();
