@@ -13,7 +13,7 @@ import json, re, sys, unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sxmdata import DATA, Districts, write_tsv, name_key  # noqa: E402
+from sxmdata import DATA, Districts, write_tsv, name_key, business_only  # noqa: E402
 
 RAW = DATA / 'raw'
 OUT = DATA / 'import'
@@ -192,7 +192,7 @@ def osm(D):
             dist = D.nearest(lat, lon, side) or D.match(addr, side)
             rows.append({'id': f'osm-{el["type"][0]}{el["id"]}', 'name': t['name'].strip(), 'side': side, 'cat': cat,
                          'district': dist, 'address': addr, 'lat': lat, 'lon': lon,
-                         'contacts': ' · '.join(dict.fromkeys(p.strip() for c in contacts for p in c.split(';'))),
+                         'contacts': business_only(' · '.join(dict.fromkeys(p.strip() for c in contacts for p in c.split(';')))),
                          'employs': '', 'kind': kind, 'source': f'https://www.openstreetmap.org/{el["type"]}/{el["id"]}'})
     return rows
 

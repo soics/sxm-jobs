@@ -82,11 +82,37 @@ class Districts:
         return best
 
 
+FREE_MAIL = re.compile(r'@(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|wanadoo|orange|free|laposte|sfr|protonmail)\.', re.I)
+
+
+def business_only(contacts):
+    """Contacts from a source the business does not control (map data, third-party directories):
+    keep websites, landlines and emails on a business domain; drop mobiles and free-mail
+    addresses, which may be a sole trader's private details. Parts are ' · '-separated."""
+    keep = []
+    for part in [p.strip() for p in contacts.split(' · ') if p.strip()]:
+        if '@' in part:
+            if not FREE_MAIL.search(part):
+                keep.append(part)
+            continue
+        digits = re.sub(r'\D', '', part)
+        if len(digits) >= 7 and not re.search(r'[a-z]{2,}\.', part, re.I):   # a phone number
+            # French landlines 0590 / +590 590; Dutch-side landlines +1 721 54x
+            if re.fullmatch(r'(?:00)?590590\d{6}|0590\d{6}|(?:1)?72154\d{5}', digits):
+                keep.append(part)
+            continue
+        keep.append(part)   # website
+    return ' · '.join(keep)
+
+
 def categories():
     return load_tsv(DATA / 'categories.tsv')
 
 
 def selftest():
+    assert business_only('cassavacoalpot@gmail.com · +17215803370') == ''
+    assert business_only('info@bluebitchbar.com · +1 721 526 0918 · https://www.bluebitchbar.com') == 'info@bluebitchbar.com · https://www.bluebitchbar.com'
+    assert business_only('+1 721 543 0140 · 05 90 87 50 00 · +590 690 12 34 56') == '+1 721 543 0140 · 05 90 87 50 00'
     d = Districts([
         {'id': 'philipsburg', 'name': 'Philipsburg', 'side': 'nl', 'lat': '18.025', 'lon': '-63.045', 'coords': 'osm', 'aliases': 'philipsburg|front street'},
         {'id': 'simpson-bay', 'name': 'Simpson Bay', 'side': 'nl', 'lat': '18.03', 'lon': '-63.1', 'coords': 'osm', 'aliases': 'simpson bay'},

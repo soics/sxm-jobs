@@ -2,20 +2,34 @@
 """Merge researched business contacts (.agents/enrich/out-*.tsv) into data/overrides.tsv.
 
 Input columns: id, website, email, phone, source, confidence (high or medium).
-Only businesses that have no contact yet are filled. Rows the build cannot turn into a
+Only businesses that have no contact yet are filled. Contacts not taken from the business's own
+site or a listing it registered itself keep only websites, landlines and business-domain emails. Rows the build cannot turn into a
 contact button (bad phone, unknown website form) are dropped and counted. Earlier rows
 written by this tool (note starting 'enrich:') are replaced, so it can be re-run.
 """
 import glob
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
-from sxmdata import load_tsv, write_tsv  # noqa: E402
+from sxmdata import business_only, load_tsv, write_tsv  # noqa: E402
 
 OVR = ROOT / 'data/overrides.tsv'
+
+
+# Listings the business registers and maintains itself (member directories, official bodies).
+SELF_LISTED = ('visitstmaarten.com', 'shta.com', 'sintmaartengov.org', 'st-martin.org', 'com-saint-martin.fr',
+               'cci-iles-du-nord.fr', 'chamberofcommerce.sx', 'sxmairport.com', 'portstmaarten.com')
+
+
+def controlled(source, site):
+    """True when the contact comes from the business's own website or a listing it registered itself."""
+    host = re.sub(r'^https?://(?:www\.)?', '', source.strip().lower()).split('/')[0]
+    own = re.sub(r'^(?:www\.)?', '', site.lower()).split('/')[0]
+    return bool(host) and (host == own or any(host == d or host.endswith('.' + d) for d in SELF_LISTED))
 
 
 def main():
@@ -43,6 +57,8 @@ def main():
             continue
         site = r['website'].strip().removeprefix('https://').removeprefix('http://').rstrip('/')
         text = ' · '.join(x for x in (r['phone'].strip(), r['email'].strip(), site) if x)
+        if not controlled(r['source'], site):
+            text = business_only(text)
         if not build.contacts(text):
             stats['nothing usable'] += 1
             continue
