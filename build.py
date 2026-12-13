@@ -697,10 +697,10 @@ def build():
             needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs"))}</li>'
             how = e(j['apply_text']) if j['apply_text'] else ''
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
-            main = f'''  <article class="wrap detail">
+            main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
     <p>{badge}{posted}</p>
-    <h1>{e(j['title'])}</h1>
+    <h1 itemprop="title">{e(j['title'])}</h1>
     <p>{' · '.join(x for x in (biz_link, e(area), e(t(L, j['hours_id'])) if j['hours_id'] else '') if x)}</p>
     <strong>{e(salary(L, j))}</strong>{f'<p class="meta">{e(j["pay_raw"])}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
     <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
@@ -791,6 +791,20 @@ def build():
         write(f'data/{SIDE_SLUG[side]}-jobs.csv', jobs_csv([j for j in jobs if j['side'] == side], biz))
     pages += 2
     return pages, biz, jobs
+
+
+def posting_scope(j, b, area):
+    """schema.org JobPosting microdata (no inline script, so the CSP stays strict), only for open
+    posts with a full date: Google Jobs needs datePosted and a real employer."""
+    if j['state'] != 'open' or not re.match(r'\d{4}-\d{2}-\d{2}$', j['posted']) or b['id'].startswith('employer-behind'):
+        return ''
+    desc = ' '.join(x for x in (j['title'], 'at', b['name'] + '.', j['flags'], j['apply_text']) if x)
+    return (f' itemscope itemtype="https://schema.org/JobPosting">\n    <meta itemprop="datePosted" content="{j["posted"]}">'
+            f'\n    <meta itemprop="description" content="{e(desc)}">'
+            f'\n    <span hidden itemprop="hiringOrganization" itemscope itemtype="https://schema.org/Organization"><meta itemprop="name" content="{e(b["name"])}"></span>'
+            f'\n    <span hidden itemprop="jobLocation" itemscope itemtype="https://schema.org/Place"><span itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">'
+            f'<meta itemprop="addressLocality" content="{e(area or SIDE_NAME[j["side"]])}"><meta itemprop="addressCountry" content="{"SX" if j["side"] == "nl" else "MF"}"></span></span'
+            )
 
 
 def source_link(L, src):
