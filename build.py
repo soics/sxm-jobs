@@ -490,6 +490,8 @@ def filters(L, side, cats, D, cat, places):
         f'<label class="check"><input type="checkbox" id="published">{e(t(L, "published"))}</label>'
         f'<label class="check"><input type="checkbox" id="recent">{e(t(L, "recent"))}</label>'
         f'<label class="check"><input type="checkbox" id="entry">{e(t(L, "entry"))}</label>')
+    if places:   # Codex owns the string, styling and filtering (app.js)
+        pay = f'<label class="check"><input type="checkbox" id="has-contact">{e(t(L, "has_contact") if "has_contact" in STR else "Has contact details")}</label>'
     return f'''<details class="filters section" data-js>
       <summary>{e(t(L, 'filters'))}</summary>
       <div class="fields">
