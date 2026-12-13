@@ -82,18 +82,15 @@ class Districts:
         return best
 
 
-FREE_MAIL = re.compile(r'@(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|wanadoo|orange|free|laposte|sfr|protonmail)\.', re.I)
 
 
 def business_only(contacts):
     """Contacts from a source the business does not control (map data, third-party directories):
-    keep websites, landlines and emails on a business domain; drop mobiles and free-mail
-    addresses, which may be a sole trader's private details. Parts are ' · '-separated."""
+    keep websites and landlines; drop emails and mobile numbers, which may be a sole trader's
+    private details and cannot be shown to come from the business. Parts are ' · '-separated."""
     keep = []
     for part in [p.strip() for p in contacts.split(' · ') if p.strip()]:
-        if '@' in part:
-            if not FREE_MAIL.search(part):
-                keep.append(part)
+        if '@' in part:   # an address on a business domain still proves nothing about who published it
             continue
         digits = re.sub(r'\D', '', part)
         if len(digits) >= 7 and not re.search(r'[a-z]{2,}\.', part, re.I):   # a phone number
@@ -111,7 +108,7 @@ def categories():
 
 def selftest():
     assert business_only('cassavacoalpot@gmail.com · +17215803370') == ''
-    assert business_only('info@bluebitchbar.com · +1 721 526 0918 · https://www.bluebitchbar.com') == 'info@bluebitchbar.com · https://www.bluebitchbar.com'
+    assert business_only('info@bluebitchbar.com · +1 721 526 0918 · https://www.bluebitchbar.com') == 'https://www.bluebitchbar.com'
     assert business_only('+1 721 543 0140 · 05 90 87 50 00 · +590 690 12 34 56') == '+1 721 543 0140 · 05 90 87 50 00'
     d = Districts([
         {'id': 'philipsburg', 'name': 'Philipsburg', 'side': 'nl', 'lat': '18.025', 'lon': '-63.045', 'coords': 'osm', 'aliases': 'philipsburg|front street'},

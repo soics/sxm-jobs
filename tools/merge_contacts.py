@@ -3,7 +3,7 @@
 
 Input columns: id, website, email, phone, source, confidence (high or medium).
 Only businesses that have no contact yet are filled. Contacts not taken from the business's own
-site or a listing it registered itself keep only websites, landlines and business-domain emails. Rows the build cannot turn into a
+site or a listing it registered itself keep only websites and landlines. Rows the build cannot turn into a
 contact button (bad phone, unknown website form) are dropped and counted. Earlier rows
 written by this tool (note starting 'enrich:') are replaced, so it can be re-run.
 """
@@ -33,8 +33,9 @@ def controlled(source, site):
 
 
 def main():
-    _, _, biz, _ = build.load_all()
     keep = [o for o in load_tsv(OVR) if not o['note'].startswith('enrich:')]
+    write_tsv(OVR, ['id', 'field', 'value', 'note'], keep)   # judge 'already has contacts' without our own earlier rows
+    _, _, biz, _ = build.load_all()
     have = {o['id'] for o in keep if o['field'] == 'contacts'}
     stats = {'merged': 0, 'unknown id': 0, 'already has contacts': 0, 'nothing usable': 0, 'low confidence': 0}
     best = {}
