@@ -129,7 +129,7 @@ def leftover(text, found):
     text = re.sub(r'\b(WhatsApp|text|sms|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
     text = re.sub(r'\(\s*\)', '', text)
     parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
-    return ' · '.join(p for p in parts if len(p) > 2)
+    return '; '.join(p for p in parts if len(p) > 2)
 
 # ---------- jobs ----------
 
@@ -388,6 +388,7 @@ def salary(lang, j):
 class Page:
     def __init__(self, lang, path, side='nl', view='home'):
         self.lang, self.path, self.side, self.view = lang, path, side, view
+        self.scene = 'home' if view == 'home' else ''
         self.up = '../' * path.count('/')   # path like 'en/sint-maarten/it/' -> '../../../'
 
     def link(self, path):
@@ -415,6 +416,9 @@ def shell(pg, title, main, other_side_path, desc='', extra_head=''):
         f'<a href="{e(pg.link((pg.path if here else f"{L}/{SIDE_SLUG[s]}/") if s == pg.side else other_side_path))}"'
         + (' aria-current="true"' if s == pg.side and pg.view not in ('saved', 'guide', 'error') else '')
         + f'>{SIDE_NAME[s]}<small>{e(t(L, s))}</small></a>' for s in SIDE_SLUG)
+    alternates = '\n'.join(f'<link rel="alternate" hreflang="{x}" href="{e(SITE_URL + twin(pg.path, x))}">' for x in LANGS) \
+        + f'\n<link rel="alternate" hreflang="x-default" href="{e(SITE_URL + twin(pg.path, "en"))}">'
+    icon = f'<link rel="icon" href="{up}icons/shore.svg" type="image/svg+xml">\n' if (WEB / 'icons/shore.svg').exists() else ''
     return f'''<!DOCTYPE html>
 <html lang="{L}">
 <head>
@@ -424,10 +428,11 @@ def shell(pg, title, main, other_side_path, desc='', extra_head=''):
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b3c5d">
-<title>{e(title)} · SXM Jobs</title>
+<title>{e(title)} – SXM Jobs</title>
 <meta name="description" content="{e(desc or title)}">
 <link rel="canonical" href="{e(SITE_URL + pg.path)}">
-<link rel="alternate" hreflang="{other}" href="{e(SITE_URL + twin(pg.path, other))}">
+{alternates}
+{icon}{social(pg, title, desc or title)}
 <link rel="stylesheet" href="{up}style.css">
 {extra_head}<script defer src="{up}data/strings-{L}.js"></script>
 <script defer src="{up}data/routes.js"></script>
@@ -450,15 +455,76 @@ def shell(pg, title, main, other_side_path, desc='', extra_head=''):
 {main}
 </main>
 <footer>
-  <div class="wrap row">
-    <a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a>
-    <span>{e(t(L, 'made'))} · <a href="https://instagram.com/mv.lls" rel="noreferrer">{e(t(L, 'fix'))}</a></span>
-    <small>{e(CREDITS[L])}</small>
+  <div class="wrap foot">
+    <section class="list-job" aria-labelledby="list-job">
+      <h2 id="list-job">{e(t(L, 'list_job'))}</h2>
+      <a href="{INSTAGRAM}" rel="noreferrer"><img src="{up}icons/instagram.svg" width="24" height="24" alt="">{e(t(L, 'dm_instagram'))}</a>
+    </section>
+    <ul class="foot-links">
+      <li><a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a></li>
+      <li><a href="{INSTAGRAM}" rel="noreferrer">{e(t(L, 'fix'))}</a></li>
+    </ul>
+    <p class="privacy">{e(t(L, 'privacy_note'))}</p>
+    <p class="credits"><small>{e(CREDITS[L])}</small></p>
+    <p class="made"><small>{e(t(L, 'made'))}</small></p>
   </div>
 </footer>
 </body>
 </html>
 '''
+
+
+INSTAGRAM = 'https://www.instagram.com/mv.lls/'
+OG_LOCALE = {'en': 'en_US', 'fr': 'fr_FR'}
+
+
+def social(pg, title, desc):
+    """Open Graph and Twitter card tags. The image is the most specific one that exists in web/og/."""
+    names = [f'{pg.lang}-{SIDE_SLUG[pg.side]}-{pg.scene}.png', f'{pg.lang}-{SIDE_SLUG[pg.side]}.png', 'default.png'] if pg.scene else \
+            [f'{pg.lang}-{SIDE_SLUG[pg.side]}.png', 'default.png']
+    img = next((n for n in names if (WEB / 'og' / n).exists()), '')
+    tags = [('og:site_name', 'SXM Jobs'), ('og:type', 'website'), ('og:title', title), ('og:description', desc),
+            ('og:url', SITE_URL + pg.path), ('og:locale', OG_LOCALE[pg.lang])]
+    if img:
+        tags += [('og:image', SITE_URL + 'og/' + img), ('og:image:width', '1200'), ('og:image:height', '630'),
+                 ('og:image:alt', t(pg.lang, 'og_alt'))]
+    out = '\n'.join(f'<meta property="{k}" content="{e(v)}">' for k, v in tags)
+    return out + f'\n<meta name="twitter:card" content="{"summary_large_image" if img else "summary"}">'
+
+
+def scene(pg, key):
+    """Decorative art for a page (web/scenes/<key>.svg, drawn by the design side). Nothing until the file exists."""
+    if not (WEB / 'scenes' / f'{key}.svg').exists():
+        return ''
+    return (f'<div class="scene" data-scene="{key}" aria-hidden="true"><img src="{pg.up}scenes/{key}.svg" '
+            f'width="960" height="480" alt="" decoding="async"></div>')
+
+
+def state_line(L, j):
+    """A job's status in words: 'Hiring now, posted 3 Dec 2026'."""
+    if j['state'] == 'closed':
+        return t(L, 'closed')
+    head = t(L, 'hiring' if j['state'] == 'open' else 'old')
+    if not j['posted']:
+        return head
+    exact = re.match(r'\d{4}-\d{2}-\d{2}$', j['posted'])   # 'posted 3 Dec 2026' but 'posted in Dec 2026'
+    return head + ', ' + t(L, 'posted_on' if exact else 'posted_in', date=fmt_date(L, j['posted']))
+
+
+def biz_state(L, b):
+    if b['trust'] != 'checked':
+        return t(L, 'listed')
+    return t(L, 'checked_on', date=fmt_date(L, b['checked_on'])) if b['checked_on'] else t(L, 'checked')
+
+
+def facts(items):
+    items = [x for x in items if x]
+    return f'<ul class="facts">{"".join(f"<li>{e(x)}</li>" for x in items)}</ul>' if items else ''
+
+
+def where(*parts):
+    """Employer and place, joined by a comma (each in a span so the design can set them apart)."""
+    return ', '.join(f'<span>{p}</span>' for p in parts if p)
 
 
 CREDITS = {
@@ -521,13 +587,12 @@ def job_row(pg, j, D, show_side=False):
     L = pg.lang
     area = D.by_id[j['district']]['name'] if j['district'] else ''
     need = next((n for n in j['needs'] if n in STR), '')
-    meta = ' · '.join(x for x in (t(L, 'old') if j['state'] == 'old' else '', t(L, need) if need else '',
-                                   t(L, j['hours_id']) if j['hours_id'] else '', fmt_date(L, j['posted']) if j['posted'] else '') if x)
-    return f'''      <article class="entry">
+    return f'''      <article class="entry job">
         <div class="row"><h3><a href="{e(pg.link(f'{L}/job/{j["id"]}/'))}">{e(j['title'])}</a></h3><button data-save="{j['id']}" aria-pressed="false" aria-label="{e(t(L, 'save'))}: {e(j['title'])}" data-js disabled>{e(t(L, 'save'))}</button></div>
-        <p>{e(' · '.join(x for x in (j['biz_name'], area) if x))}</p>
-        <strong>{e(salary(L, j))}</strong>
-        <p class="meta">{e(meta)}</p>
+        <p class="where">{where(e(j['biz_name']), e(area))}</p>
+        <p class="pay">{e(salary(L, j))}</p>
+        {facts((t(L, j['hours_id']) if j['hours_id'] else '', t(L, need) if need else ''))}
+        <p class="state">{e(state_line(L, j))}</p>
       </article>'''
 
 
@@ -536,14 +601,12 @@ def biz_row(pg, b, D, cat_name):
     area = D.by_id[b['district']]['name'] if b['district'] else ''
     open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
     title = (f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name']))
-    badge = (f'<span class="badge checked">{e(t(L, "checked"))}</span>' if b['trust'] == 'checked'
-             else f'<span class="badge">{e(t(L, "listed"))}</span>')
-    ask = f'\n        <p>{e(t(L, "ask", roles=" · ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
-    meta = ' · '.join((count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs'), t(L, 'contact' if b['links'] else 'no_contact')))
-    return f'''      <article class="entry" id="biz-{e(b['id'])}">
-        <div class="row"><h3>{title}</h3>{badge}</div>
-        <p>{e(' · '.join(x for x in (area, cat_name) if x))}</p>{ask}
-        <p class="meta">{e(meta)}</p>
+    ask = f'\n        <p>{e(t(L, "ask", roles=", ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
+    return f'''      <article class="entry place" id="biz-{e(b['id'])}">
+        <h3>{title}</h3>
+        {f'<p class="where">{where(e(area), e(cat_name))}</p>' if area or cat_name else ''}{ask}
+        {facts((count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs'), t(L, 'contact' if b['links'] else 'no_contact')))}
+        <p class="state">{e(biz_state(L, b))}</p>
       </article>'''
 
 
@@ -601,6 +664,9 @@ def build():
         shutil.copy(WEB / f, OUT / f)
     shutil.copytree(WEB / 'fonts', OUT / 'fonts')
     shutil.copytree(WEB / 'icons', OUT / 'icons')
+    for d in ('scenes', 'og'):
+        if (WEB / d).is_dir():
+            shutil.copytree(WEB / d, OUT / d)
     (OUT / '.nojekyll').write_text('')
 
     # data scripts
@@ -624,7 +690,7 @@ def build():
             'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
-                              ' · '.join(b['ask_list']), b['employs'], int(b['page'])] for b in bs]}}))
+                              ', '.join(b['ask_list']), b['employs'], int(b['page'])] for b in bs]}}))
     write('data/legacy.js', js_data('SXMJ_LEGACY', None, {
         **{'j-' + j['id']: f'en/job/{j["id"]}/' for j in jobs if j['side'] == 'nl'},
         'saved': 'en/saved/',
@@ -653,11 +719,13 @@ def build():
       </a>''')
             main = f'''  <div class="hero">
     <div class="wrap">
-      <div class="scene">
-        <h1>{e(t(L, 'home', side=SIDE_NAME[side]))}</h1>
-        {HERO_SVG}
-      </div>
+      <h1>{e(t(L, 'home', side=SIDE_NAME[side]))}</h1>
+      {scene(pg, 'home') or f'<div class="scene" aria-hidden="true">{HERO_SVG}</div>'}
       {search_box(L)}
+      <nav class="destinations" aria-label="{e(t(L, 'listing_type'))}">
+        <a href="jobs/">{e(t(L, 'vacancies'))}</a>
+        <a href="jobs/places/">{e(t(L, 'places'))}</a>
+      </nav>
     </div>
   </div>
   <div class="wrap">
@@ -674,30 +742,33 @@ def build():
                 cid = c['id'] if c else 'jobs'
                 cname = c[L] if c else t(L, 'all_jobs')
                 cj = [j for j in js if not c or j['cat'] == c['id']]
-                cb = [b for b in bs if c and b['cat'] == c['id']]
-                kinds = [('list', cj)] + ([('places', cb)] if c else [])
+                cb = [b for b in bs if not c or b['cat'] == c['id']]
+                kinds = [('list', cj), ('places', cb)]
                 for view, items in kinds:
                     base = f'{L}/{S}/{cid}/' + ('places/' if view == 'places' else '')
                     total = max(1, math.ceil(len(items) / PER_PAGE))
                     for n in range(1, total + 1):
                         pg = Page(L, base + ('' if n == 1 else f'{n}/'), side, view)
+                        pg.scene = c['id'] if c else ''
                         chunk = items[(n - 1) * PER_PAGE:n * PER_PAGE]
                         if view == 'list':
                             body = '\n'.join(job_row(pg, j, D) for j in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
                             status = count(L, 'job', len(items))
                             sort = options([('new', t(L, 'new')), ('pay', t(L, 'pay')), ('nearest', t(L, 'nearest'))])
                         else:
-                            body = '\n'.join(biz_row(pg, b, D, cname) for b in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
+                            body = '\n'.join(biz_row(pg, b, D, '' if c else cat_by[b['cat']][L]) for b in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
                             status = count(L, 'place', len(items))
                             sort = options([('checked', t(L, 'checked_first')), ('name', t(L, 'name')), ('nearest', t(L, 'nearest'))])
-                        tabs = '' if not c else f'''
+                        tabs = f'''
     <nav class="tabs" aria-label="{e(t(L, 'listing_type'))}">
       <a href="{e(pg.link(f'{L}/{S}/{cid}/'))}"{' aria-current="page"' if view == 'list' else ''}>{e(t(L, 'vacancies'))} <span>{len(cj)}</span></a>
       <a href="{e(pg.link(f'{L}/{S}/{cid}/places/'))}"{' aria-current="page"' if view == 'places' else ''}>{e(t(L, 'places'))} <span>{len(cb)}</span></a>
     </nav>'''
+                        head = cname if c else t(L, 'all_places' if view == 'places' else 'all_jobs')
                         main = f'''  <div class="wrap">
     <a class="back" href="{e(pg.link(f'{L}/{S}/'))}">{e(t(L, 'all_categories'))}</a>
-    <h1>{e(cname)}</h1>{tabs}
+    {scene(pg, cid)}
+    <h1>{e(head)}</h1>{tabs}
     {search_box(L)}
     {filters(L, side, cats, D, c['id'] if c else '', view == 'places')}
     <div class="row toolbar">
@@ -709,7 +780,7 @@ def build():
     </div>{pager(pg, n, total, base)}
   </div>'''
                         other_path = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/{cid}/' + ('places/' if view == 'places' else '')
-                        title = f'{cname} · {t(L, "places" if view == "places" else "vacancies")} · {SIDE_NAME[side]}'
+                        title = f'{head} – {SIDE_NAME[side]}' if not c else f'{cname} – {t(L, "places" if view == "places" else "vacancies")} – {SIDE_NAME[side]}'
                         write(pg.path + 'index.html', shell(pg, title + (f' ({n}/{total})' if total > 1 else ''), main, other_path))
                         pages += 1
         # job details
@@ -718,17 +789,15 @@ def build():
             S = SIDE_SLUG[j['side']]
             pg = Page(L, f'{L}/job/{j["id"]}/', j['side'], 'job')
             area = D.by_id[j['district']]['name'] if j['district'] else ''
-            badge = {'open': f'<span class="badge checked">{e(t(L, "hiring"))}</span>', 'old': f'<span class="badge">{e(t(L, "old"))}</span>',
-                     'closed': f'<span class="badge">{e(t(L, "closed"))}</span>'}[j['state']]
-            posted = f' · {e(t(L, "posted", date=fmt_date(L, j["posted"])))}' if j['posted'] else ''
             needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs"))}</li>'
             how = e(j['apply_text']) if j['apply_text'] else ''
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
             main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
-    <p>{badge}{posted}</p>
+    <p class="state">{e(state_line(L, j))}</p>
     <h1 itemprop="title">{e(j['title'])}</h1>
-    <p>{' · '.join(x for x in (biz_link, e(area), e(t(L, j['hours_id'])) if j['hours_id'] else '') if x)}</p>
+    <p class="where">{where(biz_link, e(area))}</p>
+    {facts((t(L, j['hours_id']) if j['hours_id'] else '',))}
     <strong>{e(salary(L, j))}</strong>{f'<p class="meta">{e(j["pay_raw"])}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
     <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
     <section>
@@ -742,12 +811,12 @@ def build():
     </section>
     <section>
       <h2>{e(t(L, 'travel'))}</h2>
-      <p>{e(' · '.join(x for x in (area, SIDE_NAME[j['side']]) if x))}</p>
+      <p class="where">{where(e(area), SIDE_NAME[j['side']])}</p>
       {journey_box({**b, 'district': j['district']})}
     </section>
     <section>{source_link(L, j['source'])}</section>
   </article>'''
-            write(pg.path + 'index.html', shell(pg, f'{j["title"]} · {b["name"]}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
+            write(pg.path + 'index.html', shell(pg, f'{j["title"]} – {b["name"]}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
                                                 desc=f'{j["title"]} at {b["name"]}, {area or SIDE_NAME[j["side"]]}. {salary("en", j)}.'))
             pages += 1
         # business details
@@ -757,18 +826,16 @@ def build():
             S = SIDE_SLUG[b['side']]
             pg = Page(L, f'{L}/business/{b["id"]}/', b['side'], 'business')
             area = D.by_id[b['district']]['name'] if b['district'] else ''
-            badge = (f'<span class="badge checked">{e(t(L, "checked"))}</span> · {fmt_date(L, b["checked_on"])}' if b['trust'] == 'checked'
-                     else f'<span class="badge">{e(t(L, "listed"))}</span>')
             open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
             jobs_html = ('\n'.join(job_row(pg, j, D) for j in open_jobs) if open_jobs else
                          f'<h2>{e(t(L, "no_jobs"))}</h2>\n      <p>{e(t(L, "enquire_text"))}</p>')
-            ask = f'<p>{e(t(L, "ask", roles=" · ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
+            ask = f'<p>{e(t(L, "ask", roles=", ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
             extra = leftover(b['contacts'], b['links'])
             main = f'''  <article class="wrap detail">
     <a class="back" href="{e(pg.link(f'{L}/{S}/{b["cat"]}/places/'))}">{e(t(L, 'places'))}</a>
-    <p>{badge}</p>
+    <p class="state">{e(biz_state(L, b))}</p>
     <h1>{e(b['name'])}</h1>
-    <p>{e(' · '.join(x for x in (cat_by[b['cat']][L], area) if x))}</p>{f'{chr(10)}    <p class="meta">{e(b["address"])}</p>' if b['address'] and b['address'] != area else ''}
+    <p class="where">{where(e(cat_by[b['cat']][L]), e(area))}</p>{f'{chr(10)}    <p class="meta">{e(b["address"])}</p>' if b['address'] and b['address'] != area else ''}
     <section>
       {jobs_html}
       {ask}
@@ -777,7 +844,7 @@ def build():
     </section>
     <section>
       <h2>{e(t(L, 'travel'))}</h2>
-      <p>{e(' · '.join(x for x in (area, SIDE_NAME[b['side']]) if x))}</p>
+      <p class="where">{where(e(area), SIDE_NAME[b['side']])}</p>
       {journey_box(b)}
     </section>
     <section>{source_link(L, b['source'])}</section>
@@ -806,7 +873,7 @@ def build():
     # root: the English Dutch-side home, plus old-link redirects
     root = (OUT / 'en/sint-maarten/index.html').read_text(encoding='utf-8')
     root = root.replace('href="../../', 'href="').replace('src="../../', 'src="').replace('<a href="it/"', '<a href="en/sint-maarten/it/"')
-    root = re.sub(r'<a href="(?!https?:|mailto:|tel:|sms:|#|en/|fr/|style|icons|data|app|travel)([\w-]+/)"', r'<a href="en/sint-maarten/\1"', root)
+    root = re.sub(r'<a href="(?!https?:|mailto:|tel:|sms:|#|en/|fr/|style|icons|data|app|travel)((?:[\w-]+/)+)"', r'<a href="en/sint-maarten/\1"', root)
     root = root.replace('<script defer src="data/strings-en.js">', '<script defer src="data/legacy.js"></script>\n<script defer src="data/strings-en.js">')
     root = root.replace(f'<link rel="canonical" href="{SITE_URL}en/sint-maarten/">', f'<link rel="canonical" href="{SITE_URL}">')
     write('index.html', root)
@@ -929,7 +996,7 @@ def sitemap():
 def feed(jobs, biz, today):
     recent = sorted((j for j in jobs if j['state'] == 'open'), key=lambda j: j['posted'] or '', reverse=True)[:50]
     items = ''.join(
-        f'<item><title>{e(j["title"])} · {e(j["biz_name"])}</title><link>{e(SITE_URL)}en/job/{j["id"]}/</link>'
+        f'<item><title>{e(j["title"])} – {e(j["biz_name"])}</title><link>{e(SITE_URL)}en/job/{j["id"]}/</link>'
         f'<guid>{e(SITE_URL)}en/job/{j["id"]}/</guid><description>{e(salary("en", j))}</description></item>' for j in recent)
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>SXM Jobs: new vacancies</title>'
             f'<link>{e(SITE_URL)}</link><description>New job openings on St. Martin, Dutch and French side.</description>'
