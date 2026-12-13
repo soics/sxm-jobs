@@ -27,17 +27,20 @@
   const path = () => location.pathname + location.search;
 
   // ---- saved jobs (this browser only) ----
-  let saved = new Set();
+  let saved = new Set(), memoryOnly = false;
   // Re-read before every change and on 'storage' events, so two open tabs never overwrite each other's saves.
   function loadSaved() {
+    if (memoryOnly) return;
     try {
       const v = JSON.parse(localStorage.getItem(KEY) || '[]');
       // drop ids of jobs no longer listed so the count matches the Saved page
-      if (Array.isArray(v)) saved = new Set(v.filter((x) => typeof x === 'string' && JOB_ID.test(x) && document.getElementById(x)));
-    } catch (err) { /* storage blocked: saving still works until the page closes */ }
+      saved = new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string' && JOB_ID.test(x) && document.getElementById(x)) : []);
+    } catch (err) {
+      if (err instanceof SyntaxError) saved.clear();
+      else memoryOnly = true;
+    }
   }
   loadSaved();
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch (err) { /* ignore */ } };
 
   let toastTimer;
   function toast(msg, ms = 6000) {
@@ -128,7 +131,7 @@
     else if (mode === 'group' && oneCount === 0) msg = 'No jobs in this group match your filters. Tap Clear filters.';
     status.textContent = msg;
     // remember search and filters in this history entry, so Back/Forward restores them
-    try { history.replaceState({ q: q.value, f: chips.map(pressed), a: fArea.value }, ''); } catch (err) { /* rate-limited: skip */ }
+    try { history.replaceState({ q: q.value, f: chips.map(pressed), a: fArea.value, sort: fSort.value }, ''); } catch (err) { /* rate-limited: skip */ }
 
     if (!opts.focus) return;
     if (mode === 'group') focusEl($('h2', one), true);
@@ -148,15 +151,14 @@
     resetFilters();
     if (location.hash) history.pushState(null, '', path());
     view();
-    window.scrollTo(0, 0);
-    focusEl(pick);
+    focusEl(pick, true);
   }
 
   // A filter changed while one shared job is open: show results instead.
-  function leaveJobView() { if (JOB_ID.test(route())) history.replaceState(null, '', path()); }
+  function leaveJobView() { if (JOB_ID.test(route())) history.pushState(null, '', path()); }
 
   // ---- events ----
-  form.addEventListener('submit', (ev) => { ev.preventDefault(); focusEl(status, { block: 'center' }); });
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); view({ focus: true }); });
   q.addEventListener('input', () => {
     // A search covers every group: leave the group/saved view once, keeping it in history for Back.
     if (location.hash && words().length) history.pushState(null, '', path());
@@ -180,15 +182,19 @@
       loadSaved();
       const removing = saved.has(id);
       if (removing) saved.delete(id); else saved.add(id);
-      store();
+      if (!memoryOnly) {
+        try { localStorage.setItem(KEY, JSON.stringify([...saved])); }
+        catch (err) { memoryOnly = true; }
+      }
       paintSaved();
-      toast(removing ? 'Removed from saved jobs.' : 'Saved. Find it under Saved jobs at the top.');
+      toast(memoryOnly ? 'Storage unavailable. Changes last only in this tab.' :
+        removing ? 'Removed from saved jobs.' : 'Saved. Find it under Saved jobs at the top.');
       if (removing && route() === 'saved') {
         // the card disappears: keep keyboard users in place
         const all = $$('.save'), i = all.indexOf(save);
         view();
         const next = all.slice(i + 1).concat(all.slice(0, i).reverse()).find((b) => !b.closest('.card').hidden && b.closest('.grp.on'));
-        focusEl(next || $('h2', savedHead));
+        focusEl(next || $('h2', savedHead), { block: 'nearest' });
       }
       return;
     }
@@ -213,13 +219,18 @@
     q.value = s.q;
     chips.forEach((b, i) => b.setAttribute('aria-pressed', String(s.f[i] === true)));
     fArea.value = [...fArea.options].some((o) => o.value === s.a) ? s.a : '';
+    const sort = s.sort === 'hiring' ? 'hiring' : 'pay';
+    if (fSort.value !== sort) {
+      fSort.value = sort;
+      sortCards();
+    }
     return true;
   }
 
   const onRoute = () => {
     const h = route();
     // a visited entry restores its own search; a fresh link to a group, Saved or a job starts without one
-    if (!restore(history.state) && h && (groups.some((g) => g.id === h) || h === 'saved' || JOB_ID.test(h))) q.value = '';
+    if (!restore(history.state)) resetFilters();
     view({ focus: true });
   };
   window.addEventListener('storage', (ev) => {
@@ -231,7 +242,8 @@
   // every history entry differs by hash, so hashchange covers Back/Forward too (popstate would double-fire)
   window.addEventListener('hashchange', onRoute);
 
-  sortCards();
+  restore(history.state);
+  sortCards(); // the browser may restore the sort select on reload: match the cards to it
   paintSaved();
   view({ focus: Boolean(location.hash) });
 })();

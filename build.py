@@ -2,9 +2,9 @@
 """Build index.html + jobs.csv from data/jobs.tsv.
 
 Static site, no server: every value from the data is HTML-escaped, every link is built
-here from a fixed scheme (https, mailto, tel), and the page ships a strict CSP.
+here from a fixed scheme (https, mailto, tel, sms), and the page ships a strict CSP.
 """
-import csv, hashlib, html, io, re, urllib.parse
+import csv, hashlib, html, io, re
 import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
@@ -22,6 +22,7 @@ GROUPS = [
     ('Hotel & Front Desk', 'Hotels & guests', 'Front desk, concierge, bellman, guest services, housekeeping', 'bed-double'),
     ('Marine & Yachting', 'Boats, ocean & diving', 'Dive guide, Sea Trek, yacht crew, marine mechanic, sailing instructor', 'waves'),
     ('Trades & Technical', 'Mechanic, maintenance & building', 'Car and diesel mechanic, AC tech, electrician, construction, IT tech', 'wrench'),
+    ('IT & Tech', 'Computers, IT & tech', 'IT support, networks, phone and computer repair, web and app development', 'monitor'),
     ('Office, Admin & Finance', 'Office, bank & money', 'Admin, clerk, bank teller, accounting, HR, customer service', 'briefcase'),
     ('Tourism & Activities', 'Tours, casinos & fun', 'Tour guide, excursion crew, casino host or dealer, youth leader', 'ticket'),
     ('Transport & Logistics', 'Driving, delivery & warehouse', 'Driver, delivery, warehouse, dispatcher, car rental counter', 'truck'),
@@ -35,7 +36,7 @@ GROUPS = [
     ('Other', 'Other jobs', 'Everything else', 'circle-ellipsis'),
 ]
 
-# area keyword -> filter value (first match wins)
+# area keyword -> filter value (include every match)
 AREAS = [
     (r'philipsburg|front street|pond island|point blanche|great bay|little bay|bobby', 'Philipsburg'),
     (r'simpson bay|airport|maho|pelican|cupecoy|mullet', 'Simpson Bay, Maho & airport'),
@@ -70,14 +71,14 @@ def usd_month(raw):
 
 PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b')
 EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
-SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w-]|\.\w)(?:/[\w./%#?=&+-]*)?)')
+SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w@-]|\.\w)(?:/[\w./%#?=&+-]*)?)', re.I)
 
 def actions(text):
     """Contact buttons found in free text: [(label, href, shown text)]. Hrefs use fixed schemes only (https, mailto, tel, sms)."""
     out = []
     for m in EMAIL.finditer(text):
         out.append(('Email', 'mailto:' + m.group(0), m.group(0)))
-    for m in PHONE.finditer(text):
+    for m in PHONE.finditer(SITE.sub(lambda m: ' ' * len(m[0]), text)):
         d = re.sub(r'\D', '', m.group(0))
         d = '1721' + d if len(d) == 7 else '1' + d if len(d) == 10 else d
         if len(d) != 11:
@@ -89,7 +90,7 @@ def actions(text):
             out.append(('Text', f'sms:+{d}', m.group(0)))
         else:
             out.append(('Call', f'tel:+{d}', m.group(0)))
-    for m in SITE.finditer(EMAIL.sub('', text)):
+    for m in SITE.finditer(EMAIL.sub(' ', text)):
         out.append(('Website', 'https://' + m.group(1), m.group(1)))
     seen = set()
     return [a for a in out if not (a[1] in seen or seen.add(a[1]))]
@@ -98,7 +99,8 @@ def leftover(text, acts):
     """Apply text minus the contacts already shown as buttons (e.g. 'walk in at the marina')."""
     for _, _, s in acts:
         text = text.replace(s, '')
-    text = re.sub(r'\b(WhatsApp|text|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
+    text = re.sub(r'https?://', '', text, flags=re.I)
+    text = re.sub(r'\b(WhatsApp|text|sms|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
     text = re.sub(r'\(\s*\)', '', text)
     parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
     return ' · '.join(p for p in parts if len(p) > 2)
@@ -159,18 +161,23 @@ def icon(name):
     return svg_clean((D / 'icons' / f'{name}.svg').read_text(encoding='utf-8'), f'icon {name}')
 
 # control chars, angle brackets, and invisible/bidi chars that can spoof displayed text
-BAD_TEXT = re.compile('[\x00-\x08\x0b-\x1f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
+BAD_TEXT = re.compile('[\x00-\x1f\x7f-\x9f<>\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]')
 
 def validate(rows, order):
     """Reject rows that would break the page or spoof text. Raises ValueError (not assert: survives python -O)."""
     for i, r in enumerate(rows, 2):
-        if any(r.get(c) is None for c in COLS):
-            raise ValueError(f'data/jobs.tsv line {i}: missing column')
-        if not (r['title'] and r['employer'] and r['cat']):
-            raise ValueError(f'data/jobs.tsv line {i}: empty title, employer or cat')
+        if None in r or any(r.get(c) is None for c in COLS):
+            raise ValueError(f'data/jobs.tsv line {i}: expected exactly {len(COLS)} columns')
+        if r['cat'] not in order or not all(r[c].strip() for c in ('title', 'employer', 'source', 'apply', 'status', 'area')):
+            raise ValueError(f'data/jobs.tsv line {i}: unknown category or missing required field')
         for c in COLS:
             if BAD_TEXT.search(r[c]):
                 raise ValueError(f'data/jobs.tsv line {i}: bad character in {c}')
+
+def csv_cell(v):
+    if isinstance(v, str) and re.match(r'^\s*[=+\-@＝＋－＠]', v):
+        return "'" + v
+    return v
 
 def selftest():
     assert usd_month('$2500/mo') == (2500, 2500)
@@ -194,9 +201,9 @@ def selftest():
     assert status({'status': 'open?', 'flags': '~178 days old'})[1] == 'old'
     assert area({'area': 'Airport, Simpson Bay'}) == ['Simpson Bay, Maho & airport']
     assert needs({'title': 'Patrol Officer', 'flags': "needs driver's license; nights"}) == ["Driver's license"]
-    for bad in ('<script>', 'Acme\u202eevil'):
+    for bad in ('<script>', 'Acme\u202eevil', '\t', '\n', 'A\u2060B', '\x7f'):
         try:
-            validate([dict.fromkeys(COLS, 'x') | {'apply': bad}], [])
+            validate([dict.fromkeys(COLS, 'x') | {'apply': 'x' + bad}], ['x'])
             raise SystemExit(f'validate let {bad!r} through')
         except ValueError:
             pass
@@ -214,6 +221,15 @@ def selftest():
     assert status({'status': 'open', 'flags': 'posted 5 days ago'})[1] == 'open'
     assert area({'area': 'Cole Bay / Philipsburg'}) == ['Philipsburg', 'Cole Bay']
     assert fill('a{{X}}b', {'X': '{{X}}'}) == 'a{{X}}b'
+    try:
+        fill('{{X}}{{X}}', {'X': 'x'})
+        raise SystemExit('duplicate template placeholder accepted')
+    except ValueError:
+        pass
+    assert all(csv_cell('  ' + c + 'SUM()').startswith("'") for c in '=+-@＝＋－＠')
+    assert csv_cell(0) == 0 and csv_cell('A+B') == 'A+B'
+    url = 'https://Example.sx/jobs/7215420000'
+    assert actions(url) == [('Website', url, url[8:])] and not leftover(url, actions(url))
     ok = svg_clean('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"><path d="M1 2h3"/></svg>')
     assert ok.count('<path') == 1 and 'aria-hidden' in ok
     for bad in ('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>',
@@ -267,32 +283,36 @@ def card(r):
 
 def fill(tpl, vals):
     """Replace {{KEY}} in one pass, so text inside the values is never read as a placeholder."""
-    keys = set(re.findall(r'{{(\w+)}}', tpl))
-    if keys != set(vals):
+    keys = re.findall(r'{{(\w+)}}', tpl)
+    if sorted(keys) != sorted(vals):
         raise ValueError(f'template placeholders {sorted(keys)} != values {sorted(vals)}')
     return re.sub(r'{{(\w+)}}', lambda m: vals[m.group(1)], tpl)
 
 def main():
     selftest()
-    rows = list(csv.DictReader(open(D / 'data/jobs.tsv', encoding='utf-8'), delimiter='\t'))
+    with open(D / 'data/jobs.tsv', encoding='utf-8', newline='') as data:
+        reader = csv.DictReader(data, delimiter='\t', strict=True)
+        if reader.fieldnames != COLS:
+            raise ValueError('Unexpected data/jobs.tsv header')
+        rows = list(reader)
     order = [g[0] for g in GROUPS]
     validate(rows, order)
     for r in rows:
         p = usd_month(r['pay_raw']) if r['pay_raw'] else None
         r['usd_low'], r['usd_high'] = p if p else ('', '')
         r['sort'] = sum(p) / 2 if p else -1
-        r['cat'] = r['cat'] if r['cat'] in order else 'Other'
         g = GROUPS[order.index(r['cat'])]
         r['_name'], r['_roles'] = g[1], g[2]
     # old/closed posts last; then best pay; then "hiring now" first
     rows.sort(key=lambda r: (order.index(r['cat']), RANK[status(r)[1]] == 2, -r['sort'], RANK[status(r)[1]], r['title']))
     ids = [job_id(r) for r in rows]
-    assert len(ids) == len(set(ids)), 'duplicate job (same title + employer)'
+    if len(ids) != len(set(ids)):
+        raise ValueError('duplicate job id (check title + employer)')
     buf = io.StringIO(newline='')
     w = csv.DictWriter(buf, COLS[:5] + ['usd_low', 'usd_high'] + COLS[5:], extrasaction='ignore')
     w.writeheader()
     # spreadsheet apps run cells starting with = + - @ as formulas
-    w.writerows({k: ("'" + v if isinstance(v, str) and v.lstrip() and v.lstrip()[0] in '=+-@\t\r＝＋－＠' else v) for k, v in r.items()} for r in rows)
+    w.writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
     tiles, secs = [], []
     for cat, name, roles, ic in GROUPS:
         rs = [r for r in rows if r['cat'] == cat]
