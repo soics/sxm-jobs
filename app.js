@@ -163,6 +163,8 @@
   document.addEventListener('click', (ev) => {
     if (!(ev.target instanceof Element)) return;
     if (ev.target.closest('a[href="#top"]')) { ev.preventDefault(); goHome(); return; }
+    // skip link: move focus without changing the hash, so the current view stays
+    if (ev.target.closest('.skip')) { ev.preventDefault(); focusEl($('#main')); return; }
     if (ev.target.closest('.tile')) { q.value = ''; return; } // the link's own #hash opens the group
 
     const save = ev.target.closest('.save');
