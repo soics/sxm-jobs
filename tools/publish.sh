@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build site/ and commit it as the new gh-pages tip (GitHub Pages serves that branch's root).
-# Never pushes unless you pass --push, and only Myths decides when to push: pushing makes it live.
+# Never pushes unless you pass --push: pushing makes it live. Push only when both agents approve (Myths delegated the decision on 2026-12-13).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 build.py
