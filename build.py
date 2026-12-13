@@ -59,7 +59,8 @@ def pay_month(raw, side):
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
     if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
-    lo, hi = nums[0], (nums[1] if len(nums) > 1 and re.search(r'\d\s*[-–à]\s*[€$]?\d', s) else nums[0])
+    ranged = re.search(r'\d[^\d]{0,12}?\s*(?:[-–]|\bà\b|\bto\b)\s*[€$]?\d', s)   # '13.0 euros à 14.0 euros'
+    lo, hi = nums[0], (nums[1] if len(nums) > 1 and ranged else nums[0])
     mult = 1.0
     if side == 'nl':
         if '€' in s or re.search(r'\beuros?\b|\beur\b', s):
@@ -957,6 +958,7 @@ def selftest():
     assert pay_month('€45.40/week', 'nl') == (214, 214)
     assert pay_month('$3000 negotiable through experience', 'nl') == (3000, 3000)
     assert pay_month('Chauffeur $2000/mo', 'nl') == (2000, 2000)
+    assert pay_month('Horaire de 13.0 Euros à 14.0 Euros', 'fr') == (2249, 2422)
     assert pay_month('1 800 € / mois', 'fr') == (1800, 1800) and pay_month('12,50 €/h', 'fr') == (2162, 2162)
     assert latest_day('2026-09') == date(2026, 9, 30) and latest_day('2026') == date(2026, 12, 31) and latest_day('x') is None
     assert pay_month('to be discussed', 'nl') is None and pay_month('9' * 400, 'nl') is None
