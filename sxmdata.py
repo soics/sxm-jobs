@@ -12,11 +12,11 @@ def load_tsv(path, cols=None):
     with open(path, encoding='utf-8', newline='') as f:
         reader = csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE, strict=True)
         if cols is not None and reader.fieldnames != cols:
-            raise ValueError(f'{path.name}: header {reader.fieldnames} != {cols}')
+            raise ValueError(f'{Path(path).name}: header {reader.fieldnames} != {cols}')
         rows = list(reader)
     for i, r in enumerate(rows, 2):
         if None in r or any(v is None for v in r.values()):
-            raise ValueError(f'{path.name} line {i}: wrong number of columns')
+            raise ValueError(f'{Path(path).name} line {i}: wrong number of columns')
     return rows
 
 
