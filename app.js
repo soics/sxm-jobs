@@ -28,11 +28,15 @@
 
   // ---- saved jobs (this browser only) ----
   let saved = new Set();
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    // drop ids of jobs no longer listed so the count matches the Saved page
-    if (Array.isArray(v)) saved = new Set(v.filter((x) => typeof x === 'string' && JOB_ID.test(x) && document.getElementById(x)));
-  } catch (err) { /* storage blocked: saving still works until the page closes */ }
+  // Re-read before every change and on 'storage' events, so two open tabs never overwrite each other's saves.
+  function loadSaved() {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || '[]');
+      // drop ids of jobs no longer listed so the count matches the Saved page
+      if (Array.isArray(v)) saved = new Set(v.filter((x) => typeof x === 'string' && JOB_ID.test(x) && document.getElementById(x)));
+    } catch (err) { /* storage blocked: saving still works until the page closes */ }
+  }
+  loadSaved();
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch (err) { /* ignore */ } };
 
   let toastTimer;
@@ -58,7 +62,7 @@
     if (pressed(fHiring) && d.st !== 'open') return false;
     if (pressed(fPay) && d.payv === '0') return false;
     if (pressed(fOld) && (d.st === 'old' || d.st === 'closed')) return false;
-    if (fArea.value && d.area !== fArea.value) return false;
+    if (fArea.value && !d.area.split('|').includes(fArea.value)) return false;
     return w.every((t) => d.q.includes(t));
   }
 
@@ -123,12 +127,15 @@
     else if (mode === 'saved') msg = total ? plural(total, 'saved job', 'saved jobs') : (saved.size ? 'None of your saved jobs match your filters.' : 'No saved jobs yet. Tap Save on any job to keep it here.');
     else if (mode === 'group' && oneCount === 0) msg = 'No jobs in this group match your filters. Tap Clear filters.';
     status.textContent = msg;
+    // remember search and filters in this history entry, so Back/Forward restores them
+    try { history.replaceState({ q: q.value, f: chips.map(pressed), a: fArea.value }, ''); } catch (err) { /* rate-limited: skip */ }
 
     if (!opts.focus) return;
     if (mode === 'group') focusEl($('h2', one), true);
     else if (mode === 'job') focusEl(job, { block: 'center' });
     else if (mode === 'saved') focusEl($('h2', savedHead), true);
-    else if (mode === 'home') focusEl(pick);
+    else if (mode === 'home') focusEl(pick, true);
+    else focusEl(status, true);
   }
 
   function resetFilters() {
@@ -164,12 +171,13 @@
     if (!(ev.target instanceof Element)) return;
     if (ev.target.closest('a[href="#top"]')) { ev.preventDefault(); goHome(); return; }
     // skip link: move focus without changing the hash, so the current view stays
-    if (ev.target.closest('.skip')) { ev.preventDefault(); focusEl($('#main')); return; }
+    if (ev.target.closest('.skip')) { ev.preventDefault(); view({ focus: true }); return; }
     if (ev.target.closest('.tile')) { q.value = ''; return; } // the link's own #hash opens the group
 
     const save = ev.target.closest('.save');
     if (save) {
       const id = save.dataset.id;
+      loadSaved();
       const removing = saved.has(id);
       if (removing) saved.delete(id); else saved.add(id);
       store();
@@ -199,11 +207,27 @@
     }
   });
 
+  function restore(s) {
+    const ok = s && typeof s.q === 'string' && Array.isArray(s.f) && s.f.length === chips.length && typeof s.a === 'string';
+    if (!ok) return false;
+    q.value = s.q;
+    chips.forEach((b, i) => b.setAttribute('aria-pressed', String(s.f[i] === true)));
+    fArea.value = [...fArea.options].some((o) => o.value === s.a) ? s.a : '';
+    return true;
+  }
+
   const onRoute = () => {
     const h = route();
-    if (h && (groups.some((g) => g.id === h) || h === 'saved' || JOB_ID.test(h))) q.value = '';
+    // a visited entry restores its own search; a fresh link to a group, Saved or a job starts without one
+    if (!restore(history.state) && h && (groups.some((g) => g.id === h) || h === 'saved' || JOB_ID.test(h))) q.value = '';
     view({ focus: true });
   };
+  window.addEventListener('storage', (ev) => {
+    if (ev.key !== KEY && ev.key !== null) return;
+    loadSaved();
+    paintSaved();
+    view();
+  });
   // every history entry differs by hash, so hashchange covers Back/Forward too (popstate would double-fire)
   window.addEventListener('hashchange', onRoute);
 

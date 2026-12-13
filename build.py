@@ -4,7 +4,8 @@
 Static site, no server: every value from the data is HTML-escaped, every link is built
 here from a fixed scheme (https, mailto, tel), and the page ships a strict CSP.
 """
-import csv, hashlib, html, re, urllib.parse
+import csv, hashlib, html, io, re, urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
@@ -68,11 +69,11 @@ def usd_month(raw):
     return round(lo * mult), round(hi * mult)
 
 PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b')
-EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[a-z.]+', re.I)
-SITE = re.compile(r'(?<![@/\w.:])((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w-]|\.\w)(?:/[\w./%#?=&+-]*)?)')
+EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
+SITE = re.compile(r'(?<![@/\w.:])(?:https?://)?((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w-]|\.\w)(?:/[\w./%#?=&+-]*)?)')
 
 def actions(text):
-    """Contact buttons found in free text: [(label, href, shown text)]. Hrefs use fixed schemes only."""
+    """Contact buttons found in free text: [(label, href, shown text)]. Hrefs use fixed schemes only (https, mailto, tel, sms)."""
     out = []
     for m in EMAIL.finditer(text):
         out.append(('Email', 'mailto:' + m.group(0), m.group(0)))
@@ -82,8 +83,10 @@ def actions(text):
         if len(d) != 11:
             continue
         before = re.split(r'[·,/;]| or ', text[max(0, m.start() - 40):m.start()])[-1]
-        if re.search(r'\b(whatsapp|text)\b', before, re.I):
+        if re.search(r'\bwhatsapp\b', before, re.I):
             out.append(('WhatsApp', f'https://wa.me/{d}', m.group(0)))
+        elif re.search(r'\b(text|sms)\b', before, re.I):
+            out.append(('Text', f'sms:+{d}', m.group(0)))
         else:
             out.append(('Call', f'tel:+{d}', m.group(0)))
     for m in SITE.finditer(EMAIL.sub('', text)):
@@ -100,11 +103,14 @@ def leftover(text, acts):
     parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
     return ' · '.join(p for p in parts if len(p) > 2)
 
+STALE_DAYS = 60
+
 def status(r):
     """Plain-words status: (label, css class)."""
     s, f = r['status'].lower(), r['flags'].lower()
     if 'closed' in s: return 'Closed: watch for the next round', 'closed'
-    if 'days old' in f: return 'Old post: check it is still open', 'old'
+    age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r.get('posted', '').lower())
+    if age and int(age.group(1)) >= STALE_DAYS: return 'Old post: check it is still open', 'old'
     if s.startswith('open?'): return 'Probably hiring: check first', 'maybe'
     if s.startswith('open application') or 'not posting' in s or 'rolling' in s:
         return 'Not advertising: send your CV anyway', 'ask'
@@ -114,8 +120,9 @@ def status(r):
     return 'Hiring now', 'open'
 
 def area(r):
+    """Every filter area a listing names, e.g. 'Cole Bay / Philipsburg' -> both."""
     a = r['area'].lower()
-    return next((v for p, v in AREAS if re.search(p, a)), 'Around the island')
+    return [v for p, v in AREAS if re.search(p, a)] or ['Around the island']
 
 def needs(r):
     t = (r['title'] + ' ' + r['flags']).lower()
@@ -129,15 +136,27 @@ SVG_TAGS = {'svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ell
 SVG_ATTRS = {'class', 'xmlns', 'width', 'height', 'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap',
              'stroke-linejoin', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points'}
 
+SVG_NS = '{http://www.w3.org/2000/svg}'
+SVG_VALUE = re.compile(r'^[\w\s.,#%-]*$')   # numbers, path data, colour names; no url(), no quotes
+
+def svg_clean(text, name='icon'):
+    """Parse an SVG and rebuild it from allowed elements/attributes only; anything else raises."""
+    root = ET.fromstring(text)
+    def walk(el):
+        tag = el.tag.removeprefix(SVG_NS)
+        if tag not in SVG_TAGS or (el.text or '').strip() or (el.tail or '').strip():
+            raise ValueError(f'{name}: element {el.tag!r} not allowed')
+        bad = [k for k, v in el.attrib.items() if k not in SVG_ATTRS - {'xmlns'} or not SVG_VALUE.match(v)]
+        if bad:
+            raise ValueError(f'{name}: attribute {bad} not allowed')
+        attrs = ''.join(f' {k}="{e(v)}"' for k, v in el.attrib.items())
+        return f'<{tag}{attrs}>' + ''.join(walk(c) for c in el) + f'</{tag}>'
+    if root.tag != SVG_NS + 'svg':
+        raise ValueError(f'{name}: not an SVG')
+    return walk(root).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"', 1)
+
 def icon(name):
-    svg = (D / 'icons' / f'{name}.svg').read_text()
-    svg = re.sub(r'<!--.*?-->', '', svg, flags=re.S).strip()
-    # downloaded files: only plain shapes may be inlined
-    tags = set(re.findall(r'<\s*/?\s*([\w:-]+)', svg))
-    attrs = set(re.findall(r'\s([\w:-]+)\s*=', svg))
-    if not tags <= SVG_TAGS or not attrs <= SVG_ATTRS:
-        raise ValueError(f'icon {name}: unexpected SVG content {sorted((tags - SVG_TAGS) | (attrs - SVG_ATTRS))}')
-    return svg.replace('<svg', '<svg aria-hidden="true" focusable="false"', 1)
+    return svg_clean((D / 'icons' / f'{name}.svg').read_text(encoding='utf-8'), f'icon {name}')
 
 # control chars, angle brackets, and invisible/bidi chars that can spoof displayed text
 BAD_TEXT = re.compile('[\x00-\x08\x0b-\x1f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
@@ -173,7 +192,7 @@ def selftest():
     assert leftover(t, actions(t)) == 'Cannegieter Street #71'
     assert status({'status': 'open (NESC)', 'flags': ''})[0] == 'Hiring now'
     assert status({'status': 'open?', 'flags': '~178 days old'})[1] == 'old'
-    assert area({'area': 'Airport, Simpson Bay'}) == 'Simpson Bay, Maho & airport'
+    assert area({'area': 'Airport, Simpson Bay'}) == ['Simpson Bay, Maho & airport']
     assert needs({'title': 'Patrol Officer', 'flags': "needs driver's license; nights"}) == ["Driver's license"]
     for bad in ('<script>', 'Acme\u202eevil'):
         try:
@@ -188,6 +207,23 @@ def selftest():
     assert needs({'title': 'Driver', 'flags': 'licence; 3 yrs'}) == ["Driver's license", 'Experience']
     assert 'converted from euros' in pay_html({'pay_raw': '€2800/mo'})[0]
     assert [x[2] for x in actions('foo.community bar.com a.com.evil.ru')] == ['bar.com']
+    assert actions("o'brien@example.org")[0][1] == "mailto:o'brien@example.org"
+    assert actions('https://example.com/jobs?id=3')[0][1] == 'https://example.com/jobs?id=3'
+    assert actions('text 588-2509')[0][:2] == ('Text', 'sms:+17215882509')
+    assert status({'status': 'open?', 'flags': 'posted ~181 days ago'})[1] == 'old'
+    assert status({'status': 'open', 'flags': 'posted 5 days ago'})[1] == 'open'
+    assert area({'area': 'Cole Bay / Philipsburg'}) == ['Philipsburg', 'Cole Bay']
+    assert fill('a{{X}}b', {'X': '{{X}}'}) == 'a{{X}}b'
+    ok = svg_clean('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"><path d="M1 2h3"/></svg>')
+    assert ok.count('<path') == 1 and 'aria-hidden' in ok
+    for bad in ('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>',
+                '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1" hidden=""/></svg>',
+                '<svg xmlns="http://www.w3.org/2000/svg" fill="url(https://e.vil/x)"></svg>'):
+        try:
+            svg_clean(bad)
+            raise SystemExit(f'svg_clean let {bad!r} through')
+        except ValueError:
+            pass
 
 RANK = {'open': 0, 'ask': 1, 'maybe': 1, 'old': 2, 'closed': 2}
 
@@ -220,7 +256,7 @@ def card(r):
     q = ' '.join([r['title'], emp, r['area'], r['_name'], ' '.join(need)]).lower()
     more = (f'<p>{e(r["flags"])}</p>' if r['flags'] else '') + f'<p>Seen {e(r["posted"])} on {e(r["source"])}.</p>'
     return (f'<article class="card" id="{jid}" tabindex="-1" data-st="{st}" data-rank="{RANK[st]}" data-payv="{payv}"'
-            f' data-area="{e(area(r))}" data-q="{e(q)}" aria-labelledby="{jid}-t">'
+            f' data-area="{e('|'.join(area(r)))}" data-q="{e(q)}" aria-labelledby="{jid}-t">'
             f'<p class="badge">{lab}</p><h3 id="{jid}-t">{e(r["title"])}</h3>'
             f'<p class="emp">{e(emp)}<span>{e(r["area"])}</span></p>{pay}'
             + (f'<ul class="needs" aria-label="What you need">{"".join(f"<li>{e(n)}</li>" for n in need)}</ul>' if need else '')
@@ -228,6 +264,13 @@ def card(r):
             + f'<details class="more"><summary>More details</summary>{more}</details>'
             + f'<div class="acts"><button type="button" class="save" data-id="{jid}" aria-pressed="false" aria-describedby="{jid}-t">Save</button>'
             f'<button type="button" class="share" data-id="{jid}" aria-describedby="{jid}-t" data-title="{e(r["title"] + " (" + emp + ")")}">Share</button></div></article>')
+
+def fill(tpl, vals):
+    """Replace {{KEY}} in one pass, so text inside the values is never read as a placeholder."""
+    keys = set(re.findall(r'{{(\w+)}}', tpl))
+    if keys != set(vals):
+        raise ValueError(f'template placeholders {sorted(keys)} != values {sorted(vals)}')
+    return re.sub(r'{{(\w+)}}', lambda m: vals[m.group(1)], tpl)
 
 def main():
     selftest()
@@ -245,11 +288,11 @@ def main():
     rows.sort(key=lambda r: (order.index(r['cat']), RANK[status(r)[1]] == 2, -r['sort'], RANK[status(r)[1]], r['title']))
     ids = [job_id(r) for r in rows]
     assert len(ids) == len(set(ids)), 'duplicate job (same title + employer)'
-    with open(D / 'jobs.csv', 'w', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, COLS[:5] + ['usd_low', 'usd_high'] + COLS[5:], extrasaction='ignore')
-        w.writeheader()
-        # spreadsheet apps run cells starting with = + - @ as formulas
-        w.writerows({k: ("'" + v if isinstance(v, str) and v.lstrip() and v.lstrip()[0] in '=+-@\t\r＝＋－＠' else v) for k, v in r.items()} for r in rows)
+    buf = io.StringIO(newline='')
+    w = csv.DictWriter(buf, COLS[:5] + ['usd_low', 'usd_high'] + COLS[5:], extrasaction='ignore')
+    w.writeheader()
+    # spreadsheet apps run cells starting with = + - @ as formulas
+    w.writerows({k: ("'" + v if isinstance(v, str) and v.lstrip() and v.lstrip()[0] in '=+-@\t\r＝＋－＠' else v) for k, v in r.items()} for r in rows)
     tiles, secs = [], []
     for cat, name, roles, ic in GROUPS:
         rs = [r for r in rows if r['cat'] == cat]
@@ -266,11 +309,10 @@ def main():
     areas = ''.join(f'<option>{e(a)}</option>' for a in AREA_ORDER)
     tpl = (D / 'template.html').read_text(encoding='utf-8')
     emp = len({r['employer'] for r in rows if 'NESC login' not in r['employer']})
-    out = (tpl.replace('{{COUNT}}', str(len(rows))).replace('{{EMP}}', str(emp))
-              .replace('{{HIRING}}', str(sum(1 for r in rows if status(r)[1] == 'open')))
-              .replace('{{DATE}}', date.today().strftime('%-d %B %Y'))
-              .replace('{{AREAS}}', areas).replace('{{TILES}}', ''.join(tiles)).replace('{{SECTIONS}}', ''.join(secs)))
-    assert '{{' not in out, 'unfilled placeholder'
+    out = fill(tpl, {
+        'COUNT': str(len(rows)), 'EMP': str(emp), 'HIRING': str(sum(1 for r in rows if status(r)[1] == 'open')),
+        'DATE': date.today().strftime('%-d %B %Y'), 'AREAS': areas, 'TILES': ''.join(tiles), 'SECTIONS': ''.join(secs)})
+    (D / 'jobs.csv').write_text(buf.getvalue(), encoding='utf-8', newline='')
     (D / 'index.html').write_text(out, encoding='utf-8')
     print(len(rows), 'rows,', emp, 'employers -> index.html, jobs.csv')
 
