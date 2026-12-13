@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b3c5d">
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#pick">Skip to the types of work</a>
+<a class="skip" href="#main">Skip to the jobs</a>
 <header class="hero" id="top">
   <div class="w">
     <p class="kicker">Dutch side of Sint Maarten. Free, updated {{DATE}}.</p>
@@ -27,10 +27,10 @@
         <button type="button" class="chip" id="f-pay" aria-pressed="false">Shows pay</button>
         <button type="button" class="chip" id="f-old" aria-pressed="false">Hide old posts</button>
         <label class="sel"><span class="sr">Area</span>
-          <select id="f-area"><option value="">Any area</option>{{AREAS}}</select>
+          <select id="f-area"><option value="">Area: anywhere</option>{{AREAS}}</select>
         </label>
         <label class="sel"><span class="sr">Sort</span>
-          <select id="f-sort"><option value="pay">Best pay first</option><option value="hiring">Hiring now first</option></select>
+          <select id="f-sort"><option value="pay">Sort: best pay first</option><option value="hiring">Sort: hiring now first</option></select>
         </label>
         <button type="button" class="clear" id="clear" hidden>Clear filters</button>
       </div>
@@ -39,7 +39,7 @@
   </div>
 </header>
 
-<main class="w">
+<main class="w" id="main" tabindex="-1">
   <p id="status" class="status" role="status" aria-live="polite"></p>
 
   <div id="home">
@@ -53,7 +53,7 @@
         <dt>"Hiring now"</dt><dd>There's a current job ad. Apply soon.</dd>
         <dt>"Not advertising: send your CV anyway"</dt><dd>This business hires for this role but has no ad right now. Email or walk in, say which job you want, and leave your CV. Many jobs on the island are filled this way.</dd>
         <dt>"Pay not public: ask the employer"</dt><dd>Most businesses don't post pay, and that's normal. Ask at the interview what it pays. The legal minimum is XCG 10.93 an hour, about US$1,060 a month (2026).</dd>
-        <dt>What to bring</dt><dd>A short CV (your name, phone, school, and any work or volunteer experience), a copy of your ID or passport, and your diplomas. Airport, security and bank jobs also ask for a police record (verklaring omtrent gedrag).</dd>
+        <dt>What to bring</dt><dd>A short CV (your name, phone, school, and any work or volunteer experience), a copy of your ID or passport, and your diplomas. Airport, security and bank jobs also ask for a police record (<span lang="nl">verklaring omtrent gedrag</span>).</dd>
         <dt>Free help from the government job centre (NESC)</dt><dd>NESC matches people to jobs for free. Email apply.nesc@sintmaartengov.org, call 542-0640, or visit the Government Administration Building on Pond Island. They can tell you the employer and pay for jobs marked "listed at the NESC job centre".</dd>
         <dt>Stay safe</dt><dd>Never pay anyone to get you a job. Real employers and NESC never charge a fee.</dd>
       </dl>
@@ -75,6 +75,7 @@
     <p>Sources: public job boards (LinkedIn, jobs-sxm.com, workSXM, CaribbeanJobs, SimplyHired), the NESC government portal, employer websites, news sites and public WhatsApp job groups. Jobs can close at any time, so always check with the employer. Full list as a spreadsheet: <a href="jobs.csv" download>jobs.csv</a>. Font: Atkinson Hyperlegible (SIL OFL). Icons: Lucide (ISC).</p>
   </div>
 </footer>
+<p id="toast" class="toast" role="status" hidden></p>
 <script src="app.js" defer></script>
 </body>
 </html>

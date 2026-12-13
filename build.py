@@ -39,17 +39,17 @@ AREAS = [
     (r'philipsburg|front street|pond island|point blanche|great bay|little bay|bobby', 'Philipsburg'),
     (r'simpson bay|airport|maho|pelican|cupecoy|mullet', 'Simpson Bay, Maho & airport'),
     (r'cole bay|cay bay|rockland', 'Cole Bay'),
-    (r'cul.de.sac|st\.? john|cay hill|dawn beach|oyster pond', 'Cul de Sac, Cay Hill & east'),
+    (r'cul.de.sac|\bst\.? john|cay hill|dawn beach|oyster pond', 'Cul de Sac, Cay Hill & east'),
 ]
 AREA_ORDER = [a for _, a in AREAS] + ['Around the island']
 
 # what a job asks for, found in title + notes
 NEEDS = [
-    (r"driver'?s? license|needs license|driving experience", "Driver's license"),
+    (r"driver'?s? licen[sc]e|needs licen[sc]e|driving experience", "Driver's license"),
     (r'police record', 'Police record'),
     (r'passport|dutch id|citizen|nationality', 'ID or passport'),
-    (r'degree|bachelor|diploma|acca|nursing|cert|pharmacist|licensed', 'Diploma or certificate'),
-    (r'\d+\s*(?:\+\s*)?yrs?|\d+ years|exp required|senior|experience required', 'Experience'),
+    (r'degree|bachelor|diploma|\bacca\b|nursing|\bcert|pharmacist|licensed', 'Diploma or certificate'),
+    (r'(?<!\d)\d+\s*(?:\+\s*)?(?:yrs?|years)\b(?!\s*old)|exp required|\bsenior\b|experience required', 'Experience'),
     (r'training given|paid training|trainee', 'Training given'),
 ]
 
@@ -57,9 +57,9 @@ def usd_month(raw):
     """(low, high) US$/month, or None when no number. 173 h/month, 4.33 weeks/month."""
     s = raw.lower().replace(',', '')
     nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s)]
-    if not nums or 'commission per' in s:
+    if not nums or 'commission per' in s or any(n > 1e6 for n in nums):
         return None
-    lo, hi = nums[0], (nums[1] if len(nums) > 1 and '-' in s else nums[0])
+    lo, hi = nums[0], (nums[1] if len(nums) > 1 and re.search(r'\d\s*[-–]\s*[€$]?\d', s) else nums[0])
     mult = EUR if '€' in s else 1
     if 'week' in s:
         mult *= 4.33
@@ -69,7 +69,7 @@ def usd_month(raw):
 
 PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b')
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[a-z.]+', re.I)
-SITE = re.compile(r'(?<![@/\w.:])((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?:/[\w./%#?=&+-]*)?)')
+SITE = re.compile(r'(?<![@/\w.:])((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?![\w-]|\.\w)(?:/[\w./%#?=&+-]*)?)')
 
 def actions(text):
     """Contact buttons found in free text: [(label, href, shown text)]. Hrefs use fixed schemes only."""
@@ -81,13 +81,15 @@ def actions(text):
         d = '1721' + d if len(d) == 7 else '1' + d if len(d) == 10 else d
         if len(d) != 11:
             continue
-        if re.search(r'whatsapp|text', text[max(0, m.start() - 30):m.start()], re.I):
+        before = re.split(r'[·,/;]| or ', text[max(0, m.start() - 40):m.start()])[-1]
+        if re.search(r'\b(whatsapp|text)\b', before, re.I):
             out.append(('WhatsApp', f'https://wa.me/{d}', m.group(0)))
         else:
             out.append(('Call', f'tel:+{d}', m.group(0)))
     for m in SITE.finditer(EMAIL.sub('', text)):
         out.append(('Website', 'https://' + m.group(1), m.group(1)))
-    return out
+    seen = set()
+    return [a for a in out if not (a[1] in seen or seen.add(a[1]))]
 
 def leftover(text, acts):
     """Apply text minus the contacts already shown as buttons (e.g. 'walk in at the marina')."""
@@ -122,20 +124,34 @@ def needs(r):
 def job_id(r):
     return 'j-' + hashlib.sha1((r['title'] + '|' + r['employer']).encode()).hexdigest()[:8]
 
+# icons are inlined, so only these plain-shape elements/attributes are allowed
+SVG_TAGS = {'svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'}
+SVG_ATTRS = {'class', 'xmlns', 'width', 'height', 'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap',
+             'stroke-linejoin', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points'}
+
 def icon(name):
     svg = (D / 'icons' / f'{name}.svg').read_text()
     svg = re.sub(r'<!--.*?-->', '', svg, flags=re.S).strip()
     # downloaded files: only plain shapes may be inlined
-    assert not re.search(r'<script|\son\w+=|href|<foreignObject|<image', svg, re.I), name
+    tags = set(re.findall(r'<\s*/?\s*([\w:-]+)', svg))
+    attrs = set(re.findall(r'\s([\w:-]+)\s*=', svg))
+    if not tags <= SVG_TAGS or not attrs <= SVG_ATTRS:
+        raise ValueError(f'icon {name}: unexpected SVG content {sorted((tags - SVG_TAGS) | (attrs - SVG_ATTRS))}')
     return svg.replace('<svg', '<svg aria-hidden="true" focusable="false"', 1)
 
+# control chars, angle brackets, and invisible/bidi chars that can spoof displayed text
+BAD_TEXT = re.compile('[\x00-\x08\x0b-\x1f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
+
 def validate(rows, order):
-    """Reject rows that would break the page or smuggle markup/links."""
+    """Reject rows that would break the page or spoof text. Raises ValueError (not assert: survives python -O)."""
     for i, r in enumerate(rows, 2):
-        assert all(r.get(c) is not None for c in COLS), f'line {i}: missing column'
-        assert r['title'] and r['employer'] and r['cat'], f'line {i}: empty title/employer/cat'
+        if any(r.get(c) is None for c in COLS):
+            raise ValueError(f'data/jobs.tsv line {i}: missing column')
+        if not (r['title'] and r['employer'] and r['cat']):
+            raise ValueError(f'data/jobs.tsv line {i}: empty title, employer or cat')
         for c in COLS:
-            assert not re.search(r'[\x00-\x08\x0b-\x1f<>]|javascript:|data:', r[c], re.I), f'line {i}: bad text in {c}'
+            if BAD_TEXT.search(r[c]):
+                raise ValueError(f'data/jobs.tsv line {i}: bad character in {c}')
 
 def selftest():
     assert usd_month('$2500/mo') == (2500, 2500)
@@ -159,11 +175,19 @@ def selftest():
     assert status({'status': 'open?', 'flags': '~178 days old'})[1] == 'old'
     assert area({'area': 'Airport, Simpson Bay'}) == 'Simpson Bay, Maho & airport'
     assert needs({'title': 'Patrol Officer', 'flags': "needs driver's license; nights"}) == ["Driver's license"]
-    try:
-        validate([dict.fromkeys(COLS, 'x') | {'apply': '<script>'}], [])
-        raise SystemExit('validate let markup through')
-    except AssertionError:
-        pass
+    for bad in ('<script>', 'Acme\u202eevil'):
+        try:
+            validate([dict.fromkeys(COLS, 'x') | {'apply': bad}], [])
+            raise SystemExit(f'validate let {bad!r} through')
+        except ValueError:
+            pass
+    assert usd_month('9' * 400) is None
+    assert usd_month('$1500/mo + 10% tips - negotiable') == (1500, 1500)
+    assert [x[0] for x in actions('WhatsApp 721-526-9169 or 542-0640 / 542-0640')] == ['WhatsApp', 'Call']
+    assert needs({'title': 'Concert host', 'flags': 'must be 18 years old'}) == []
+    assert needs({'title': 'Driver', 'flags': 'licence; 3 yrs'}) == ["Driver's license", 'Experience']
+    assert 'converted from euros' in pay_html({'pay_raw': '€2800/mo'})[0]
+    assert [x[2] for x in actions('foo.community bar.com a.com.evil.ru')] == ['bar.com']
 
 RANK = {'open': 0, 'ask': 1, 'maybe': 1, 'old': 2, 'closed': 2}
 
@@ -179,7 +203,8 @@ def pay_html(r):
     if '$' in s and re.search(r'/\s*mo|month', s):
         main, note = f'{usd} a month', 'as posted' + (' (plus tips or commission)' if re.search('tip|commission', s) else '')
     else:
-        how = 'at 173 hours a month' if not re.search(r'/\s*mo|month|maand|week', s) else 'converted to US$'
+        how = ('at 4.33 weeks a month' if 'week' in s else 'converted from euros' if '€' in s
+               else 'at 173 hours a month')
         main, note = e(raw), f'about {usd} a month, {how}' + (', before tips' if 'tip' in s else '')
     return f'<p class="pay">{main}<small>{note}</small></p>', sum(p) // 2
 
@@ -192,17 +217,17 @@ def card(r):
     lab, st = status(r)
     jid = job_id(r)
     need = needs(r)
-    q = ' '.join([r['title'], emp, r['area'], r['_name'], r['_roles'], ' '.join(need)]).lower()
+    q = ' '.join([r['title'], emp, r['area'], r['_name'], ' '.join(need)]).lower()
     more = (f'<p>{e(r["flags"])}</p>' if r['flags'] else '') + f'<p>Seen {e(r["posted"])} on {e(r["source"])}.</p>'
     return (f'<article class="card" id="{jid}" tabindex="-1" data-st="{st}" data-rank="{RANK[st]}" data-payv="{payv}"'
-            f' data-area="{e(area(r))}" data-q="{e(q)}">'
-            f'<p class="badge">{lab}</p><h3>{e(r["title"])}</h3>'
+            f' data-area="{e(area(r))}" data-q="{e(q)}" aria-labelledby="{jid}-t">'
+            f'<p class="badge">{lab}</p><h3 id="{jid}-t">{e(r["title"])}</h3>'
             f'<p class="emp">{e(emp)}<span>{e(r["area"])}</span></p>{pay}'
             + (f'<ul class="needs" aria-label="What you need">{"".join(f"<li>{e(n)}</li>" for n in need)}</ul>' if need else '')
             + f'<div class="how"><p class="how-h">How to apply</p>{btns}' + (f'<p class="how-t">{e(rest)}</p>' if rest else '') + '</div>'
             + f'<details class="more"><summary>More details</summary>{more}</details>'
-            + f'<div class="acts"><button type="button" class="save" data-id="{jid}" aria-pressed="false">Save</button>'
-            f'<button type="button" class="share" data-id="{jid}" data-title="{e(r["title"] + " (" + emp + ")")}">Share</button></div></article>')
+            + f'<div class="acts"><button type="button" class="save" data-id="{jid}" aria-pressed="false" aria-describedby="{jid}-t">Save</button>'
+            f'<button type="button" class="share" data-id="{jid}" aria-describedby="{jid}-t" data-title="{e(r["title"] + " (" + emp + ")")}">Share</button></div></article>')
 
 def main():
     selftest()
@@ -224,7 +249,7 @@ def main():
         w = csv.DictWriter(f, COLS[:5] + ['usd_low', 'usd_high'] + COLS[5:], extrasaction='ignore')
         w.writeheader()
         # spreadsheet apps run cells starting with = + - @ as formulas
-        w.writerows({k: ("'" + v if isinstance(v, str) and v[:1] in '=+-@' else v) for k, v in r.items()} for r in rows)
+        w.writerows({k: ("'" + v if isinstance(v, str) and v.lstrip() and v.lstrip()[0] in '=+-@\t\r＝＋－＠' else v) for k, v in r.items()} for r in rows)
     tiles, secs = [], []
     for cat, name, roles, ic in GROUPS:
         rs = [r for r in rows if r['cat'] == cat]

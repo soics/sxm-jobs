@@ -2,6 +2,16 @@
 // SXM Jobs: views (home, one group, search results, saved, one shared job), filters, sort, save, share.
 // Everything stays in this browser; nothing is sent anywhere.
 (() => {
+  // GitHub Pages can't send frame-ancestors: leave a cross-origin frame (anti-clickjacking).
+  let framedElsewhere = false;
+  try { framedElsewhere = window.top !== window.self && window.top.location.origin !== location.origin; } catch (err) { framedElsewhere = true; }
+  if (framedElsewhere) {
+    const a = document.createElement('a');
+    a.href = location.href; a.target = '_top'; a.rel = 'noopener'; a.textContent = 'Open SXM Jobs';
+    document.body.replaceChildren(a);
+    return;
+  }
+
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   document.documentElement.classList.add('js');
@@ -9,36 +19,33 @@
   const q = $('#q'), form = $('.find'), clear = $('#clear');
   const fHiring = $('#f-hiring'), fPay = $('#f-pay'), fOld = $('#f-old'), fArea = $('#f-area'), fSort = $('#f-sort');
   const chips = [fHiring, fPay, fOld];
-  const home = $('#home'), savedHead = $('#saved-h'), status = $('#status'), savedN = $('#saved-n'), pick = $('#pick');
+  const home = $('#home'), savedHead = $('#saved-h'), status = $('#status'), savedN = $('#saved-n');
+  const pick = $('#pick'), toastEl = $('#toast');
   const groups = $$('.grp');
   const JOB_ID = /^j-[0-9a-f]{8}$/;
   const KEY = 'sxmjobs.saved';
+  const path = () => location.pathname + location.search;
 
   // ---- saved jobs (this browser only) ----
   let saved = new Set();
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(v)) saved = new Set(v.filter((x) => typeof x === 'string' && JOB_ID.test(x)));
-  } catch { /* storage blocked: saving still works until the page closes */ }
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch { /* ignore */ } };
+    // drop ids of jobs no longer listed so the count matches the Saved page
+    if (Array.isArray(v)) saved = new Set(v.filter((x) => typeof x === 'string' && JOB_ID.test(x) && document.getElementById(x)));
+  } catch (err) { /* storage blocked: saving still works until the page closes */ }
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch (err) { /* ignore */ } };
 
   let toastTimer;
-  function toast(msg) {
-    let t = $('.toast');
-    if (!t) { t = document.createElement('p'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-    t.textContent = msg;
-    t.hidden = false;
+  function toast(msg, ms = 6000) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
   }
 
   function paintSaved() {
     savedN.textContent = String(saved.size);
-    $$('.save').forEach((b) => {
-      const on = saved.has(b.dataset.id);
-      b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? 'Saved' : 'Save';
-    });
+    $$('.save').forEach((b) => b.setAttribute('aria-pressed', String(saved.has(b.dataset.id))));
   }
 
   // ---- filtering ----
@@ -73,20 +80,29 @@
   }
 
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const route = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (err) { return ''; } };
+
+  function focusEl(el, scroll) {
+    if (!el) return;
+    if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = -1;
+    if (scroll) el.scrollIntoView(scroll === true ? undefined : scroll);
+    el.focus({ preventScroll: true });
+  }
 
   // ---- one function decides what is on screen ----
   function view(opts = {}) {
-    const h = decodeURIComponent(location.hash.slice(1));
+    const h = route();
     const w = words(), fil = filtersOn();
     const one = groups.find((g) => g.id === h);
-    const job = JOB_ID.test(h) ? document.getElementById(h) : null;
+    const isJob = JOB_ID.test(h);
+    const job = isJob ? document.getElementById(h) : null;
     const mode = h === 'saved' ? 'saved' : one ? 'group' : job ? 'job' : (w.length || fil) ? 'results' : 'home';
 
     let total = 0, oneCount = 0;
     groups.forEach((g) => {
       let k = 0;
       $$('.card', g).forEach((c) => {
-        const ok = mode === 'saved' ? saved.has(c.id) : mode === 'job' ? c === job : matches(c, w);
+        const ok = mode === 'job' ? c === job : mode === 'saved' ? saved.has(c.id) && matches(c, w) : matches(c, w);
         c.hidden = !ok;
         if (ok) k++;
       });
@@ -102,68 +118,68 @@
     clear.hidden = !(w.length || fil);
 
     let msg = '';
-    if (mode === 'results') msg = total ? `${plural(total, 'job', 'jobs')} found` : 'No jobs match. Try fewer words, or tap Clear filters.';
-    else if (mode === 'saved') msg = total ? plural(total, 'saved job', 'saved jobs') : 'No saved jobs yet. Tap Save on any job to keep it here.';
+    if (isJob && !job) msg = 'That job is no longer listed. Pick a type of work to see what is open now.';
+    else if (mode === 'results') msg = total ? `${plural(total, 'job', 'jobs')} found` : 'No jobs match. Try fewer words, or tap Clear filters.';
+    else if (mode === 'saved') msg = total ? plural(total, 'saved job', 'saved jobs') : (saved.size ? 'None of your saved jobs match your filters.' : 'No saved jobs yet. Tap Save on any job to keep it here.');
     else if (mode === 'group' && oneCount === 0) msg = 'No jobs in this group match your filters. Tap Clear filters.';
-    else if (mode === 'job' && !job) msg = 'That job is no longer listed.';
     status.textContent = msg;
 
     if (!opts.focus) return;
-    if (mode === 'group') {
-      const h2 = $('h2', one);
-      h2.tabIndex = -1;
-      one.scrollIntoView();
-      h2.focus({ preventScroll: true });
-    } else if (mode === 'job') {
-      job.scrollIntoView({ block: 'center' });
-      job.focus({ preventScroll: true });
-      job.classList.add('flash');
-    } else if (mode === 'saved') {
-      savedHead.scrollIntoView();
-    }
+    if (mode === 'group') focusEl($('h2', one), true);
+    else if (mode === 'job') focusEl(job, { block: 'center' });
+    else if (mode === 'saved') focusEl($('h2', savedHead), true);
+    else if (mode === 'home') focusEl(pick);
+  }
+
+  function resetFilters() {
+    q.value = '';
+    chips.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    fArea.value = '';
   }
 
   function goHome() {
-    q.value = '';
-    chips.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    fArea.value = '';
-    if (location.hash) history.pushState(null, '', location.pathname + location.search);
+    resetFilters();
+    if (location.hash) history.pushState(null, '', path());
     view();
     window.scrollTo(0, 0);
-    pick.focus({ preventScroll: true });
+    focusEl(pick);
   }
 
+  // A filter changed while one shared job is open: show results instead.
+  function leaveJobView() { if (JOB_ID.test(route())) history.replaceState(null, '', path()); }
+
   // ---- events ----
-  form.addEventListener('submit', (ev) => { ev.preventDefault(); q.blur(); status.scrollIntoView({ block: 'center' }); });
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); focusEl(status, { block: 'center' }); });
   q.addEventListener('input', () => {
-    // a search covers every group, so leave a group/saved view first
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // A search covers every group: leave the group/saved view once, keeping it in history for Back.
+    if (location.hash && words().length) history.pushState(null, '', path());
     view();
   });
-  chips.forEach((b) => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(!pressed(b))); view(); }));
-  fArea.addEventListener('change', () => view());
+  chips.forEach((b) => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(!pressed(b))); leaveJobView(); view(); }));
+  fArea.addEventListener('change', () => { leaveJobView(); view(); });
   fSort.addEventListener('change', () => { sortCards(); view(); });
-  clear.addEventListener('click', () => {
-    q.value = '';
-    chips.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    fArea.value = '';
-    view();
-    q.focus();
-  });
+  clear.addEventListener('click', () => { resetFilters(); view({ focus: true }); });
 
   document.addEventListener('click', (ev) => {
-    const a = ev.target.closest('a[href="#top"]');
-    if (a) { ev.preventDefault(); goHome(); return; }
-    const tile = ev.target.closest('.tile');
-    if (tile) { q.value = ''; return; } // the link's own #hash opens the group
+    if (!(ev.target instanceof Element)) return;
+    if (ev.target.closest('a[href="#top"]')) { ev.preventDefault(); goHome(); return; }
+    if (ev.target.closest('.tile')) { q.value = ''; return; } // the link's own #hash opens the group
 
     const save = ev.target.closest('.save');
     if (save) {
       const id = save.dataset.id;
-      if (saved.has(id)) { saved.delete(id); toast('Removed from saved jobs'); } else { saved.add(id); toast('Saved. Find it under Saved jobs.'); }
+      const removing = saved.has(id);
+      if (removing) saved.delete(id); else saved.add(id);
       store();
       paintSaved();
-      if (location.hash === '#saved') view();
+      toast(removing ? 'Removed from saved jobs.' : 'Saved. Find it under Saved jobs at the top.');
+      if (removing && route() === 'saved') {
+        // the card disappears: keep keyboard users in place
+        const all = $$('.save'), i = all.indexOf(save);
+        view();
+        const next = all.slice(i + 1).concat(all.slice(0, i).reverse()).find((b) => !b.closest('.card').hidden && b.closest('.grp.on'));
+        focusEl(next || $('h2', savedHead));
+      }
       return;
     }
 
@@ -171,18 +187,23 @@
     if (share) {
       const url = `${location.origin}${location.pathname}#${share.dataset.id}`;
       const text = `Job: ${share.dataset.title}. How to apply:`;
-      if (navigator.share) {
-        navigator.share({ title: 'SXM Jobs', text, url }).catch(() => { /* user closed the share sheet */ });
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(`${text} ${url}`).then(() => toast('Link copied. Paste it in a chat.'), () => toast(url));
-      } else {
-        toast(url);
-      }
+      const copy = () => {
+        if (!navigator.clipboard) { toast(`Copy this link: ${url}`, 15000); return; }
+        navigator.clipboard.writeText(`${text} ${url}`)
+          .then(() => toast('Link copied. Paste it in a chat.'), () => toast(`Copy this link: ${url}`, 15000));
+      };
+      if (navigator.share) navigator.share({ title: 'SXM Jobs', text, url }).catch((err) => { if (!err || err.name !== 'AbortError') copy(); });
+      else copy();
     }
   });
 
-  window.addEventListener('hashchange', () => view({ focus: true }));
-  window.addEventListener('popstate', () => view({ focus: true }));
+  const onRoute = () => {
+    const h = route();
+    if (h && (groups.some((g) => g.id === h) || h === 'saved' || JOB_ID.test(h))) q.value = '';
+    view({ focus: true });
+  };
+  // every history entry differs by hash, so hashchange covers Back/Forward too (popstate would double-fire)
+  window.addEventListener('hashchange', onRoute);
 
   sortCards();
   paintSaved();
