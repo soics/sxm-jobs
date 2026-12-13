@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build index.html + jobs.csv from data/jobs.tsv. Pay normalized to US$/month, sorted high to low per category."""
+"""Build index.html + jobs.csv from data/jobs.tsv. Pay normalized to US$/month, sorted high to low per group."""
 import csv, html, re
 from datetime import date
 from pathlib import Path
@@ -7,6 +7,26 @@ from pathlib import Path
 D = Path(__file__).parent
 EUR = 1 / 0.92   # US$ per €
 HOURS = 173      # hours per month for hourly pay
+e = html.escape
+
+# Data category -> (plain name, example roles). Order = tile order.
+GROUPS = [
+    ('Airport & Aviation', 'Airport & planes', 'Check-in, passenger service, greeter, ramp, cargo, air traffic control'),
+    ('Hotel & Front Desk', 'Hotels & guests', 'Front desk, concierge, bellman, guest services, housekeeping'),
+    ('Marine & Yachting', 'Boats, ocean & diving', 'Dive guide, Sea Trek, yacht crew, marine mechanic, sailing instructor'),
+    ('Trades & Technical', 'Mechanic, maintenance & building', 'Car and diesel mechanic, AC tech, electrician, construction, IT tech'),
+    ('Office, Admin & Finance', 'Office, bank & money', 'Admin, clerk, bank teller, accounting, HR, customer service'),
+    ('Tourism & Activities', 'Tours, casinos & fun', 'Tour guide, excursion crew, casino host or dealer, youth leader'),
+    ('Transport & Logistics', 'Driving, delivery & warehouse', 'Driver, delivery, warehouse, dispatcher, car rental counter'),
+    ('Security', 'Security', 'Security officer, patrol, command center, campus patrol'),
+    ('Government & Public', 'Government, police & coast guard', 'Police, customs, immigration, Coast Guard, Marechaussee'),
+    ('Retail & Sales', 'Shops & stores', 'Cashier, sales associate, jewelry sales, store supervisor'),
+    ('Sales & Marketing', 'Sales & marketing', 'Sales rep, account manager, marketing, social media'),
+    ('Bar, Restaurant & Kitchen', 'Food, bars & kitchens', 'Bartender, cook, chef, server, kitchen helper'),
+    ('Healthcare & Social', 'Health & caring', 'Nursing, pharmacy, therapy, social work, lab'),
+    ('Education', 'Teaching & school', 'Teacher, faculty, proctor, school staff'),
+    ('Other', 'Other jobs', 'Everything else'),
+]
 
 def usd_month(raw):
     """(low, high) US$/month, or None when no number. 173 h/month, 4.33 weeks/month."""
@@ -22,24 +42,49 @@ def usd_month(raw):
         mult *= HOURS
     return round(lo * mult), round(hi * mult)
 
-def linkify(text):
-    """Escape, then turn emails, domains and phone numbers into links."""
-    t = html.escape(text)
-    t = re.sub(r'\b([\w.+-]+@[\w-]+\.[\w.]+)', r'<a href="mailto:\1">\1</a>', t)
-    t = re.sub(r'(?<![@/\w.:])((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?:/[^\s·<]*)?)',
-               r'<a href="https://\1" rel="noopener">\1</a>', t)
-    def phone(m):
-        digits = re.sub(r'\D', '', m.group(0))
-        if len(digits) == 7:            # local number: add +1 721
-            digits = '1721' + digits
-        elif len(digits) == 10:         # 721xxxxxxx: add country code
-            digits = '1' + digits
-        if len(digits) != 11:
-            return m.group(0)
-        wa = re.search(r'whatsapp|text', t[max(0, m.start() - 30):m.start()], re.I)
-        href = f'https://wa.me/{digits}' if wa else f'tel:+{digits}'
-        return f'<a href="{href}" rel="noopener">{m.group(0)}</a>'
-    return re.sub(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b', phone, t)
+PHONE = re.compile(r'(?:\+1[ -]?)?\(?721\)?[ -]?\d{3}[ -]?\d{4}|\b5\d{2}-\d{4}\b')
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
+SITE = re.compile(r'(?<![@/\w.:])((?:[a-z0-9-]+\.)+(?:com|sx|org|net|nl|io|gov|fr|cw)(?:/[^\s·]*)?)')
+
+def actions(text):
+    """Contact buttons found in free text: [(label, href, shown text)]."""
+    out = []
+    for m in EMAIL.finditer(text):
+        out.append(('Email', 'mailto:' + m.group(0), m.group(0)))
+    for m in PHONE.finditer(text):
+        d = re.sub(r'\D', '', m.group(0))
+        d = '1721' + d if len(d) == 7 else '1' + d if len(d) == 10 else d
+        if len(d) != 11:
+            continue
+        if re.search(r'whatsapp|text', text[max(0, m.start() - 30):m.start()], re.I):
+            out.append(('WhatsApp', f'https://wa.me/{d}', m.group(0)))
+        else:
+            out.append(('Call', f'tel:+{d}', m.group(0)))
+    for m in SITE.finditer(EMAIL.sub('', text)):
+        out.append(('Website', 'https://' + m.group(1), m.group(1)))
+    return out
+
+def status(r):
+    """Plain-words status: (label, css class)."""
+    s, f = r['status'].lower(), r['flags'].lower()
+    if 'closed' in s: return 'Closed: watch for the next round', 'st-closed'
+    if 'days old' in f: return 'Old post: check it is still open', 'st-old'
+    if s.startswith('open?'): return 'Probably hiring: check first', 'st-maybe'
+    if s.startswith('open application') or 'not posting' in s or 'rolling' in s:
+        return 'Not advertising: send your CV anyway', 'st-ask'
+    if 'periodic' in s: return 'Hires in rounds: ask when the next one is', 'st-ask'
+    if 'future' in s: return 'Opening soon', 'st-ask'
+    if 'seasonal' in s: return 'Hires each school year', 'st-ask'
+    return 'Hiring now', 'st-open'
+
+def leftover(text, acts):
+    """Apply text minus the contacts already shown as buttons (e.g. 'walk in at the marina')."""
+    for _, _, s in acts:
+        text = text.replace(s, '')
+    text = re.sub(r'\b(WhatsApp|text|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
+    text = re.sub(r'\(\s*\)', '', text)
+    parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
+    return ' · '.join(p for p in parts if len(p) > 2)
 
 def selftest():
     assert usd_month('$2500/mo') == (2500, 2500)
@@ -47,55 +92,65 @@ def selftest():
     assert usd_month('€4132-6275/mo')[0] == 4491
     assert usd_month('€45.40/week') == (214, 214)
     assert usd_month('to be discussed') is None
-    assert 'mailto:hr@x.com' in linkify('hr@x.com')
-    assert 'https://wa.me/17215868143' in linkify('WhatsApp +1 721 586-8143')
-    assert 'https://wa.me/17215882509' in linkify('text 588-2509')
-    assert 'wa.me/17215269169' in linkify('WhatsApp Eliane 721-526-9169')
-    assert 'tel:+17215420120' in linkify('Network, +1 721 542 0120')
-    assert 'href="https://worksxm.com"' in linkify('worksxm.com')
-    assert linkify('a@smdf.sx').count('<a ') == 1
+    a = actions('HR@x.com / WhatsApp +1 721 586-8143 · call 542-0640 · worksxm.com')
+    assert [x[0] for x in a] == ['Email', 'WhatsApp', 'Call', 'Website'], a
+    assert a[1][1] == 'https://wa.me/17215868143' and a[2][1] == 'tel:+17215420640'
+    assert actions('WhatsApp Eliane 721-526-9169')[0][1] == 'https://wa.me/17215269169'
+    assert [x[0] for x in actions('info@smdf.sx')] == ['Email']
+    t = 'HR@x.com / Cannegieter Street #71'
+    assert leftover(t, actions(t)) == 'Cannegieter Street #71'
+    assert status({'status': 'open (NESC)', 'flags': ''})[0] == 'Hiring now'
+    assert status({'status': 'open?', 'flags': '~178 days old'})[1] == 'st-old'
 
-ORDER = ['Airport & Aviation', 'Hotel & Front Desk', 'Tourism & Activities', 'Office, Admin & Finance',
-         'Sales & Marketing', 'Retail & Sales', 'Transport & Logistics', 'Security', 'Government & Public',
-         'Marine & Yachting', 'Bar, Restaurant & Kitchen', 'Trades & Technical', 'Healthcare & Social', 'Education', 'Other']
+def card(r):
+    acts = actions(r['apply'])
+    btns = ''.join(f'<a class="btn b-{l.lower()}" href="{e(h)}" rel="noopener">{l}<small>{e(s)}</small></a>' for l, h, s in acts)
+    rest = leftover(r['apply'], acts) or ('' if acts else 'Ask at the business')
+    p = usd_month(r['pay_raw']) if r['pay_raw'] else None
+    if p:
+        pay = f"${p[0]:,}" + (f"–{p[1]:,}" if p[1] != p[0] else '') + ' a month'
+        pay += f"<small>posted as {e(r['pay_raw'])}</small>"
+    else:
+        pay = 'Pay not public: ask the employer'
+    emp = 'Employer listed at the NESC job centre' if 'NESC login' in r['employer'] else r['employer']
+    lab, cls = status(r)
+    return (f'<article class="card {cls}"><span class="st">{lab}</span><h3>{e(r["title"])}</h3>'
+            f'<p class="emp">{e(emp)}<span>{e(r["area"])}</span></p>'
+            f'<p class="pay{"" if p else " none"}">{pay}</p>'
+            + (f'<p class="note">Good to know: {e(r["flags"])}</p>' if r['flags'] else '')
+            + f'<div class="how"><b>How to apply</b>{btns}' + (f'<p>{e(rest)}</p>' if rest else '') + '</div>'
+            + f'<p class="src">Seen {e(r["posted"])} on {e(r["source"])}</p></article>')
 
 def main():
     selftest()
     rows = list(csv.DictReader(open(D / 'data/jobs.tsv'), delimiter='\t'))
+    order = [g[0] for g in GROUPS]
     for r in rows:
         p = usd_month(r['pay_raw']) if r['pay_raw'] else None
         r['usd_low'], r['usd_high'] = p if p else ('', '')
         r['sort'] = sum(p) / 2 if p else -1
-    rows.sort(key=lambda r: (ORDER.index(r['cat']) if r['cat'] in ORDER else 99, -r['sort'], r['title']))
+        r['cat'] = r['cat'] if r['cat'] in order else 'Other'
+    # best pay first; among unpaid, "hiring now" first
+    rows.sort(key=lambda r: (order.index(r['cat']), -r['sort'], status(r)[1] != 'st-open', r['title']))
     cols = ['cat', 'title', 'employer', 'area', 'pay_raw', 'usd_low', 'usd_high', 'status', 'posted', 'source', 'apply', 'flags']
     with open(D / 'jobs.csv', 'w', newline='') as f:
         w = csv.DictWriter(f, cols, extrasaction='ignore'); w.writeheader(); w.writerows(rows)
-    e = html.escape
-    secs, nav = [], []
-    for cat in ORDER:
+    tiles, secs = [], []
+    for cat, name, roles in GROUPS:
         rs = [r for r in rows if r['cat'] == cat]
         if not rs:
             continue
         cid = re.sub(r'\W+', '-', cat.lower()).strip('-')
-        nav.append(f'<a href="#{cid}">{e(cat)} <span>{len(rs)}</span></a>')
-        trs = []
-        for r in rs:
-            if r['usd_low'] != '':
-                pay = f"${int(r['usd_low']):,}" + (f"–{int(r['usd_high']):,}" if r['usd_high'] != r['usd_low'] else '')
-            else:
-                pay = 'Ask employer'
-            stale = 'days old' in r['flags'] or 'closed' in r['status']
-            trs.append(f"<tr{' class=stale' if stale else ''}><td class=pay>{pay}<small>{e(r['pay_raw']) or 'not public'}</small></td>"
-                       f"<td><b>{e(r['title'])}</b><small>{e(r['employer'])} · {e(r['area'])}</small></td>"
-                       f"<td>{e(r['status'])}<small>{e(r['posted'])} · {linkify(r['source'])}</small></td>"
-                       f"<td>{linkify(r['apply'])}<small>{e(r['flags'])}</small></td></tr>")
-        secs.append(f'<section id="{cid}"><h2>{e(cat)} <span>{len(rs)}</span></h2><table><thead><tr><th>US$/month</th><th>Job</th><th>Status</th><th>How to apply · notes</th></tr></thead><tbody>{"".join(trs)}</tbody></table></section>')
+        hiring = sum(1 for r in rs if status(r)[1] == 'st-open')
+        tiles.append(f'<a class="tile" href="#{cid}"><b>{e(name)}</b><span>{e(roles)}</span><em>{len(rs)} jobs · {hiring} hiring now</em></a>')
+        secs.append(f'<section id="{cid}" class="grp"><div class="gh"><a class="back" href="#top">← All types of work</a><h2>{e(name)}</h2>'
+                    f'<p>{e(roles)}. Best pay first.</p></div><div class="cards">{"".join(card(r) for r in rs)}</div></section>')
     tpl = (D / 'template.html').read_text()
     emp = len({r['employer'] for r in rows if 'NESC login' not in r['employer']})
     out = (tpl.replace('{{COUNT}}', str(len(rows))).replace('{{EMP}}', str(emp))
-              .replace('{{PAID}}', str(sum(1 for r in rows if r['usd_low'] != '')))
+              .replace('{{HIRING}}', str(sum(1 for r in rows if status(r)[1] == 'st-open')))
               .replace('{{DATE}}', date.today().strftime('%-d %b %Y'))
-              .replace('{{NAV}}', ''.join(nav)).replace('{{SECTIONS}}', ''.join(secs)))
+              .replace('{{TILES}}', ''.join(tiles)).replace('{{SECTIONS}}', ''.join(secs)))
     (D / 'index.html').write_text(out)
     print(len(rows), 'rows,', emp, 'employers -> index.html, jobs.csv')
 

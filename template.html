@@ -1,77 +1,99 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SXM Jobs: every job on the Dutch side of Sint Maarten</title>
-<meta name="description" content="Free list of jobs and employers on the Dutch side of Sint Maarten, grouped by type of work and sorted by pay, with where and how to apply. Updated weekly.">
+<title>SXM Jobs: find your job on the Dutch side of Sint Maarten</title>
+<meta name="description" content="Free list of jobs and employers on the Dutch side of Sint Maarten. Pick what you want to do, see who hires for it, and tap to email, WhatsApp or call. Updated weekly.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef0);--mut:light-dark(#5b6670,#9fb0ba);--red:#e3120b;--sl:light-dark(#2e6f8e,#7fb6d1);--pan:light-dark(#e3ecf0,#182831);--rule:light-dark(#d5dde2,#2a3b45)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef0);--mut:light-dark(#56616b,#a3b3bc);--red:#e3120b;--sl:light-dark(#2e6f8e,#7fb6d1);--pan:light-dark(#e8f0f3,#182831);--rule:light-dark(#d5dde2,#2a3b45);--ok:light-dark(#0a7d45,#4fd18f)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-html{scroll-padding-top:72px}a{color:var(--sl)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--sl)}:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 .w{max-width:1240px;margin:0 auto;padding:0 18px}
 .tab{background:var(--red);color:#fff;display:inline-block;padding:4px 12px;font-weight:600;font-size:14px;margin-top:22px}
-h1{font:600 clamp(32px,5vw,50px)/1.05 "Source Serif 4",Georgia,serif;margin:14px 0 10px;max-width:20ch}
-.lede{color:var(--mut);max-width:68ch;margin:0 0 18px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
-.figs div{padding:12px 14px 14px 0}.figs b{display:block;font:600 34px/1.1 "Source Serif 4",serif}.figs b.r{color:var(--red)}.figs span{font-size:14px;color:var(--mut)}
-.guide{background:var(--pan);margin:26px 0;padding:18px 18px 8px}
-h2{font:600 26px/1.15 "Source Serif 4",serif;margin:0 0 12px}h2 span,nav span{color:var(--mut);font:400 15px Inter,sans-serif}
-ol{margin:0;padding-left:22px;columns:2 340px;column-gap:34px}ol li{break-inside:avoid;margin:0 0 12px}ol b{color:var(--sl)}
-nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--rule);z-index:2}
-nav .w{display:flex;gap:6px 16px;padding-block:10px;white-space:nowrap;overflow-x:auto;align-items:center}
-nav a{color:var(--ink);text-decoration:none;font-size:14px;flex:none}nav a:hover{color:var(--red)}
-.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 4px}
-input[type=search]{font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:min(100%,380px)}
-label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
-:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
-section{margin:34px 0}
-table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 8px 6px 0}
-td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top;overflow-wrap:anywhere}td small{display:block;color:var(--mut);font-size:13px}
-td.pay{font-weight:600;white-space:nowrap;width:9.5em}tr.stale td.pay{color:var(--mut)}
-.hidestale tr.stale{display:none}
-footer{border-top:2px solid var(--ink);margin-top:40px;padding:18px 0 48px;font-size:14px;color:var(--mut)}footer p{max-width:80ch}
-@media(max-width:600px){table{font-size:13px}thead{display:none}tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:12px}td.pay{width:auto;white-space:normal}}
+h1{font:600 clamp(32px,5.5vw,52px)/1.05 "Source Serif 4",Georgia,serif;margin:14px 0 10px;max-width:18ch}
+.lede{color:var(--mut);max-width:62ch;margin:0 0 20px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:2px;background:var(--rule);border:2px solid var(--ink);margin:0 0 22px}
+.steps div{background:var(--bg);padding:14px 16px}.steps b{display:block;font:600 22px/1.2 "Source Serif 4",serif;color:var(--red)}.steps span{font-size:15px}
+.find{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 18px}
+input[type=search]{font:17px Inter,sans-serif;padding:12px 14px;min-height:48px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);width:min(100%,460px)}
+label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;font-size:15px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+#cnt{font-size:15px;color:var(--mut)}
+h2{font:600 clamp(26px,3.5vw,34px)/1.1 "Source Serif 4",serif;margin:6px 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin:10px 0 34px}
+.tile{display:flex;flex-direction:column;gap:4px;padding:16px;background:var(--pan);color:var(--ink);text-decoration:none;border-left:5px solid var(--sl);min-height:132px}
+.tile:hover{border-left-color:var(--red)}.tile b{font:600 21px/1.2 "Source Serif 4",serif}.tile span{font-size:14px;color:var(--mut);flex:1}.tile em{font-style:normal;font-size:14px;font-weight:600;color:var(--sl)}
+.grp{margin:8px 0 40px}.gh{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}.gh p{margin:0;color:var(--mut)}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{border:1px solid var(--rule);border-top:4px solid var(--rule);padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.card h3{font:600 19px/1.25 Inter,sans-serif;margin:0}.card p{margin:0}
+.st{align-self:flex-start;font-size:13px;font-weight:600;padding:2px 8px;background:var(--pan);color:var(--mut)}
+.st-open{border-top-color:var(--ok)}.st-open .st{background:var(--ok);color:var(--bg)}
+.st-closed,.st-old{opacity:.75}
+.emp{font-weight:600}.emp span{display:block;font-weight:400;color:var(--mut);font-size:15px}
+.pay{font-weight:600;font-size:18px}.pay small{display:block;font-weight:400;font-size:13px;color:var(--mut)}.pay.none{font-size:15px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+.how{background:var(--pan);padding:10px;margin-top:4px;display:flex;flex-wrap:wrap;gap:8px}.how>b{width:100%;font-size:14px}.how p{width:100%;font-size:14px}
+.btn{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:6px 12px;background:var(--sl);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;max-width:100%}
+.btn small{font-weight:400;font-size:12px;overflow-wrap:anywhere;opacity:.9}.b-whatsapp{background:#128c4a;color:#fff}.b-email{background:var(--red);color:#fff}
+.src{font-size:12px;color:var(--mut);margin-top:auto!important;padding-top:4px}
+.help{background:var(--pan);padding:18px 20px 6px;margin:10px 0 30px}.help h2{margin-top:0}.help dt{font-weight:600;margin-top:10px}.help dd{margin:2px 0 10px}
+footer{border-top:2px solid var(--ink);padding:18px 0 48px;font-size:15px;color:var(--mut)}footer p{max-width:80ch}
+.js .grp{display:none}.js .grp.on{display:block}.js .tiles.off,.js .help.off{display:none}
+.hideold .st-closed,.hideold .st-old{display:none}
 </style></head><body>
-<div class="w">
-<span class="tab">Dutch side of Sint Maarten · updated {{DATE}}</span>
-<h1>Every job we could find on the Dutch side, and where to apply</h1>
-<p class="lede">{{COUNT}} jobs and employers, grouped by type of work, with the best-paid first in each group. It's free and updated every week. It includes places that aren't advertising right now but do hire for these roles, so you can send an open application instead of waiting for a flyer.</p>
-<div class="figs">
-<div><b class="r">{{COUNT}}</b><span>jobs and openings listed</span></div>
-<div><b>{{EMP}}</b><span>employers named</span></div>
-<div><b>{{PAID}}</b><span>show their pay publicly</span></div>
-<div><b>$1,060</b><span>legal minimum per month (XCG 10.93/hr, 2026)</span></div>
+<div class="w" id="top">
+<span class="tab">Dutch side of Sint Maarten · free · updated {{DATE}}</span>
+<h1>What job do you want? Find who hires for it.</h1>
+<p class="lede">{{COUNT}} jobs and places to work, from {{EMP}} employers, {{HIRING}} of them hiring right now. They range from the airport to diving, mechanics, offices and hotels. Most don't put up flyers, so this list shows you where to go.</p>
+<div class="steps">
+<div><b>1. Pick</b><span>Tap the type of work you'd like below, or search a word.</span></div>
+<div><b>2. Look</b><span>Each card shows the job, who's hiring, where, and the pay if it's public.</span></div>
+<div><b>3. Apply</b><span>Tap Email, WhatsApp or Call on the card, or walk in with your CV.</span></div>
 </div>
-<div class="guide">
-<h2>How to use this list</h2>
-<ol>
-<li><b>Pick a type of work</b> from the bar below, or search a word like "airport", "boat", "office" or "Simpson Bay".</li>
-<li><b>"Ask employer" means the pay isn't public.</b> Most companies here don't post pay. Ask about it politely at the interview; that's normal.</li>
-<li><b>"Not posting" or "open application"</b> means the business hires for that role but has no ad right now. Email or walk in with your CV anyway. Many jobs are filled this way.</li>
-<li><b>Government job centre (NESC):</b> it's free. Email apply.nesc@sintmaartengov.org, call 542-0640, or visit the Government Administration Building on Pond Island. Make a free profile at nesc.sx to see the employer and pay.</li>
-<li><b>Bring these:</b> a CV, a copy of your ID or passport, and diplomas. For security, airport and bank jobs, also get a police record (verklaring omtrent gedrag).</li>
-<li><b>Pay is shown in US$ per month.</b> Hourly pay is counted at 173 hours a month, and euros at US$1.09. Grey pay means the post is old or closed, so check it's still open.</li>
-</ol>
+<div class="find"><input type="search" id="q" placeholder="Search: airport, diving, mechanic, bank…" aria-label="Search all jobs"><label><input type="checkbox" id="ho"> Hide old and closed posts</label><span id="cnt" aria-live="polite"></span></div>
+<h2 id="pick">Pick a type of work</h2>
+<nav class="tiles" aria-labelledby="pick">{{TILES}}</nav>
+<div class="help">
+<h2>New to job hunting? Read this</h2>
+<dl>
+<dt>"Hiring now"</dt><dd>There's a current job ad. Apply soon.</dd>
+<dt>"Not advertising: send your CV anyway"</dt><dd>This business hires for this role, but it has no ad right now. Email or walk in, say which job you want, and leave your CV. Many jobs on the island are filled this way.</dd>
+<dt>"Pay not public: ask the employer"</dt><dd>Most businesses don't post pay, and that's normal. Ask politely at the interview what the job pays. The legal minimum is XCG 10.93 an hour (about US$1,060 a month, 2026).</dd>
+<dt>What to bring</dt><dd>A short CV (name, phone, school, any work or volunteer experience), a copy of your ID or passport, and your diplomas. Airport, security and bank jobs also ask for a police record (verklaring omtrent gedrag).</dd>
+<dt>Free help from the government job centre (NESC)</dt><dd>They match people to jobs for free. Email apply.nesc@sintmaartengov.org, call 542-0640, or visit the Government Administration Building on Pond Island. They can tell you the employer and pay for jobs marked "listed at the NESC job centre".</dd>
+<dt>Stay safe</dt><dd>Never pay anyone to get you a job. Real employers and NESC never charge a fee.</dd>
+</dl>
 </div>
-</div>
-<nav><div class="w">{{NAV}}</div></nav>
-<div class="w">
-<div class="ctl"><input type="search" id="q" placeholder="Search job, employer, area…" aria-label="Search jobs"><label><input type="checkbox" id="hs"> Hide old or closed posts</label><span id="cnt" class="lede" style="margin:0"></span></div>
 {{SECTIONS}}
 <footer>
-<p><b>Made by Myths</b> for everyone finishing school in Sint Maarten and looking for real work. Instagram: <a href="https://instagram.com/mv.lls" rel="noopener">@mv.lls</a>. If your business is missing, a listing is wrong, or you want your number taken off, send a DM.</p>
-<p>Sources: public job boards (LinkedIn, jobs-sxm.com, workSXM, CaribbeanJobs, SimplyHired), the NESC government portal, employer career pages, news sites and public WhatsApp job groups. Listings can change or close at any time, so always confirm with the employer. Never pay anyone to get you a job; real employers and NESC don't charge fees. Download the full list: <a href="jobs.csv">jobs.csv</a>.</p>
+<p><b>Made by Myths</b> for everyone finishing school in Sint Maarten and looking for real work. Instagram: <a href="https://instagram.com/mv.lls" rel="noopener">@mv.lls</a>. Send a DM if your business is missing, a listing is wrong, or you want your number taken off.</p>
+<p>Sources: public job boards (LinkedIn, jobs-sxm.com, workSXM, CaribbeanJobs, SimplyHired), the NESC government portal, employer websites, news sites and public WhatsApp job groups. Jobs can close at any time, so always check with the employer. Full list as a spreadsheet: <a href="jobs.csv">jobs.csv</a>.</p>
 </footer>
 </div>
 <script>{
-const q=document.getElementById('q'),hs=document.getElementById('hs'),cnt=document.getElementById('cnt');
-document.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=h[i]))});
-const rows=[...document.querySelectorAll('tbody tr')];
-function run(){const s=q.value.trim().toLowerCase();let n=0;document.body.classList.toggle('hidestale',hs.checked);
-rows.forEach(r=>{const ok=!s||r.textContent.toLowerCase().includes(s);r.hidden=!ok;if(ok&&!(hs.checked&&r.classList.contains('stale')))n++});
-document.querySelectorAll('section').forEach(sec=>{sec.hidden=![...sec.querySelectorAll('tbody tr')].some(r=>!r.hidden&&!(hs.checked&&r.classList.contains('stale')))});
-cnt.textContent=n+' shown';}
-q.addEventListener('input',run);hs.addEventListener('change',run);run();
+document.documentElement.classList.add('js');
+const q=document.getElementById('q'),ho=document.getElementById('ho'),cnt=document.getElementById('cnt'),
+tiles=document.querySelector('.tiles'),help=document.querySelector('.help'),pick=document.getElementById('pick'),
+grps=[...document.querySelectorAll('.grp')];
+function view(scroll){
+  const s=q.value.trim().toLowerCase(),id=location.hash.slice(1),one=grps.find(g=>g.id===id);
+  document.body.classList.toggle('hideold',ho.checked);
+  let n=0;
+  grps.forEach(g=>{
+    const show=s?true:one===g;let k=0;
+    g.querySelectorAll('.card').forEach(c=>{const ok=!s||c.textContent.toLowerCase().includes(s);c.hidden=!ok;
+      if(ok&&!(ho.checked&&(c.classList.contains('st-closed')||c.classList.contains('st-old'))))k++});
+    const on=show&&k>0;g.classList.toggle('on',on);if(on)n+=k;
+  });
+  const home=!s&&!one;
+  tiles.classList.toggle('off',!home);help.classList.toggle('off',!home);pick.hidden=!home;
+  cnt.textContent=home?'':(n?n+' jobs shown':'No jobs match. Try another word, like "office" or "boat".');
+  if(scroll&&one)one.scrollIntoView();
+}
+q.addEventListener('input',()=>view(false));ho.addEventListener('change',()=>view(false));
+addEventListener('hashchange',()=>{q.value='';view(true);if(location.hash==='#top')scrollTo(0,0)});
+view(true);
 }</script>
 </body></html>
