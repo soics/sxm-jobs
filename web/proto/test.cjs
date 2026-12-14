@@ -57,10 +57,11 @@ const data = side => ({
     assert.equal(loads.length,0);
     await p.fill('.search input','ecole');
     await p.click('.search button');
-    await wait('#status:text("1 vacancy")');
+    await wait('#status:text("1 open now")');
     assert.deepEqual(loads,['data/sint-maarten.js']);
-    assert(await p.locator('.tabs a:nth-child(2) span').isHidden());
+    assert.equal(await p.locator('.tabs span').count(),0);
     assert.equal(await p.locator('#results b').count(),0);
+    assert.equal(await p.textContent('.pay'), 'US$2,000 per month');
     await p.click('[data-save]');
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('sxmjobs.saved'))), ['abcd1234']);
     await p.click('summary');
@@ -75,7 +76,7 @@ const data = side => ({
     assert(!p.url().includes('philipsburg'));
     await p.click('summary');
     await p.click('.fields button:not(.primary)');
-    await wait('#status:text("52 vacancies")');
+    await wait('#status:text("51 open now · 1 older")');
     assert.doesNotMatch(await p.textContent('#results'), /Coder/, 'Old posting should follow active jobs');
     await p.click('#results nav a:text("Next")');
     await wait('#results nav :text("Page 2")');
@@ -85,6 +86,7 @@ const data = side => ({
     assert.equal(await p.locator('#results h3').first().textContent(),'Coder');
     const mixed = await p.locator('.entry').first().textContent();
     assert.match(mixed, /2 buses each way/);
+    assert.match(mixed, /US\$3,000–4,000 per month/);
     assert(!mixed.includes('round trip'));
     await p.goBack();
     await wait('#results nav :text("Page 2")');
@@ -110,33 +112,40 @@ const data = side => ({
     await p.evaluate(()=>localStorage.setItem('sxmjobs.saved',JSON.stringify(['j-abcd1234','1234abcd'])));
     fileLang='fr';
     await p.goto(list+'#q=temps+partiel');
-    await wait('#status:text("1 offre")');
+    await wait('#status:text("0 offres ouvertes · 1 plus ancienne")');
     assert.equal(await p.textContent('.entry h3'), 'Coder');
     await p.goto(base+'fr/saved/');
-    await wait('#status:text("2 offres")');
+    await wait('#status:text("2 offres ouvertes")');
     assert.equal(await p.locator('.entry').count(),2);
     await p.locator('[data-save]').first().click();
-    await wait('#status:text("1 offre")');
+    await wait('#status:text("1 offre ouverte")');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     fileLang = 'en';
     // UTC has already crossed New Year. The visitor still has an hour to apply.
     await p.clock.setFixedTime(new Date('2027-01-01T03:00:00Z'));
     const sample = data('nl');
-    sample.jobs.cols.push('closes','pay_raw');
+    sample.jobs.cols.push('closes','pay_raw','fresh','unverified');
     sample.jobs.rows = ['2026-12-30','2026-12-31','2027-01-01','2027-01-07','2027-01-08'].map(
-      (day,i) => ['test'+i,'example','Deadline '+i,'it','',null,null,'',[],'open','',day,i===1 ? 'EUR 12.51/hour' : '']);
+      (day,i) => ['test'+i,'example','Deadline '+i,'it','',null,null,'',[],'open','',day,i===1 ? ['€12.51 per hour','12,51 € de l’heure'] : '',i<4,i===1]);
     await p.route('**/data/sint-maarten.js', route => route.fulfill({
       contentType:'application/javascript',body:'self.SXMJ_DATA='+JSON.stringify({nl:sample})}));
     await p.goto(list+'#category=it');
-    await wait('#status:text("4 vacancies")');
+    await wait('#status:text("4 open now")');
     assert.deepEqual((await p.locator('.entry .state').allTextContents()).sort(), [
       'Closes today. Apply now.', 'Closes tomorrow. Apply today.', 'Closes in 7 days',
-      'Hiring now, closes Jan 8, 2027'].sort());
+      'Open posting, closes Jan 8, 2027'].sort());
     await p.goto(list+'#category=it&published=1');
-    await wait('#status:text("1 vacancy")');
-    assert.equal(await p.textContent('.pay'), 'EUR 12.51/hour');
+    await wait('#status:text("1 open now")');
+    assert.equal(await p.textContent('.pay'), '€12.51 per hour');
+    assert.match(await p.textContent('.facts'), /Unverified/);
+    fileLang = 'fr';
+    await p.reload();
+    await wait('#status:text("1 offre ouverte")');
+    assert.equal(await p.textContent('.pay'), '12,51 € de l’heure');
+    fileLang = 'en';
+    await p.reload();
     await p.goto(list+'#category=it&pay=100');
-    await wait('#status:text("0 vacancies")');
+    await wait('#status:text("0 open now")');
     await p.goto(list+'#category=it');
     await p.clock.setFixedTime(new Date('2027-01-09T04:00:00Z'));
     await p.reload();
@@ -154,7 +163,7 @@ const data = side => ({
 
 // Serve site/ at 127.0.0.1:8766 and run node web/proto/test.cjs --site.
 async function testSite(browser) {
-  const site = 'http://127.0.0.1:8766/';
+  const site = 'http://127.0.0.1:' + (process.env.SITE_PORT || 8766) + '/';
   const errors = [];
   for (const js of [true, false]) {
     const ctx = await browser.newContext({ javaScriptEnabled:js, reducedMotion:'reduce',
@@ -229,10 +238,8 @@ async function testSite(browser) {
     assert.match(p.url(),/\/en\/sint-maarten\//);
     for (const path of ['en/guide/','fr/guide/']) await visit(path);
     await visit('fr/saint-martin/food/places/');
-    assert(await p.evaluate(() => {
-      const count = document.querySelector('.tabs a:nth-child(2) span');
-      return count && count.offsetHeight <= parseFloat(getComputedStyle(count).lineHeight) + 1;
-    }), 'French places count wraps');
+    assert.equal(await p.locator('.tabs span').count(),0);
+    assert.match(await p.textContent('#status'), /établissement/);
     if (js) {
       await p.click('.filters summary');
       await p.setViewportSize({width:320,height:844});

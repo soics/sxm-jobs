@@ -2,7 +2,6 @@
   "name": "sxm-jobs",
   "private": true,
   "description": "Generator, front end and tests for the SXM Jobs static site. build.py builds the pages; npm holds only the browser test tools and the home hero.",
-  "type": "module",
   "scripts": {
     "axe": "node tools/audit/axe_check.mjs"
   },

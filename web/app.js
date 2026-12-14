@@ -201,8 +201,14 @@
       const cats = new Map(data.cats.map(([id, ...names]) => [id, names]));
       const areas = new Map(data.districts.map(([id, name]) => [id, name]));
       const businesses = records(data.biz);
+      for (const biz of businesses) {
+        if (biz.id === 'employer-behind-nesc-login') biz.name = text('nesc_employer');
+      }
       const byId = new Map(businesses.map(b => [b.id, b]));
       const listings = records(data.jobs).filter(j => j.status === 'open' || j.status === 'old');
+      for (const job of listings) {
+        if (Array.isArray(job.pay_raw)) job.pay_raw = job.pay_raw[lang === 'fr' ? 1 : 0];
+      }
       function prepare(item, biz) {
         const district = item.district || biz.district;
         const area = areas.get(district);
@@ -229,20 +235,26 @@
     const now = new Date();
     return (Date.parse(value) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
   }
-  function deadline(value) {
+  function jobStatus(item) {
+    return text(item.status === 'old' ? 'old' : item.fresh ? 'hiring' : 'open_posting');
+  }
+  function deadline(value, label = text('open_posting')) {
     const n = daysLeft(value);
     if (n < 0) return text('closed');
+    if (label === text('old')) return join(label, text('closes_on', { date:posted(value) }));
     if (n === 0) return text('closes_today');
     if (n === 1) return text('closes_tomorrow');
     if (n <= 7) return text('closes_in', { n });
-    return join(text('hiring'), text('closes_on', { date:posted(value) }));
+    return join(label, text('closes_on', { date:posted(value) }));
   }
   function salary(j, currency) {
     const lo = Number.isFinite(j.lo), hi = Number.isFinite(j.hi);
     if (!lo && !hi) return j.pay_raw || text('pay_unknown');
-    let pay = amount(lo ? j.lo : j.hi, currency);
+    const sign = currency === 'EUR' ? '€' : 'US$';
+    let range = (lo ? j.lo : j.hi).toLocaleString(locale);
+    if (lo && hi && j.hi !== j.lo) range += '–' + j.hi.toLocaleString(locale);
+    let pay = lang === 'fr' ? range + '\u00a0' + sign : sign + range;
     if (!lo || !hi) pay = text(lo ? 'from_pay' : 'to_pay', { pay });
-    else if (j.hi !== j.lo) pay += '–' + amount(j.hi, currency);
     return text('monthly', { pay });
   }
   function row({ item, biz, area, cat, currency, trip, code }) {
@@ -268,6 +280,7 @@
       const location = join(area, !$('#category')?.value && cat);
       if (location) article.append(node('p', location, 'where'));
       if (biz.ask) article.append(node('p', text('ask', { roles: biz.ask })));
+      if (biz.agency) facts.append(node('li', text('agency')));
       facts.append(node('li', biz.jobs ? count('job', biz.jobs) : text('no_jobs')),
         node('li', text(biz.contact ? 'contact' : 'no_contact')));
       state.textContent = checked && biz.checked_on ? text('checked_on', { date:posted(biz.checked_on) }) :
@@ -284,11 +297,13 @@
       }
       article.append(line, location, node('p', salary(item, currency), 'pay'));
       const need = item.needs?.find(k => Object.hasOwn(strings, k));
+      if (item.unverified) facts.append(node('li', text('unverified_job')));
       if (strings[item.hours]) facts.append(node('li', text(item.hours)));
       if (need) facts.append(node('li', text(need)));
-      const date = posted(item.posted);
+      const date = item.posted?.length >= 7 && posted(item.posted);
+      state.dataset.state = item.status;
       if (item.closes) state.dataset.closes = item.closes;
-      state.textContent = item.closes ? deadline(item.closes) : join(text(item.status === 'open' ? 'hiring' : item.status),
+      state.textContent = item.closes ? deadline(item.closes, jobStatus(item)) : join(jobStatus(item),
         item.status !== 'closed' && date && text(item.posted.length === 10 ? 'posted_on' : 'posted_in', { date }));
     }
     if (facts.children.length) article.append(facts);
@@ -436,23 +451,19 @@
     }
     results.replaceChildren(output);
     for (const el of all('[data-pagination]')) el.hidden = true;
-    const tabs = all('.tabs a span');
-    if (tabs.length === 2) {
-      tabs[0].textContent = jobs.length;
-      // Job searches only know about employers with a posting.
-      tabs[1].hidden = !places;
-      if (places) tabs[1].textContent = businesses.length;
-    }
     if ($('#category') && !savedPage) {
       $('main h1').textContent = !$('#category').value ? text(places ? 'all_places' : 'all_jobs') : $('#category').selectedOptions[0].textContent;
       showScene($('#category').value);
     }
-    status.textContent = join(count(places ? 'place' : 'job', matches.length),
-      districts.has(from) && text('from', { area: districts.get(from) }));
+    if (places) status.textContent = join(count('place', matches.length), originLabel());
+    else {
+      const older = jobs.filter(r => r.item.status === 'old').length;
+      showJobCount(jobs.length - older, older);
+    }
     paintSaved();
     updateLinks(params);
     showFilters(params);
-    if (!savedPage && !places && !tabs.length && params.has('q')) {
+    if (!savedPage && !places && !$('.tabs') && params.has('q')) {
       // The fixture and older static pages may lack the Places tab.
       const next = new URLSearchParams(params);
       next.set('category', params.get('category') || '');
@@ -531,14 +542,26 @@
   addEventListener('storage', e => {
     if (!e.key || e.key === savedKey || e.key === originKey) sync();
   });
+  function originLabel() {
+    return active && districts.has(from) && text('from', { area: districts.get(from) });
+  }
+  function showJobCount(open, older) {
+    status.dataset.open = open;
+    status.dataset.older = older;
+    const summary = count('open', open) + (older ? ' · ' + count('older', older) : '');
+    status.textContent = join(summary, originLabel());
+  }
   let calendarDay;
   function refreshDeadlines() {
     const today = new Date().toDateString();
     if (today === calendarDay) return;
     calendarDay = today;
-    let removed = 0;
+    let removed = 0, removedOlder = 0;
     for (const el of all('.state[data-closes]')) {
-      el.textContent = deadline(el.dataset.closes);
+      if (el.dataset.state === 'closed') continue;
+      if (daysLeft(el.dataset.closes) <= 7) {
+        el.textContent = deadline(el.dataset.closes, el.dataset.state === 'old' ? text('old') : undefined);
+      }
       const entry = el.closest('.entry');
       if (!entry || entry.hidden || daysLeft(el.dataset.closes) >= 0) continue;
       if (entry.contains(document.activeElement) && status) {
@@ -546,13 +569,15 @@
         status.focus({ preventScroll:true });
       }
       entry.hidden = true;
-      if (results?.contains(entry)) removed++;
+      if (results?.contains(entry)) {
+        if (el.dataset.state === 'old') removedOlder++;
+        else removed++;
+      }
     }
-    if (!removed) return;
-    const tab = $('.tabs a:first-child span');
-    const total = Math.max(0, Number(tab?.textContent ?? status.textContent.match(/\d+/)?.[0]) - removed);
-    if (tab) tab.textContent = total;
-    status.textContent = join(count('job', total), active && districts.has(from) && text('from', { area: districts.get(from) }));
+    if (!removed && !removedOlder) return;
+    const [open, older = 0] = status.textContent.match(/\d+/g) || [];
+    showJobCount(Math.max(0, (status.dataset.open ?? open) - removed),
+      Math.max(0, (status.dataset.older ?? older) - removedOlder));
     if (!results.querySelector('.entry:not([hidden])')) {
       results.prepend(node('p', text(savedPage ? 'missing' : 'no_vacancies')));
     }

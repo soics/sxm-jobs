@@ -11,7 +11,7 @@ try {
     await cdp.send('Emulation.setCPUThrottlingRate', {rate:4});
     const html = readFileSync('site/'+lang+'/sint-maarten/jobs/index.html','utf8')
       .replace(/ data-closes="[^"]+"/g,'').replace('class="state"', 'class="state" data-closes="2000-01-01"');
-    const total = Number(html.match(/class="tabs"[^]*?<span>(\d+)/)[1]);
+    const total = Number(html.match(/id="status"[^>]*>(\d+)/)[1]);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', route => {
@@ -34,7 +34,7 @@ try {
     console.log(lang, width, 'CLS', cls, 'LCP ms', await page.evaluate(()=>window.lcp), errors);
     assert.deepEqual(errors, []);
     assert.equal(await page.locator('#results .entry[hidden]').count(),1);
-    assert.equal(await page.textContent('.tabs a:first-child span'), String(total-1));
+    assert.equal(await page.locator('.tabs span').count(),0);
     assert.match(await page.textContent('#status'),new RegExp('^'+(total-1)+'\\b'));
     assert(cls<.05);
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/'+lang+'.png'});
