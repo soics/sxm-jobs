@@ -1208,7 +1208,7 @@ def cinematic(root, jobs, today):
     n_open = sum(j['state'] == 'open' and j['side'] == 'nl' for j in jobs)   # the root is the Dutch-side home
     first, *last = e(t('en', 'land')).rsplit(' ', 2)
     land = f'{first} <em>{" ".join(last)}</em>'   # "Land your <em>next job.</em>", as on the poster
-    hero = f'''<div class="cine">
+    hero = f'''<div class="cine" data-open="{n_open}">
     <div class="cine-stage">
       <picture class="poster">
         <source media="(orientation: portrait)" type="image/avif" srcset="poster/poster-tall.avif">

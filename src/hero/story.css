@@ -23,5 +23,14 @@
 .cine-copy h1, .cine-count { transition:opacity .45s var(--ease), transform .45s var(--ease) }
 .cine.docked .cine-copy h1, .cine.docked .cine-count { opacity:0; transform:translateY(-.8rem) }
 
+/* Leader line from the jet to its boarding-pass tag. */
+.leader { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.leader line { stroke:var(--cream); stroke-width:1.5; stroke-dasharray:3 3; opacity:0; transition:opacity .3s }
+.tag { position:absolute; left:0; top:0; margin:0; transform:translate(var(--x,0), var(--y,0)); display:grid; gap:.1rem;
+  padding:.4rem .6rem; background:var(--cream); color:var(--espresso); border:2px solid var(--espresso);
+  font:700 .7rem/1.25 var(--mono); letter-spacing:.12em; opacity:0; transition:opacity .3s }
+.tag b { font-size:.85rem; color:#a8380c }
+.tag.on, .leader line.on { opacity:1 }
+
 @media (max-width:600px) { .alt { width:4rem; height:36svh } .alt-n { font-size:.72rem; padding:.15rem .25rem } }
 @media (prefers-reduced-motion:reduce) { .hud { display:none } }

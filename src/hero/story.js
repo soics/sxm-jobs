@@ -1,7 +1,7 @@
 // The HTML half of the landing story: an altimeter tape that counts down with the scroll, a split-flap
 // chapter caption per beat, and the headline docking out of the jet's way after the first beat.
 // Loaded only when the 3D scene runs (main.js), so the poster page stays plain. Decorative: aria-hidden.
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+// Driven by scene.js's 'hero:progress' event (damped progress, beat, and anchor() for screen positions).
 import './story.css';
 
 // Scroll progress → displayed altitude in feet (stylised to the scene's beats in scene.js BEATS).
@@ -35,9 +35,13 @@ export function start(cine, signal) {
   const hud = document.createElement('div');
   hud.className = 'hud';
   hud.setAttribute('aria-hidden', 'true');
-  hud.innerHTML = '<p class="chapter"></p><div class="alt"><span class="alt-tape"></span><b class="alt-n"></b><small>FT</small></div>';
+  const jobs = cine.dataset.open || '';
+  hud.innerHTML = '<p class="chapter"></p><div class="alt"><span class="alt-tape"></span><b class="alt-n"></b><small>FT</small></div>'
+    + '<svg class="leader"><line/></svg><p class="tag"><b>SXM&nbsp;10</b><span>ARRIVING NOW</span><span class="tag-n"></span></p>';
+  hud.querySelector('.tag-n').textContent = jobs ? jobs + ' JOBS ON BOARD' : '';
   stage.append(hud);
   const cap = hud.querySelector('.chapter'), tape = hud.querySelector('.alt-tape'), num = hud.querySelector('.alt-n');
+  const tag = hud.querySelector('.tag'), line = hud.querySelector('.leader line');
   let shown = '', flip = 0, lastAlt = -1;
 
   // Split-flap: every letter shows random glyphs, then settles left to right (about 0.4 s in all).
@@ -55,7 +59,7 @@ export function start(cine, signal) {
     flip = requestAnimationFrame(step);
   }
 
-  function update(p) {
+  function update({ p, anchor }) {
     cine.classList.toggle('docked', p > .06);
     hud.classList.toggle('on', p > .015 && p < .985);
     setCaption(chapter(p));
@@ -65,12 +69,25 @@ export function start(cine, signal) {
       num.textContent = ft.toLocaleString('en-US');
       tape.style.setProperty('--alt', String(ft / 100));   // CSSOM property, allowed by style-src 'self'
     }
+    // Boarding-pass tag on a hairline from the jet's nose, from the cloud break to short final.
+    const jet = p > .2 && p < .62 && anchor('jet');
+    const onJet = !!(jet && jet.visible);
+    tag.classList.toggle('on', onJet);
+    line.classList.toggle('on', onJet);
+    if (jet && jet.visible) {
+      const W = stage.clientWidth, H = stage.clientHeight;
+      const left = jet.x < W / 2;   // the tag sits on the open side of the jet
+      const x = Math.min(Math.max(left ? jet.x + 70 : jet.x - 70 - tag.offsetWidth, 12), W - tag.offsetWidth - 12);
+      const y = Math.min(Math.max(jet.y - 110, 70), H - tag.offsetHeight - 12);
+      tag.style.setProperty('--x', x + 'px');
+      tag.style.setProperty('--y', y + 'px');
+      line.setAttribute('x1', jet.x); line.setAttribute('y1', jet.y);
+      line.setAttribute('x2', x + (left ? 0 : tag.offsetWidth)); line.setAttribute('y2', y + tag.offsetHeight);
+    }
   }
 
-  const trigger = ScrollTrigger.create({ trigger: cine, start: 'top top', end: 'bottom bottom', onUpdate: s => update(s.progress) });
-  update(trigger.progress);
+  cine.addEventListener('hero:progress', e => update(e.detail), { signal });
   signal.addEventListener('abort', () => {
-    trigger.kill();
     cancelAnimationFrame(flip);
     hud.remove();
     cine.classList.remove('docked');
