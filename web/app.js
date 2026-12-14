@@ -83,6 +83,11 @@
       else localStorage.removeItem(key);
     } catch { storageFailed(); }
   }
+  function stamp(el) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.classList.add('stamp');
+    el.addEventListener('animationend', () => el.classList.remove('stamp'), { once:true });
+  }
   function paintSaved() {
     for (const button of all('[data-save]')) {
       const on = saved.has(button.dataset.save);
@@ -92,13 +97,23 @@
       button.setAttribute('aria-pressed', String(on));
       button.setAttribute('aria-label', [button.textContent, title].filter(Boolean).join(' '));
     }
-    if ($('#saved-n')) $('#saved-n').textContent = saved.size;
+    const badge = $('#saved-n');
+    if (badge && badge.textContent !== String(saved.size)) {
+      badge.textContent = saved.size;
+      if (document.documentElement.classList.contains('js')) stamp(badge);
+    }
   }
   readStorage();
   paintSaved();
   document.addEventListener('click', async event => {
-    const button = event.target.closest('[data-save],[data-share]');
+    const button = event.target.closest('[data-save],[data-share],[data-copy]');
     if (!button) return;
+    if (button.hasAttribute('data-copy')) {
+      const message = [...button.closest('details').querySelectorAll('p')].map(p => p.textContent).join('\n\n');
+      try { await navigator.clipboard.writeText(message); announce('message_copied'); }
+      catch { window.prompt(text('copy_message'), message); }
+      return;
+    }
     if (button.hasAttribute('data-share')) {
       const url = location.origin + location.pathname;
       try {
@@ -114,6 +129,7 @@
     if (!saved.delete(id)) saved.add(id);
     write(savedKey, JSON.stringify([...saved]));
     paintSaved();
+    stamp(button);
     if (savedPage && results) render(true);
   });
   for (const button of all('[data-share]')) button.disabled = false;
@@ -247,6 +263,16 @@
     if (n <= 7) return text('closes_in', { n });
     return join(label, text('closes_on', { date:posted(value) }));
   }
+  function paintDeadline(el) {
+    // Static pages carry data-state hiring, open or old; within 7 days of the deadline the badge becomes a final call.
+    const value = el.dataset.closes, days = daysLeft(value), prev = el.dataset.state;
+    const base = text(prev === 'old' ? 'old' : prev === 'open' ? 'open_posting' : 'hiring');
+    el.dataset.state = days < 0 ? 'closed' : prev === 'old' ? 'old' : days <= 7 ? 'urgent' : prev;
+    el.textContent = days < 0 ? text('closed') : days <= 7 ?
+      (prev === 'old' ? text('old') : text('final_call')) + ' · ' + deadline(value) :
+      join(base, text('closes_on', { date:posted(value) }));
+  }
+
   function salary(j, currency) {
     const lo = Number.isFinite(j.lo), hi = Number.isFinite(j.hi);
     if (!lo && !hi) return j.pay_raw || text('pay_unknown');
@@ -259,7 +285,6 @@
   }
   function row({ item, biz, area, cat, currency, trip, code }) {
     const article = node('article', null, 'entry');
-    const line = node('div', null, 'row');
     const name = places ? biz.name : item.title;
     const heading = node('h3');
     const checked = biz.trust === 'checked';
@@ -289,25 +314,37 @@
       article.classList.add('job');
       const button = node('button');
       button.dataset.save = item.id;
-      line.append(heading, button);
+      const stub = node('div', 'SXM', 'stub');
+      if (item.posted?.length >= 7) {
+        const time = node('time', posted(item.posted));
+        time.dateTime = item.posted;
+        stub.replaceChildren(node('small', text('posted_date')), time);
+      }
+      article.append(stub, heading);
       const location = node('p', null, 'where');
       for (const part of [biz.name, area, savedPage && text(code)].filter(Boolean)) {
         if (location.childNodes.length) location.append(', ');
         location.append(node('span', part));
       }
-      article.append(line, location, node('p', salary(item, currency), 'pay'));
+      const pay = salary(item, currency);
+      article.append(location, node('p', pay, pay === text('pay_unknown') ? 'pay unknown' : 'pay'));
       const need = item.needs?.find(k => Object.hasOwn(strings, k));
       if (item.unverified) facts.append(node('li', text('unverified_job')));
       if (strings[item.hours]) facts.append(node('li', text(item.hours)));
       if (need) facts.append(node('li', text(need)));
-      const date = item.posted?.length >= 7 && posted(item.posted);
-      state.dataset.state = item.status;
-      if (item.closes) state.dataset.closes = item.closes;
-      state.textContent = item.closes ? deadline(item.closes, jobStatus(item)) : join(jobStatus(item),
-        item.status !== 'closed' && date && text(item.posted.length === 10 ? 'posted_on' : 'posted_in', { date }));
+      const actions = node('div', null, 'actions');
+      state.classList.add('badge');
+      state.dataset.state = item.status === 'open' ? (item.fresh ? 'hiring' : 'open') : item.status;
+      state.textContent = jobStatus(item);
+      if (item.closes) {
+        state.dataset.closes = item.closes;
+        paintDeadline(state);
+      }
+      actions.append(state, button);
+      article.append(actions);
     }
     if (facts.children.length) article.append(facts);
-    article.append(state);
+    if (places) article.append(state);
     if (trip) article.append(node('p', tripText(trip), 'meta'));
     return article;
   }
@@ -453,7 +490,6 @@
     for (const el of all('[data-pagination]')) el.hidden = true;
     if ($('#category') && !savedPage) {
       $('main h1').textContent = !$('#category').value ? text(places ? 'all_places' : 'all_jobs') : $('#category').selectedOptions[0].textContent;
-      showScene($('#category').value);
     }
     if (places) status.textContent = join(count('place', matches.length), originLabel());
     else {
@@ -559,9 +595,7 @@
     let removed = 0, removedOlder = 0;
     for (const el of all('.state[data-closes]')) {
       if (el.dataset.state === 'closed') continue;
-      if (daysLeft(el.dataset.closes) <= 7) {
-        el.textContent = deadline(el.dataset.closes, el.dataset.state === 'old' ? text('old') : undefined);
-      }
+      paintDeadline(el);
       const entry = el.closest('.entry');
       if (!entry || entry.hidden || daysLeft(el.dataset.closes) >= 0) continue;
       if (entry.contains(document.activeElement) && status) {
@@ -589,154 +623,43 @@
   if (results && !savedPage && from && !location.hash) render();
   document.documentElement.classList.add('js');
 
-  const hero = $('.hero h1');
-  if (hero) {
-    const name = side === 'nl' ? 'Sint Maarten' : 'Saint-Martin';
-    if (hero.textContent.endsWith(name)) hero.replaceChildren(hero.textContent.slice(0, -name.length), node('span', name));
+  const compose = $('.compose');
+  if (compose) {
+    const messages = all('.messages details p').map(p => [p, p.textContent]);
+    const fill = () => {
+      const name = $('#your-name').value.trim(), job = $('#your-job').value.trim();
+      for (const [p, template] of messages) {
+        p.textContent = template.replace(/\[(name|nom|job|poste|field|domaine)\]/g,
+          (original, key) => (['name','nom'].includes(key) ? name : job) || original);
+      }
+    };
+    compose.addEventListener('input', fill);
+    addEventListener('pageshow', fill);
   }
-
-  // The first frame is a complete picture. Only replace it once all three views decode.
-  let scene = $('.scene[data-scene]');
-  let still = scene?.querySelector('img');
-  function showScene(key) {
-    if (key === scene?.dataset.scene || (!key && !scene)) return;
-    if (!key) {
-      dispose?.();
-      dispose = null;
-      scene.remove();
-      scene = still = null;
-      return;
-    }
-    if (!scene) {
-      scene = node('div', null, 'scene');
-      scene.setAttribute('aria-hidden', 'true');
-      still = new Image(960, 480);
-      still.alt = '';
-      scene.append(still);
-      $('main h1').before(scene);
-    }
-    scene.dataset.scene = key;
-    still.src = new URL('scenes/' + encodeURIComponent(key) + '.svg', root);
-    mount();
-  }
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const fine = matchMedia('(hover:hover) and (pointer:fine)');
-  let dispose;
-  async function mount() {
-    dispose?.();
-    dispose = null;
-    if (!still || reduce.matches || !still.animate || !self.IntersectionObserver || navigator.connection?.saveData) return;
-    const key = scene.dataset.scene;
-    const control = new AbortController();
-    const options = { signal:control.signal, passive:true };
-    const camera = document.createElement('div');
-    camera.className = 'camera';
-    const planes = ['far','subject','near'].map(part => {
-      const plane = new Image();
-      plane.className = 'plane ' + part;
-      plane.src = still.src + '#' + part;
-      camera.append(plane);
-      return plane;
+  $('.filters')?.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    e.currentTarget.open = false;
+    e.currentTarget.querySelector('summary').focus();
+  });
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const digits = all('.flap');
+  if (digits.length && motion.matches && 'IntersectionObserver' in self) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        observer.unobserve(entry.target);
+        entry.target.classList.add('flip');
+      }
     });
-    dispose = () => {
-      control.abort();
-      camera.remove();
-      still.hidden = false;
-    };
-    try { await Promise.all(planes.map(img => img.decode())); }
-    catch { return; }
-    if (control.signal.aborted) return;
-
-    const ns = 'http://www.w3.org/2000/svg';
-    function svg(tag, attributes) {
-      const el = document.createElementNS(ns, tag);
-      for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
-      return el;
-    }
-    const title = svg('svg', {class:'lettering', viewBox:'0 0 960 480'});
-    const labels = {
-      home:'SXM', it:'TECH', airport:'AVIATION', hotel:'HOTELS|HÔTELS', food:'FOOD|CUISINE',
-      retail:'SHOPS|MAGASINS', marine:'MARINE|MER', tourism:'TOURS|TOURISME', construction:'BUILD|BÂTIMENT',
-      trades:'REPAIR|ATELIER', office:'OFFICE|BUREAU', sales:'MEDIA|MÉDIAS', transport:'TRANSIT|TRANSPORT',
-      security:'SECURITY|SÉCURITÉ', government:'PUBLIC', health:'HEALTH|SANTÉ', education:'SCHOOL|ÉCOLE',
-      beauty:'BEAUTY|BEAUTÉ', cleaning:'CLEAN|ENTRETIEN', other:'WORK|MÉTIERS'
-    };
-    const names = labels[key]?.split('|') || [];
-    const label = names[lang === 'fr' ? 1 : 0] || names[0] || '';
-    const path = svg('path', {id:'arc', d:key === 'it' ? 'M30 212 Q480 60 930 212' : 'M30 185 Q480 15 930 185', fill:'none'});
-    const letters = svg('textPath', {href:'#arc', startOffset:'50%', 'text-anchor':'middle'});
-    letters.textContent = label;
-    const text = svg('text', {textLength:Math.min(600, label.length * 66), lengthAdjust:'spacingAndGlyphs'});
-    text.append(letters);
-    title.append(path, text);
-    if (['sales','cleaning','other','food'].includes(key)) camera.append(title);
-    else planes[1].before(title);
-    scene.append(camera);
-    still.hidden = true;
-
-    const moves = {
-      hotel:["translateY(-4%)", "scaleX(1.34)"], food:["translateX(-13%)"], retail:["scale(1.06)", "scaleX(1.5)"],
-      marine:["translate(17%, -5%)"], tourism:["translate(16%, -3.4%)"], construction:["translateX(9%) rotate(-3deg)"],
-      trades:['rotate(-10deg)', 'translateY(-22%)'], office:['perspective(800px) rotateY(-55deg)'],
-      sales:['scale(1.1)', 'scale(1.38)'], transport:['translateX(-48%)'], security:['rotate(-46deg)'],
-      government:['translateY(-25%)'], health:['rotate(12deg)'], education:['scale(1.08)', 'translateY(15%)'],
-      beauty:['perspective(850px) rotateY(24deg)'], cleaning:['translateX(52%)'], other:['scale(1.08)', 'translateY(-35%)']
-    };
-    const [action, foreground] = moves[key] || [];
-    const ends = ['scale(1.07) translateY(-1%)',
-      action || (key === 'airport' ? 'translateY(22%) rotate(8deg) scale(.6)' :
-      key === 'home' ? 'translateX(-13%) scale(1.06)' : 'rotateY(-6deg) translateY(-3%) scale(1.12)'),
-      foreground || 'scale(1.18) translateY(3%)', 'scale(.82) translateY(4%)'];
-    const timeline = self.ScrollTimeline && new ScrollTimeline({source:document.scrollingElement});
-    const tracks = [...planes, title].map((element, i) => {
-      const animation = element.animate([{transform:'none'}, {transform:ends[i]}], timeline ?
-        {timeline, rangeStart:'0px', rangeEnd:Math.round(innerHeight * .65) + 'px', fill:'both'} : {duration:1000, fill:'both'});
-      if (!timeline) animation.pause();
-      return animation;
-    });
-    let frame = 0;
-    function scroll() {
-      if (frame || document.hidden) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const time = Math.max(0, Math.min(1000, scrollY / (innerHeight * .65) * 1000));
-        for (const animation of tracks) animation.currentTime = time;
-      });
-    }
-    if (!timeline) {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) {
-          addEventListener('scroll', scroll, options);
-          scroll();
-        } else removeEventListener('scroll', scroll);
-      });
-      observer.observe(scene);
-      control.signal.addEventListener('abort', () => {
-        observer.disconnect();
-        cancelAnimationFrame(frame);
-      });
-    }
-    if (!fine.matches) return;
-    const lens = document.createElement('div');
-    lens.className = 'lens';
-    camera.append(lens);
-    let lastMove = -Infinity;
-    function point(event) {
-      if (event.pointerType === 'touch') return;
-      const active = event.type === 'pointermove';
-      // Let the compositor interpolate between samples, even on high-rate mice.
-      if (active && event.timeStamp - lastMove < 32) return;
-      lastMove = active ? event.timeStamp : -Infinity;
-      const box = scene.getBoundingClientRect();
-      const x = active ? (event.clientX - box.left) / box.width - .5 : 0;
-      const y = active ? (event.clientY - box.top) / box.height - .5 : 0;
-      camera.classList.toggle('tracking', active);
-      camera.style.transform = active ? 'perspective(900px) scale(1.07) rotateY(' + x*8 + 'deg) rotateX(' + -y*8 + 'deg)' : '';
-      lens.style.transform = active ? 'translate(' + x*250 + '%, ' + y*125 + '%)' : '';
-    }
-    scene.addEventListener('pointermove', point, options);
-    scene.addEventListener('pointerleave', point, options);
+    for (const digit of digits) observer.observe(digit);
   }
-  reduce.addEventListener('change', mount);
-  mount();
+  // Only the selected card can share the detail heading's transition name.
+  function transitionTitle(event, url) {
+    if (!event.viewTransition || !motion.matches || !url) return;
+    const link = all('.job h3 a').find(a => a.href === url);
+    if (!link) return;
+    link.classList.add('moving-title');
+    event.viewTransition.finished.finally(() => link.classList.remove('moving-title'));
+  }
+  addEventListener('pageswap', e => transitionTitle(e, e.activation?.entry.url));
+  addEventListener('pagereveal', e => transitionTitle(e, self.navigation?.activation?.from?.url));
 })();

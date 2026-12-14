@@ -20,7 +20,7 @@ all_categories	All categories	Tous les domaines
 all_jobs	All vacancies	Toutes les offres
 listing_type	Listing type	Type d’annonce
 vacancies	Vacancies	Offres d’emploi
-places	Places to ask	Où postuler
+places	Places that may hire	Employeurs à contacter
 job_one	{n} vacancy	{n} offre
 job_many	{n} vacancies	{n} offres
 place_one	{n} place	{n} établissement
@@ -190,3 +190,16 @@ desc_biz	{name}: {cat} in {area}. {jobs}.	{name} : {cat} à {area}. {jobs}.
 desc_guide	How to apply for a job in St. Martin: a short CV, what to say on WhatsApp, by email or in person, and what to bring.	Comment postuler à Saint-Martin : un CV court, quoi dire sur WhatsApp, par e-mail ou en personne, et quoi apporter.
 desc_saved	Jobs you saved on this device. Nothing is sent anywhere.	Les offres enregistrées sur cet appareil. Rien n’est envoyé.
 root_title	SXM Jobs: find work on St. Martin	SXM Jobs : trouver un emploi à Saint-Martin
+final_call	Final call	Derniers jours
+checked_date	Checked	Vérifiée
+posted_date	Posted	Publiée
+ask_direct	Ask in person	Contact direct
+places_intro	These employers may hire even when they have no vacancy listed. Ask about work before sending a CV.	Ces employeurs peuvent recruter même sans annonce. Demandez s’ils ont un poste à pourvoir avant d’envoyer votre CV.
+copy_message	Copy message	Copier le message
+message_copied	Message copied.	Message copié.
+your_name	Your name	Votre nom
+your_job	Job title	Poste recherché
+land	Land your next job.	Décrochez votre prochain emploi.
+open_now	{n} open now	{n} en cours
+older_count	{n} older	{n} plus anciennes
+updated_on	Updated {date}	Mise à jour le {date}

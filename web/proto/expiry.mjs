@@ -10,7 +10,7 @@ try {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', {rate:4});
     const html = readFileSync('site/'+lang+'/sint-maarten/jobs/index.html','utf8')
-      .replace(/ data-closes="[^"]+"/g,'').replace('class="state"', 'class="state" data-closes="2000-01-01"');
+      .replace(/ data-closes="[^"]+"/g,'').replace('class="state badge"', 'class="state badge" data-closes="2000-01-01"');
     const total = Number(html.match(/id="status"[^>]*>(\d+)/)[1]);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

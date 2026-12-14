@@ -132,7 +132,7 @@ const data = side => ({
     await p.goto(list+'#category=it');
     await wait('#status:text("4 open now")');
     assert.deepEqual((await p.locator('.entry .state').allTextContents()).sort(), [
-      'Closes today. Apply now.', 'Closes tomorrow. Apply today.', 'Closes in 7 days',
+      'Final call · Closes today. Apply now.', 'Final call · Closes tomorrow. Apply today.', 'Final call · Closes in 7 days',
       'Open posting, closes Jan 8, 2027'].sort());
     await p.goto(list+'#category=it&published=1');
     await wait('#status:text("1 open now")');
@@ -185,7 +185,7 @@ async function testSite(browser) {
     }
     await visit('en/sint-maarten/');
     assert(await p.locator('.categories a').count() >= 15); // empty categories are left out
-    const category = await p.locator('.categories a[href$="it/"]').first().getAttribute('href');
+    const category = await p.locator('.board a').first().getAttribute('href'); // the busiest category on the arrivals board
     await p.goto(new URL(category,p.url()).href);
     await layout();
     await p.locator('.tabs a').nth(1).click();
