@@ -1218,6 +1218,8 @@ def cinematic(root, jobs, today):
     c = root.index('</h1>', b) + len('</h1>')
     root = root[:a] + hero + root[c:]
     root = root.replace('</nav>\n    </div>\n  </div>', '</nav>\n      </div>\n    </div>\n  </div>', 1)
+    # The 3D scene fetches its models (GLTFLoader), so only this page may connect to its own origin.
+    root = root.replace("connect-src 'none'", "connect-src 'self'", 1)
     return root.replace('</head>', f'<script type="module" src="hero/{entry}"></script>\n</head>', 1)
 
 

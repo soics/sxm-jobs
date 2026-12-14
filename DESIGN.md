@@ -116,3 +116,9 @@ Every beat is silent. The search, both island sides and the direct links to vaca
 | 94–100% | Runway lights give way to the dark board. Its open counts flip once. | Choose a field or expand the direct employer links. | The same links and counts are plain HTML. |
 
 Each tick reads the scroll position, samples frame timing, sets quality, updates the camera and world transforms, then renders. The local clock only sets the initial light. No location permission is requested.
+
+## Round 2. Maho in print
+
+This direction supersedes the palette and typography in sections 5 and 8. The three mobile studies in audit/round2/directions.jpg compare an orange travel poster, a rose serif postcard and a forest sports edition. The comparison with the owner's IG Ultimate reference stays local. The orange poster wins. Its wide headline holds its shape on a phone, the sun carries the orange through the descent and the dark ink stays legible over cream. The rose arch cropped the jet and the sports treatment distracted from the search.
+
+Use Unbounded for the wordmark and display type, Geist for reading and system monospace for figures. Keep the header wordmark free of icons. Use espresso, warm paper, mandarin and leaf green. The category illustrations use bold contours, sunlit fills and cutouts. The footer signs off with an original island panorama. The camera travels from a wide profile to a close flyover and a low runway perspective. The same landmarks belong in the poster, motion and footer. Keep all controls in HTML and the hero silent.
