@@ -1,0 +1,8 @@
+:root { color-scheme:light }
+/* Keep the identity, title and subject inside a centred square crop. */
+body { width:1200px; height:630px; padding:30px 310px 0; background:radial-gradient(ellipse at 50% 100%,#abcfff,#dae9ff 50%,#eef6ff 75%,white) }
+.brand { display:flex; gap:10px; align-items:center; font-size:36px; font-weight:700 }
+main { display:flex; flex-direction:column-reverse; align-items:center; gap:22px }
+img { width:660px; height:330px; border-radius:36px; box-shadow:0 22px 40px -20px #123578a3 }
+h1 { display:grid; place-content:center; text-align:center; width:580px; height:162px; color:#081c39; letter-spacing:-.045em; font-size:52px; line-height:1.02 }
+p { position:absolute; top:34px; right:310px; font-size:30px; font-weight:700; color:#114fb4 }

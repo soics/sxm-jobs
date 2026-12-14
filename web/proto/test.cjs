@@ -25,7 +25,7 @@ const data = side => ({
   const browser = await firefox.launch({executablePath:process.env.PW_FIREFOX});
   try {
     if (process.argv.includes('--site')) return await testSite(browser);
-    const ctx = await browser.newContext({viewport:{width:390,height:844}});
+    const ctx = await browser.newContext({viewport:{width:390,height:844},timezoneId:"America/St_Kitts"});
     const errors = [], loads = [];
     await ctx.route('**/*', route => {
       const url = route.request().url();
@@ -106,12 +106,43 @@ const data = side => ({
     assert(await p.locator('#has-contact').isChecked());
     await p.evaluate(()=>localStorage.setItem('sxmjobs.saved',JSON.stringify(['j-abcd1234','1234abcd'])));
     fileLang='fr';
+    await p.goto(list+'#q=temps+partiel');
+    await wait('#status:text("1 offre")');
+    assert.equal(await p.textContent('.entry h3'), 'Coder');
     await p.goto(base+'fr/saved/');
     await wait('#status:text("2 offres")');
     assert.equal(await p.locator('.entry').count(),2);
     await p.locator('[data-save]').first().click();
     await wait('#status:text("1 offre")');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    fileLang = 'en';
+    // UTC has already crossed New Year. The visitor still has an hour to apply.
+    await p.clock.setFixedTime(new Date('2027-01-01T03:00:00Z'));
+    const sample = data('nl');
+    sample.jobs.cols.push('closes','pay_raw');
+    sample.jobs.rows = ['2026-12-30','2026-12-31','2027-01-01','2027-01-07','2027-01-08'].map(
+      (day,i) => ['test'+i,'example','Deadline '+i,'it','',null,null,'',[],'open','',day,i===1 ? 'EUR 12.51/hour' : '']);
+    await p.route('**/data/sint-maarten.js', route => route.fulfill({
+      contentType:'application/javascript',body:'self.SXMJ_DATA='+JSON.stringify({nl:sample})}));
+    await p.goto(list+'#category=it');
+    await wait('#status:text("4 vacancies")');
+    assert.deepEqual((await p.locator('.entry .state').allTextContents()).sort(), [
+      'Closes today. Apply now.', 'Closes tomorrow. Apply today.', 'Closes in 7 days',
+      'Hiring now, closes Jan 8, 2027'].sort());
+    await p.goto(list+'#category=it&published=1');
+    await wait('#status:text("1 vacancy")');
+    assert.equal(await p.textContent('.pay'), 'EUR 12.51/hour');
+    await p.goto(list+'#category=it&pay=100');
+    await wait('#status:text("0 vacancies")');
+    await p.goto(list+'#category=it');
+    await p.clock.setFixedTime(new Date('2027-01-09T04:00:00Z'));
+    await p.reload();
+    await wait('#results :text("See 3 places")');
+    assert.equal(await p.locator('#results a').getAttribute('href'),list+'places/');
+    await p.fill('.search input','no matches');
+    await p.click('.search button');
+    await p.locator('#results a').waitFor({state:'detached'});
+    assert.equal(await p.locator('#results p').textContent(),rows.find(r=>r[0]==='empty')[1]);
     assert.deepEqual(errors,[]);
     console.log('Search, travel, pagination, history, places and bilingual saves passed.');
   } finally { await browser.close(); }
