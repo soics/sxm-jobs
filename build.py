@@ -52,7 +52,7 @@ def check_text(rows, name):
 # ---------- pay ----------
 
 
-def pay_month(raw, side):
+def pay_month(raw, side, part=False):
     """(low, high) per month in the side's currency, or None when the ad gives no number."""
     s = re.sub(r'(?<=\d)[\s\u202f\u00a0.](?=\d{3}\b)', '', raw.lower())   # 1 800 € / 1.800 -> 1800
     s = re.sub(r'(?<=\d),(?=\d{1,2}\b)', '.', s) if side == 'fr' else s       # 12,50 € -> 12.50
@@ -75,8 +75,19 @@ def pay_month(raw, side):
     elif re.search(r'\bweek|\bsemaine', s):
         mult *= 4.33
     elif re.search(r'\bhrs?\b|/\s*h\b|\bhour|\bheure|\bhoraire\b', s) or hi * mult < 60:   # 'horaires flexibles' is not hourly   # bare small numbers are hourly ("$7")
+        if part:
+            return None                                                    # part-time: hours per month unknown
         mult *= HOURS
     return round(lo * mult), round(hi * mult)
+
+def apply_fr(s):
+    """French wording for the English apply lines the importers write."""
+    for en, fr in (('Apply on ', 'Postuler sur '), ('Apply via the ', 'Postuler avec le lien '), (' link (', ' ('),
+                   ('(offer ', '(offre '), ('employer site', 'site de l’employeur'),
+                   ('(send CV and cover letter)', '(envoyer CV et lettre de motivation)'),
+                   ('(send CV with intro, availability and salary expectations)', '(envoyer CV avec présentation, disponibilités et prétentions salariales)')):
+        s = s.replace(en, fr)
+    return s
 
 # ---------- contacts ----------
 
@@ -127,7 +138,9 @@ def leftover(text, found):
     for c in found:
         text = text.replace(c['text'], '')
     text = re.sub(r'https?://', '', text, flags=re.I)
-    text = re.sub(r'\b(WhatsApp|text|sms|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
+    text = re.sub(r'\b(WhatsApp|text|sms|call|email|employer site|website)\b\s*(?=$|[(·,/;])', '', text, flags=re.I)
+    text = re.sub(r'\s+(?:on|at|via)\s*(?=\(|;|$)', ' ', text)   # 'link on <site> (ref X)' once <site> is a button
+    text = re.sub(r'\s*;\s*$', '', re.sub(r'\s{2,}', ' ', text))
     text = re.sub(r'\(\s*\)', '', text)
     parts = [re.sub(r'^(?:or|and|ou|et)\s+', '', p.strip(' ,/-'), flags=re.I) for p in re.split(r'\s*[·/]\s*', text)]
     out = '; '.join(p for p in parts if len(p) > 2)
@@ -342,7 +355,7 @@ def load_all():
         if jid in ids:
             raise ValueError(f'jobs.tsv: duplicate job {r["title"]} at {b["name"]}')
         ids.add(jid)
-        pay = pay_month(r['pay_raw'], b['side']) if r['pay_raw'] else None
+        pay = pay_month(r['pay_raw'], b['side'], job_hours(r) == 'part') if r['pay_raw'] else None
         found = contacts(r['apply'])
         j = {**r, 'id': jid, 'side': b['side'], 'district': D.match(r['area'], b['side']) or b['district'],
              'lo': pay[0] if pay else None, 'hi': pay[1] if pay else None, 'state': job_status(r),
@@ -392,7 +405,7 @@ def money(lang, n, cur):
 def salary(lang, j):
     cur = CURRENCY[j['side']]
     if j['lo'] is None:
-        return t(lang, 'pay_unknown')
+        return j['pay_raw'] or t(lang, 'pay_unknown')                    # no monthly figure: show the ad's own words
     p = money(lang, j['lo'], cur) + ('–' + money(lang, j['hi'], cur) if j['hi'] != j['lo'] else '')
     return t(lang, 'monthly', pay=p)
 
@@ -809,7 +822,7 @@ def build():
             pg = Page(L, f'{L}/job/{j["id"]}/', j['side'], 'job')
             area = D.by_id[j['district']]['name'] if j['district'] else ''
             needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs"))}</li>'
-            how = e(j['apply_text']) if j['apply_text'] else ''
+            how = e(apply_fr(j['apply_text']) if L == 'fr' else j['apply_text'])
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
             main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
@@ -1056,6 +1069,10 @@ def jobs_csv(js, biz):
 
 def selftest():
     assert pay_month('$2500/mo', 'nl') == (2500, 2500)
+    assert pay_month('Horaire de 12.51 Euros', 'fr', part=True) is None
+    assert leftover('Apply via the "X" link on emploi-territorial.fr (ref 1); employer site https://www.com-saint-martin.fr', [{'text': 'emploi-territorial.fr'}, {'text': 'www.com-saint-martin.fr'}]) == 'Apply via the "X" link (ref 1)'
+    assert pay_month('€1800/mois', 'fr', part=True) == (1800, 1800)
+    assert apply_fr('Apply on France Travail (offer 217MYTW)') == 'Postuler sur France Travail (offre 217MYTW)'
     assert pay_month('$8-12/hr', 'nl') == (1384, 2076)
     assert pay_month('€4132-6275/mo', 'nl')[0] == 4491
     assert pay_month('€1800/mois', 'fr') == (1800, 1800)
