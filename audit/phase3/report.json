@@ -328,5 +328,185 @@
   "status": 200,
   "errors": [],
   "overflow": false
+ },
+ "about-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "about-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "about-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "about-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "about-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "about-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "privacy-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "terms-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-about-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-privacy-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-360-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-360-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-390-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-390-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-1440-light": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
+ },
+ "fr-terms-1440-dark": {
+  "status": 200,
+  "errors": [],
+  "overflow": false
  }
 }
