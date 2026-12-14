@@ -1,6 +1,6 @@
 {
   "src/hero/debug.js": {
-    "file": "assets/debug-NCtTwhJd.js",
+    "file": "assets/debug-DlFbjcHY.js",
     "name": "debug",
     "src": "src/hero/debug.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "src/hero/main.js": {
-    "file": "assets/main-LjqUg6iv.js",
+    "file": "assets/main-D_x8MaKY.js",
     "name": "main",
     "src": "src/hero/main.js",
     "isEntry": true,
@@ -17,8 +17,16 @@
       "src/hero/scene.js"
     ]
   },
+  "src/hero/models/maho.glb": {
+    "file": "assets/maho-BvgLVuLY.glb",
+    "src": "src/hero/models/maho.glb"
+  },
+  "src/hero/models/plane.glb": {
+    "file": "assets/plane-Cyg2G36p.glb",
+    "src": "src/hero/models/plane.glb"
+  },
   "src/hero/scene.js": {
-    "file": "assets/scene-B6iFYgiF.js",
+    "file": "assets/scene-BIC9gj-x.js",
     "name": "scene",
     "src": "src/hero/scene.js",
     "isDynamicEntry": true,
@@ -27,6 +35,10 @@
     ],
     "dynamicImports": [
       "src/hero/debug.js"
+    ],
+    "assets": [
+      "assets/plane-Cyg2G36p.glb",
+      "assets/maho-BvgLVuLY.glb"
     ]
   }
 }
