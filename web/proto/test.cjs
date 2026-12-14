@@ -264,7 +264,7 @@ async function testSite(browser) {
       url:route.request().url().replace(site+'sxm-jobs/', site)
     }));
     await visit('404.html');
-    assert(await p.evaluate(()=>getComputedStyle(document.body).fontFamily.includes('Atkinson')), 'Missing 404 CSS');
+    assert(await p.evaluate(()=>getComputedStyle(document.body).fontFamily.includes('Geist')), 'Missing 404 CSS');
     if (process.env.OUT) await p.screenshot({path:process.env.OUT+'/404-'+(js?'light':'dark')+'.png'});
     await p.setViewportSize({width:320,height:844});
     await layout();

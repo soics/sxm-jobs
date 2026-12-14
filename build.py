@@ -486,10 +486,6 @@ def twin(path, lang):
     return lang + path[2:] if re.match(r'(en|fr)/', path) else path
 
 
-SAVED_ICON = ('<svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2H16V18L9 13L2 18Z" '
-              'fill="none" stroke="currentColor" stroke-width="2"/></svg>')
-
-
 def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=False, full_title=''):
     L, up = pg.lang, pg.up
     error = pg.view == 'error'
@@ -515,7 +511,8 @@ def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=Fals
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0a1222">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbefd6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c140d">
 <title>{e(full_title or title + (' – SXM Jobs' if L == 'en' else ' · Emplois SXM'))}</title>
 <meta name="description" content="{e(desc or title)}">
 {'<meta name="robots" content="noindex,follow">' if noindex or error else ''}
@@ -534,7 +531,7 @@ def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=Fals
 <header>
   <div class="wrap row mast">
     <a class="brand" href="{up}{L}/{SIDE_SLUG[pg.side]}/">SXM Jobs</a>
-    <a href="{up}{L}/saved/">{SAVED_ICON}{e(t(L, 'saved'))} <span id="saved-n" data-js>0</span></a>
+    <a href="{up}{L}/saved/">{e(t(L, 'saved'))} <span id="saved-n" data-js>0</span></a>
     <nav class="lang" aria-label="{e(t(L, 'language'))}">{langs}</nav>
   </div>
   <nav class="sides" aria-label="{e(t(L, 'side'))}">
@@ -549,19 +546,23 @@ def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=Fals
     <section class="list-job" aria-labelledby="list-job">
       <h2 id="list-job">{e(t(L, 'list_job'))}</h2>
       <a href="{INSTAGRAM}" rel="noreferrer"><img src="{up}icons/instagram.svg" width="24" height="24" alt="">{e(t(L, 'dm_instagram'))}</a>
+      <a href="mailto:{CONTACT_EMAIL}">{e(t(L, 'employers_email', email=CONTACT_EMAIL))}</a>
     </section>
     <p class="scam"><strong>{e(t(L, 'never_pay'))}</strong></p>
-    <ul class="foot-links">
-      <li><a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a></li>
-      <li><a href="{up}{L}/about/">{e(t(L, 'about'))}</a></li>
-      <li><a href="{up}{L}/privacy/">{e(t(L, 'privacy_page'))}</a></li>
-      <li><a href="{up}{L}/terms/">{e(t(L, 'terms'))}</a></li>
-      <li><a href="{INSTAGRAM}" rel="noreferrer">{e(t(L, 'fix'))}</a></li>
-      <li><a href="mailto:{CONTACT_EMAIL}">{e(t(L, 'employers_email', email=CONTACT_EMAIL))}</a></li>
-    </ul>
-    <p class="privacy">{e(t(L, 'privacy_note'))}</p>
-    <p class="credits"><small>{e(CREDITS[L])}</small></p>
-    <p class="made"><small>{e(t(L, 'made'))}</small></p>
+    <nav aria-label="{e(t(L, 'site_links'))}">
+      <ul class="foot-links">
+        <li><a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a></li>
+        <li><a href="{up}{L}/about/">{e(t(L, 'about'))}</a></li>
+        <li><a href="{up}{L}/privacy/">{e(t(L, 'privacy_page'))}</a></li>
+        <li><a href="{up}{L}/terms/">{e(t(L, 'terms'))}</a></li>
+        <li><a href="{INSTAGRAM}" rel="noreferrer">{e(t(L, 'fix'))}</a></li>
+      </ul>
+    </nav>
+    <div class="foot-base">
+      <p class="privacy">{e(t(L, 'privacy_note'))}</p>
+      <p class="credits"><small>{e(CREDITS[L])}</small></p>
+      <p class="made"><small>{e(t(L, 'made'))}</small><small>SXM · TNCM · 18°02′28″N 63°06′32″W</small></p>
+    </div>
   </div>
 </footer>
 </body>
@@ -797,7 +798,7 @@ def build():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for f in ('style.css', 'app.js', 'travel.js', 'game404.js'):
+    for f in ('style.css', 'app.js', 'travel.js', 'game404.js', 'panorama.svg'):
         shutil.copy(WEB / f, OUT / f)
     shutil.copytree(WEB / 'fonts', OUT / 'fonts')
     shutil.copytree(WEB / 'icons', OUT / 'icons')
@@ -851,9 +852,13 @@ def build():
             js.sort(key=lambda j: j['state'] == 'old')   # stable: newest first, old posts last
             # home
             pg = Page(L, f'{L}/{S}/', side, 'home')
+            n_open = sum(1 for j in js if j['state'] == 'open')
+            # The side's name drops to its own accent line, as on the poster.
+            headline = e(t(L, 'home', side=SIDE_NAME[side])).replace(SIDE_NAME[side], f'<em>{SIDE_NAME[side]}</em>')
             main = f'''  <div class="hero">
     <div class="wrap">
-      <h1>{e(t(L, 'home', side=SIDE_NAME[side]))}</h1>
+      <h1>{headline}</h1>
+      <p class="kicker">{e(t(L, 'open_now', n=n_open))} / {SIDE_NAME[side]}</p>
       {search_box(L)}
       <nav class="destinations" aria-label="{e(t(L, 'listing_type'))}">
         <a href="jobs/">{e(t(L, 'vacancies'))}</a>
@@ -866,7 +871,6 @@ def build():
     {arrivals(pg, cats, js, bs)}
   </div>'''
             other = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/'
-            n_open = sum(1 for j in js if j['state'] == 'open')
             write(pg.path + 'index.html', shell(pg, t(L, 'home', side=SIDE_NAME[side]), main, other,
                   desc=t(L, 'desc_home', jobs=count(L, 'open', n_open), places=count(L, 'place', len(bs)), side=SIDE_NAME[side], date=fmt_date(L, today)),
                   extra_head=site_ld(L)))
@@ -1202,6 +1206,8 @@ def cinematic(root, jobs, today):
         return root
     entry = json.loads(manifest.read_text())['src/hero/main.js']['file']
     n_open = sum(j['state'] == 'open' and j['side'] == 'nl' for j in jobs)   # the root is the Dutch-side home
+    first, *last = e(t('en', 'land')).rsplit(' ', 2)
+    land = f'{first} <em>{" ".join(last)}</em>'   # "Land your <em>next job.</em>", as on the poster
     hero = f'''<div class="cine">
     <div class="cine-stage">
       <picture class="poster">
@@ -1210,12 +1216,12 @@ def cinematic(root, jobs, today):
         <source type="image/avif" srcset="poster/poster-800.avif 800w, poster/poster-1600.avif 1600w" sizes="100vw">
         <source type="image/webp" srcset="poster/poster-800.webp 800w, poster/poster-1600.webp 1600w" sizes="100vw"><img src="poster/poster-1600.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
       <div class="wrap cine-copy">
-        <h1>{e(t('en', 'land'))}</h1>
+        <h1>{land}</h1>
         <p class="cine-count">{e(t('en', 'open_now', n=n_open))} · {e(t('en', 'updated_on', date=fmt_date('en', today)))}</p>
 '''
     a = root.index('<div class="hero">')
     b = root.index('<h1>', a)
-    c = root.index('</h1>', b) + len('</h1>')
+    c = root.index('</p>', root.index('class="kicker"', b)) + len('</p>')   # the cine count replaces the home kicker
     root = root[:a] + hero + root[c:]
     root = root.replace('</nav>\n    </div>\n  </div>', '</nav>\n      </div>\n    </div>\n  </div>', 1)
     # The 3D scene fetches its models (GLTFLoader), so only this page may connect to its own origin.
@@ -1265,7 +1271,7 @@ def sitemaps(today):
 def manifest():
     """A8: 'Add to Home Screen' (start on the Dutch-side home)."""
     return json.dumps({'name': 'SXM Jobs', 'short_name': 'SXM Jobs', 'start_url': BASE + 'en/sint-maarten/', 'scope': BASE,
-                       'display': 'standalone', 'background_color': '#F6F1E7', 'theme_color': '#0A1222',
+                       'display': 'standalone', 'background_color': '#FBEFD6', 'theme_color': '#24190F',
                        'icons': [{'src': BASE + 'icons/shore.svg', 'sizes': 'any', 'type': 'image/svg+xml'}]}, indent=1) + '\n'
 
 

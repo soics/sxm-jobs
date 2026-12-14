@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice">
+  <!-- Original artwork for SXM Jobs: the hills behind Maho Bay at sunset, a jet on approach and the runway threshold. -->
+  <defs><mask id="cut"><rect width="1600" height="240" fill="#fff"/><path stroke="#000" stroke-width="4" d="M920 70H1080M920 80H1080M920 89H1080M920 97H1080"/></mask></defs>
+  <circle cx="1000" cy="80" r="62" fill="#ff6a1f" mask="url(#cut)"/>
+  <path fill="#e9a05f" d="M0 140L90 122 170 130 260 104 330 116 420 92 520 110 600 98 700 72 760 86 830 60 900 94 980 106 1080 90 1160 110 1260 96 1340 112 1440 100 1600 120V240H0Z"/>
+  <path fill="#2d6a3e" d="M0 178Q120 156 250 166T520 160Q640 140 760 150T1040 158Q1200 140 1350 156T1600 166V240H0Z"/>
+  <path fill="#1d4f45" d="M0 182H1600V208H0Z"/>
+  <path stroke="#f5e6c8" stroke-width="3" stroke-linecap="round" d="M950 190h60M1040 190h30M975 198h80M140 196h50M420 192h30M1380 198h60"/>
+  <path fill="#f2cf94" d="M0 206H1600V215H0Z"/>
+  <path fill="#140e09" d="M0 214H1600V240H0Z"/>
+  <path fill="#f5e6c8" d="M560 222h18v12h-18zm30 0h18v12h-18zm30 0h18v12h-18zm30 0h18v12h-18zm84 0h18v12h-18zm30 0h18v12h-18zm30 0h18v12h-18zm30 0h18v12h-18zM900 226h44v4h-44zm84 0h44v4h-44zm84 0h44v4h-44zm84 0h44v4h-44zm84 0h44v4h-44z"/>
+  <path fill="none" stroke="#140e09" stroke-width="7" stroke-linecap="round" d="M1236 208Q1238 164 1246 134"/>
+  <path fill="#140e09" d="M1246 134Q1227 122 1203 144Q1223 136 1246 134ZM1246 134Q1237 109 1215 111Q1228 119 1246 134ZM1246 134Q1249 107 1235 101Q1238 112 1246 134ZM1246 134Q1260 112 1257 101Q1249 111 1246 134ZM1246 134Q1268 121 1277 111Q1259 115 1246 134ZM1246 134Q1271 139 1289 144Q1267 130 1246 134Z"/>
+  <path fill="none" stroke="#140e09" stroke-width="7" stroke-linecap="round" d="M1282 208Q1280 174 1270 152"/>
+  <path fill="#140e09" d="M1270 152Q1254 140 1232 160Q1250 153 1270 152ZM1270 152Q1263 128 1243 132Q1254 138 1270 152ZM1270 152Q1274 127 1260 123Q1262 132 1270 152ZM1270 152Q1284 132 1280 123Q1272 131 1270 152ZM1270 152Q1290 140 1297 132Q1281 134 1270 152ZM1270 152Q1292 157 1308 160Q1288 147 1270 152Z"/>
+  <g transform="translate(470 64) rotate(7) scale(-1 1)">
+    <path fill="#a8917a" d="M0 18q0-8 14-9h112q14 0 22 6q-8 6-22 7H14Q0 22 0 18Z"/>
+    <path fill="#7c6652" d="M60 14l30-26h12l-16 28zM62 20l26 22h10L78 20zM114 10l14-22h8l-6 24z"/>
+    <path fill="#ff6a1f" d="M128-12h8l-6 22h-8z"/>
+    <path fill="#24190f" d="M22 13h2v3h-2zm8 0h2v3h-2zm8 0h2v3h-2zm8 0h2v3h-2zm8 0h2v3h-2zm24 0h2v3h-2zm8 0h2v3h-2zm8 0h2v3h-2z"/>
+    <circle cx="-2" cy="18" r="4" fill="#ffe6b0"/>
+    <path fill="#7c6652" d="M30 22h3v8h-3zM74 22h3v8h-3z"/>
+  </g>
+</svg>

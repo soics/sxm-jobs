@@ -37,7 +37,7 @@ The site collects nothing. French-side register data is limited to establishment
 ## Credits
 
 - Business data: INSEE Sirene (Licence Ouverte 2.0) and © OpenStreetMap contributors (ODbL).
-- Font: Atkinson Hyperlegible (OFL).
+- Fonts: Unbounded (display) and Geist (text), both SIL OFL 1.1; figures use the system monospace.
 - Icons: Lucide (ISC).
 
 Made by Myths.
