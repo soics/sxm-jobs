@@ -1,0 +1,80 @@
+{
+ "pages": 2396,
+ "sitemap_urls": 1703,
+ "summary": {
+  "empty href": 1,
+  "description just repeats title": 844,
+  "year-only 'posted in YYYY' date": 36,
+  "raw '.0 Euros' pay text": 50,
+  "heading level skipped": 164,
+  "duplicate <title>": 763,
+  "duplicate meta description (x>3)": 1,
+  "page missing from sitemap": 692
+ }
+}
+
+## empty href (1)
+   404.html: 2
+
+## description just repeats title (844)
+   404.html
+   index.html
+   en/saint-martin/index.html
+   en/saint-martin/airport/index.html
+   en/saint-martin/airport/places/index.html
+   en/saint-martin/beauty/index.html
+   en/saint-martin/beauty/places/index.html
+   en/saint-martin/beauty/places/3/index.html
+
+## year-only 'posted in YYYY' date (36)
+   en/job/b97f6c18/index.html
+   en/job/ac73248d/index.html
+   en/job/8328ccaa/index.html
+   en/job/82e6f377/index.html
+   en/job/3781f9ff/index.html
+   en/job/557395c8/index.html
+   en/job/2b7789b0/index.html
+   en/job/22715061/index.html
+
+## raw '.0 Euros' pay text (50)
+   en/job/7ebd1201/index.html
+   en/job/518633ed/index.html
+   en/job/005099ec/index.html
+   en/job/c02e8785/index.html
+   en/job/b2024077/index.html
+   en/job/d72cfa76/index.html
+   en/job/b0a9bb0d/index.html
+   en/job/234d17c4/index.html
+
+## heading level skipped (164)
+   en/business/ergalis-medical-guadeloupe/index.html: h1->h3
+   en/business/winsearch/index.html: h1->h3
+   en/business/subway/index.html: h1->h3
+   en/business/soualiga-education-insertion/index.html: h1->h3
+   en/business/anykey-sales-n-v/index.html: h1->h3
+   en/business/antilles-techniques-plomberie/index.html: h1->h3
+   en/business/le-manteau-de-saint-martin/index.html: h1->h3
+   en/business/cabinet-coralita/index.html: h1->h3
+
+## duplicate <title> (763)
+   x2: Find work in Sint Maarten – SXM Jobs
+   x2: HR Officer – GCG (via Placement Network) – SXM Jobs
+   x2: Housekeeping Supervisor – Employer not named (NESC job portal) – SXM J
+   x2: Waitress – via Placement Network – SXM Jobs
+   x2: Security Officer (next intake) – Princess Juliana Intl Airport (PJIAE)
+   x2: Sales Clerk – La Sucriere – SXM Jobs
+   x2: Junior line cook – Pardon My French @ Hotel de Ville – SXM Jobs
+   x2: Destination Coordinator – Employer not named (NESC job portal) – SXM J
+
+## duplicate meta description (x>3) (1)
+   x4: Government of Sint Maarten, Government & public in Philipsburg.
+
+## page missing from sitemap (692)
+   en/job/14266908/index.html
+   en/job/22715061/index.html
+   en/job/34580052/index.html
+   en/job/48561806/index.html
+   en/job/56695880/index.html
+   en/job/61988013/index.html
+   en/job/76169522/index.html
+   en/job/93783518/index.html

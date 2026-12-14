@@ -1,0 +1,41 @@
+{
+"files": 6,
+"text_kb": 2522,
+"three_revision": [],
+"dpr_caps": [
+"Math.min(window.devicePixelRatio,2"
+],
+"glsl_main_functions": 3,
+"found": [
+"BatchedMesh",
+"CatmullRomCurve3",
+"Draco",
+"GLSL in bundle",
+"GLTFLoader",
+"GSAP",
+"InstancedMesh",
+"KTX2/Basis",
+"Lenis",
+"Meshopt",
+"OffscreenCanvas/Worker",
+"RGBE/HDR",
+"Raycaster",
+"React",
+"RenderPipeline/PostProcessing",
+"RenderTarget",
+"ScrollTrigger",
+"SplitText",
+"TSL nodes",
+"Tweakpane",
+"View Transitions",
+"WGSL in bundle",
+"Web Audio",
+"WebGPURenderer",
+"compileAsync",
+"createImageBitmap",
+"devicePixelRatio cap",
+"localStorage",
+"requestIdleCallback",
+"three.js"
+]
+}
