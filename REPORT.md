@@ -117,4 +117,4 @@ Lighthouse scores are performance / accessibility / best practices / SEO. SEO is
    This builds and commits the site, but does not put it live yet.
 4. Make it live: `tools/publish.sh --push`. The site at https://soics.github.io/sxm-jobs/ updates about a minute later.
 
-Note: this morning's weekly job update was built as a gh-pages commit (`f158191`) but not pushed. Step 3 rebuilds everything from the latest data, so that old commit is no longer needed.
+Note: this morning's weekly job update (v2 at `0480789`, without the redesign) is built as gh-pages commit `1a4bd5b` on the local branch `gh-pages-next`. It is not pushed. To publish only the data update first, run `git push origin 1a4bd5b:refs/heads/gh-pages`. Step 3 rebuilds everything from the latest data anyway, so this step is optional. The older `f158191` is stale.
