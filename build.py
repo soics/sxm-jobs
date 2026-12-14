@@ -715,9 +715,10 @@ def build():
             'v': 1, 'side': side, 'built': today, 'cur': CURRENCY[side],
             'cats': [[c['id'], c['en'], c['fr']] for c in cats],
             'districts': [[r['id'], r['name'], float(r['lat']), float(r['lon'])] for r in D.rows if r['side'] == side],
-            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted', 'closes'],
+            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted', 'closes', 'pay_raw'],
                      'rows': [[j['id'], j['biz'], j['title'], j['cat'], j['district'], j['lo'], j['hi'], j['hours_id'],
-                               j['needs'], j['state'], j['posted'], j['closes']] for j in js]},
+                               j['needs'], j['state'], j['posted'], j['closes'],
+                               j['pay_raw'] if j['lo'] is None else ''] for j in js]},   # raw words only where no monthly figure
             'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
