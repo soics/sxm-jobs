@@ -130,7 +130,7 @@
     return formatter.get(currency).format(n);
   }
   const count = (kind, n) => text(kind + (n === 1 ? '_one' : '_many'), { n: n.toLocaleString(locale) });
-  const join = (...parts) => parts.filter(Boolean).join(' · ');
+  const join = (...parts) => parts.filter(Boolean).join(', ');
   const trips = new Map();
   function journey(district, biz) {
     if (!travel || !districts.has(from)) return null;
@@ -155,7 +155,7 @@
       line.append(node('span', '', 'track'), districts.get(box.dataset.district));
       box.append(line);
     } else box.append(node('p', text('from', { area: districts.get(from) })));
-    box.append(node('p', tripText(trip)), node('small', trip.routes.map(id => routes.get(id)).join(' · ')));
+    box.append(node('p', tripText(trip)), node('small', trip.routes.map(id => routes.get(id)).join(', ')));
   }
   function setOrigin() {
     trips.clear();
@@ -208,7 +208,7 @@
         const area = areas.get(district);
         const names = cats.get(item.cat) || [];
         return { item, biz, district, area, code, currency: data.cur, cat: names[lang === 'fr' ? 1 : 0],
-          words: fold(join(item.title, biz.name, item.ask, area, ...names, item.cat)) };
+          words: fold(join(item.title, biz.name, item.ask, strings[item.hours], area, ...names, item.cat)) };
       }
       return { jobs: listings.map(j => prepare(j, byId.get(j.biz) || {})),
         places: savedPage ? [] : businesses.map(b => prepare(b, b)) };
@@ -224,9 +224,22 @@
     if (/^\d{4}-\d{2}$/.test(value)) return month.format(new Date(value));
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? date.format(new Date(value)) : value;
   }
+  // Compare calendar dates without counting short or long days at daylight-saving transitions.
+  function daysLeft(value) {
+    const now = new Date();
+    return (Date.parse(value) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
+  }
+  function deadline(value) {
+    const n = daysLeft(value);
+    if (n < 0) return text('closed');
+    if (n === 0) return text('closes_today');
+    if (n === 1) return text('closes_tomorrow');
+    if (n <= 7) return text('closes_in', { n });
+    return join(text('hiring'), text('closes_on', { date:posted(value) }));
+  }
   function salary(j, currency) {
     const lo = Number.isFinite(j.lo), hi = Number.isFinite(j.hi);
-    if (!lo && !hi) return text('pay_unknown');
+    if (!lo && !hi) return j.pay_raw || text('pay_unknown');
     let pay = amount(lo ? j.lo : j.hi, currency);
     if (!lo || !hi) pay = text(lo ? 'from_pay' : 'to_pay', { pay });
     else if (j.hi !== j.lo) pay += '–' + amount(j.hi, currency);
@@ -238,7 +251,7 @@
     const name = places ? biz.name : item.title;
     const heading = node('h3');
     const checked = biz.trust === 'checked';
-    if (!places || checked || biz.contact) {
+    if (!places || (biz.page ?? (checked || biz.contact))) {
       const a = node('a', name);
       a.href = local((places ? 'business/' : 'job/') + encodeURIComponent(item.id));
       heading.append(a);
@@ -246,24 +259,39 @@
       heading.textContent = name;
       article.id = 'biz-' + biz.id;
     }
-    line.append(heading);
-    article.append(line);
+    const facts = node('ul', null, 'facts');
+    const state = node('p', null, 'state');
     if (places) {
-      line.append(node('span', text(checked ? 'checked' : 'listed'), checked ? 'badge checked' : 'badge'));
-      article.append(node('p', join(area, cat)));
+      article.classList.add('place');
+      article.id = 'biz-' + biz.id;
+      article.append(heading);
+      const location = join(area, !$('#category')?.value && cat);
+      if (location) article.append(node('p', location, 'where'));
       if (biz.ask) article.append(node('p', text('ask', { roles: biz.ask })));
-      article.append(node('p', join(biz.jobs ? count('job', biz.jobs) : text('no_jobs'),
-        text(biz.contact ? 'contact' : 'no_contact')), 'meta'));
+      facts.append(node('li', biz.jobs ? count('job', biz.jobs) : text('no_jobs')),
+        node('li', text(biz.contact ? 'contact' : 'no_contact')));
+      state.textContent = checked && biz.checked_on ? text('checked_on', { date:posted(biz.checked_on) }) :
+        text(checked ? 'checked' : 'listed');
     } else {
+      article.classList.add('job');
       const button = node('button');
       button.dataset.save = item.id;
-      line.append(button);
+      line.append(heading, button);
+      const location = node('p', null, 'where');
+      for (const part of [biz.name, area, savedPage && text(code)].filter(Boolean)) {
+        if (location.childNodes.length) location.append(', ');
+        location.append(node('span', part));
+      }
+      article.append(line, location, node('p', salary(item, currency), 'pay'));
       const need = item.needs?.find(k => Object.hasOwn(strings, k));
-      article.append(node('p', join(biz.name, area, savedPage && text(code))),
-        node('strong', salary(item, currency)),
-        node('p', join(item.status === 'old' && text('old'), need && text(need),
-          strings[item.hours], posted(item.posted)), 'meta'));
+      if (strings[item.hours]) facts.append(node('li', text(item.hours)));
+      if (need) facts.append(node('li', text(need)));
+      const date = posted(item.posted);
+      state.textContent = item.closes ? deadline(item.closes) : join(text(item.status === 'open' ? 'hiring' : item.status),
+        item.status !== 'closed' && date && text(item.posted.length === 10 ? 'posted_on' : 'posted_in', { date }));
     }
+    if (facts.children.length) article.append(facts);
+    article.append(state);
     if (trip) article.append(node('p', tripText(trip), 'meta'));
     return article;
   }
@@ -342,7 +370,7 @@
       if (savedPage && !saved.has(j.id)) return false;
       if (!jobs && params.has('has-contact') && !r.biz.contact) return false;
       if ((cat && j.cat !== cat) || (area && r.district !== area) || !words.every(w => r.words.includes(w))) return false;
-      if (jobs && ((params.has('published') && !Number.isFinite(j.lo) && !Number.isFinite(j.hi)) ||
+      if (jobs && ((params.has('published') && !j.pay_raw && !Number.isFinite(j.lo) && !Number.isFinite(j.hi)) ||
         (pay && (!Number.isFinite(j.lo) || j.lo < Number(pay))) ||
         (params.has('recent') && j.status === 'old') ||
         (params.has('entry') && !j.needs?.includes('no_experience')))) return false;
@@ -364,8 +392,14 @@
     }
     if (token !== request) return;
     active = true;
-    const jobs = filter(data.flatMap(d => d.jobs), params, true);
+    const open = data.flatMap(d => d.jobs).filter(r => !r.item.closes || daysLeft(r.item.closes) >= 0);
+    const jobs = filter(open, params, true);
     const businesses = filter(data.flatMap(d => d.places), params, false);
+    if (places) {
+      const counts = new Map();
+      for (const { item } of open) counts.set(item.biz, (counts.get(item.biz) || 0) + 1);
+      for (const { biz } of businesses) biz.jobs = counts.get(biz.id) || 0;
+    }
     const matches = places ? businesses : jobs;
     const sort = params.get('sort');
     matches.sort((a, b) => compare(sort, a, b));
@@ -375,7 +409,16 @@
     const output = document.createDocumentFragment();
     for (const r of matches.slice((n - 1) * 50, n * 50)) output.append(row(r));
     if (savedPage && jobs.length < saved.size) output.append(node('p', text('missing')));
-    if (!matches.length && (!savedPage || !saved.size)) output.append(node('p', text(savedPage ? 'saved_empty' : 'empty')));
+    if (!matches.length && (!savedPage || !saved.size)) {
+      const category = params.get('category');
+      const bare = !places && !savedPage && category && [...params.keys()].every(k => k === 'category' || k === 'sort');
+      output.append(node('p', text(savedPage ? 'saved_empty' : bare ? 'no_vacancies' : 'empty')));
+      if (bare && businesses.length) {
+        const a = node('a', text('try_places', { places:count('place', businesses.length) }));
+        a.href = local(slug(side) + '/' + encodeURIComponent(category) + '/places');
+        output.append(a);
+      }
+    }
     if (pages > 1) {
       const nav = node('nav', null, 'row');
       for (const step of [-1, 0, 1]) {
@@ -398,7 +441,8 @@
       tabs[1].textContent = businesses.length;
     }
     if ($('#category') && !savedPage) {
-      $('main h1').textContent = !places && !$('#category').value ? text('all_jobs') : $('#category').selectedOptions[0].textContent;
+      $('main h1').textContent = !$('#category').value ? text(places ? 'all_places' : 'all_jobs') : $('#category').selectedOptions[0].textContent;
+      showScene($('#category').value);
     }
     status.textContent = join(count(places ? 'place' : 'job', matches.length),
       districts.has(from) && text('from', { area: districts.get(from) }));
@@ -406,12 +450,12 @@
     updateLinks(params);
     showFilters(params);
     if (!savedPage && !places && !tabs.length && businesses.length && params.has('q')) {
-      // The static catalogue has a Places page per category. An empty category searches them all.
+      // The fixture and older static pages may lack the Places tab.
       const next = new URLSearchParams(params);
       next.set('category', params.get('category') || '');
       for (const key of ['pay','published','recent','entry','sort']) next.delete(key);
       const a = node('a', text('matching_places', { n: businesses.length }), 'matching');
-      a.href = local(slug(side) + '/' + encodeURIComponent(businesses[0].item.cat) + '/places') + fragment(next);
+      a.href = local(slug(side) + '/jobs/places') + fragment(next);
       results.prepend(a);
     }
     if (focus) {
@@ -431,14 +475,16 @@
       const el = $('#' + id);
       const label = el.selectedOptions?.[0]?.textContent || el.labels[0].textContent.trim();
       const value = id === 'pay' ? label + ' ' + el.value : label;
-      const button = node('button', value + ' ×');
+      const filter = node('span');
+      const button = node('button', '×');
       button.setAttribute('aria-label', text('remove') + ' ' + value);
       button.addEventListener('click', () => {
         if (el.type === 'checkbox') el.checked = false;
         else el.value = '';
         apply();
       });
-      group.append(button);
+      filter.append(node('span', value), button);
+      group.append(filter);
     }
     if (group.childElementCount) panel.after(group);
   }
@@ -482,8 +528,179 @@
   addEventListener('storage', e => {
     if (!e.key || e.key === savedKey || e.key === originKey) sync();
   });
-  addEventListener('pageshow', e => { if (e.persisted) sync(); });
+  let calendarDay;
+  function refreshDeadlines() {
+    const today = new Date().toDateString();
+    if (today === calendarDay) return;
+    calendarDay = today;
+    let expired = false;
+    for (const el of all('p.state[data-closes]')) {
+      el.textContent = deadline(el.dataset.closes);
+      if (daysLeft(el.dataset.closes) < 0) {
+        const entry = el.closest('.entry');
+        if (entry) {
+          entry.hidden = true;
+          expired = true;
+        }
+      }
+    }
+    if (results && (expired || active)) render();
+  }
+  refreshDeadlines();
+  addEventListener('pageshow', e => { if (e.persisted) { sync(); refreshDeadlines(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDeadlines(); });
   navigate(false);
   if (results && !savedPage && from && !location.hash) render();
   document.documentElement.classList.add('js');
+
+  const hero = $('.hero h1');
+  if (hero) {
+    const name = side === 'nl' ? 'Sint Maarten' : 'Saint-Martin';
+    if (hero.textContent.endsWith(name)) hero.replaceChildren(hero.textContent.slice(0, -name.length), node('span', name));
+  }
+
+  // The first frame is a complete picture. Only replace it once all three views decode.
+  let scene = $('.scene[data-scene]');
+  let still = scene?.querySelector('img');
+  function showScene(key) {
+    if (key === scene?.dataset.scene || (!key && !scene)) return;
+    if (!key) {
+      dispose?.();
+      dispose = null;
+      scene.remove();
+      scene = still = null;
+      return;
+    }
+    if (!scene) {
+      scene = node('div', null, 'scene');
+      scene.setAttribute('aria-hidden', 'true');
+      still = new Image(960, 480);
+      still.alt = '';
+      scene.append(still);
+      $('main h1').before(scene);
+    }
+    scene.dataset.scene = key;
+    still.src = new URL('scenes/' + encodeURIComponent(key) + '.svg', root);
+    mount();
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
+  let dispose;
+  async function mount() {
+    dispose?.();
+    dispose = null;
+    if (!still || reduce.matches || !still.animate || !self.IntersectionObserver || navigator.connection?.saveData) return;
+    const key = scene.dataset.scene;
+    const control = new AbortController();
+    const options = { signal:control.signal, passive:true };
+    const camera = document.createElement('div');
+    camera.className = 'camera';
+    const planes = ['far','subject','near'].map(part => {
+      const plane = new Image();
+      plane.className = 'plane ' + part;
+      plane.src = still.src + '#' + part;
+      camera.append(plane);
+      return plane;
+    });
+    dispose = () => {
+      control.abort();
+      camera.remove();
+      still.hidden = false;
+    };
+    try { await Promise.all(planes.map(img => img.decode())); }
+    catch { return; }
+    if (control.signal.aborted) return;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    function svg(tag, attributes) {
+      const el = document.createElementNS(ns, tag);
+      for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+      return el;
+    }
+    const title = svg('svg', {class:'lettering', viewBox:'0 0 960 480'});
+    const labels = {
+      home:'SXM', it:'TECH', airport:'AVIATION', hotel:'HOTELS|HÔTELS', food:'FOOD|CUISINE',
+      retail:'SHOPS|MAGASINS', marine:'MARINE|MER', tourism:'TOURS|TOURISME', construction:'BUILD|BÂTIMENT',
+      trades:'REPAIR|ATELIER', office:'OFFICE|BUREAU', sales:'MEDIA|MÉDIAS', transport:'TRANSIT|TRANSPORT',
+      security:'SECURITY|SÉCURITÉ', government:'PUBLIC', health:'HEALTH|SANTÉ', education:'SCHOOL|ÉCOLE',
+      beauty:'BEAUTY|BEAUTÉ', cleaning:'CLEAN|ENTRETIEN', other:'WORK|MÉTIERS'
+    };
+    const names = labels[key]?.split('|') || [];
+    const label = names[lang === 'fr' ? 1 : 0] || names[0] || '';
+    const path = svg('path', {id:'arc', d:key === 'it' ? 'M30 212 Q480 60 930 212' : 'M30 185 Q480 15 930 185', fill:'none'});
+    const letters = svg('textPath', {href:'#arc', startOffset:'50%', 'text-anchor':'middle'});
+    letters.textContent = label;
+    const text = svg('text', {textLength:Math.min(600, label.length * 66), lengthAdjust:'spacingAndGlyphs'});
+    text.append(letters);
+    title.append(path, text);
+    if (['sales','cleaning','other','food'].includes(key)) camera.append(title);
+    else planes[1].before(title);
+    scene.append(camera);
+    still.hidden = true;
+
+    const moves = {
+      hotel:["translateY(-4%)", "scaleX(1.34)"], food:["translateX(-13%)"], retail:["scale(1.06)", "scaleX(1.5)"],
+      marine:["translate(17%, -5%)"], tourism:["translate(16%, -3.4%)"], construction:["translateX(9%) rotate(-3deg)"],
+      trades:['rotate(-10deg)', 'translateY(-22%)'], office:['perspective(800px) rotateY(-55deg)'],
+      sales:['scale(1.1)', 'scale(1.38)'], transport:['translateX(-48%)'], security:['rotate(-46deg)'],
+      government:['translateY(-25%)'], health:['rotate(12deg)'], education:['scale(1.08)', 'translateY(15%)'],
+      beauty:['perspective(850px) rotateY(24deg)'], cleaning:['translateX(52%)'], other:['scale(1.08)', 'translateY(-35%)']
+    };
+    const [action, foreground] = moves[key] || [];
+    const ends = ['scale(1.07) translateY(-1%)',
+      action || (key === 'airport' ? 'translateY(22%) rotate(8deg) scale(.6)' :
+      key === 'home' ? 'translateX(-13%) scale(1.06)' : 'rotateY(-6deg) translateY(-3%) scale(1.12)'),
+      foreground || 'scale(1.18) translateY(3%)', 'scale(.82) translateY(4%)'];
+    const timeline = self.ScrollTimeline && new ScrollTimeline({source:document.scrollingElement});
+    const tracks = [...planes, title].map((element, i) => {
+      const animation = element.animate([{transform:'none'}, {transform:ends[i]}], timeline ?
+        {timeline, rangeStart:'0px', rangeEnd:Math.round(innerHeight * .65) + 'px', fill:'both'} : {duration:1000, fill:'both'});
+      if (!timeline) animation.pause();
+      return animation;
+    });
+    let frame = 0;
+    function scroll() {
+      if (frame || document.hidden) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const time = Math.max(0, Math.min(1000, scrollY / (innerHeight * .65) * 1000));
+        for (const animation of tracks) animation.currentTime = time;
+      });
+    }
+    if (!timeline) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          addEventListener('scroll', scroll, options);
+          scroll();
+        } else removeEventListener('scroll', scroll);
+      });
+      observer.observe(scene);
+      control.signal.addEventListener('abort', () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+      });
+    }
+    if (!fine.matches) return;
+    const lens = document.createElement('div');
+    lens.className = 'lens';
+    camera.append(lens);
+    let lastMove = -Infinity;
+    function point(event) {
+      if (event.pointerType === 'touch') return;
+      const active = event.type === 'pointermove';
+      // Let the compositor interpolate between samples, even on high-rate mice.
+      if (active && event.timeStamp - lastMove < 32) return;
+      lastMove = active ? event.timeStamp : -Infinity;
+      const box = scene.getBoundingClientRect();
+      const x = active ? (event.clientX - box.left) / box.width - .5 : 0;
+      const y = active ? (event.clientY - box.top) / box.height - .5 : 0;
+      camera.classList.toggle('tracking', active);
+      camera.style.transform = active ? 'perspective(900px) scale(1.07) rotateY(' + x*8 + 'deg) rotateX(' + -y*8 + 'deg)' : '';
+      lens.style.transform = active ? 'translate(' + x*250 + '%, ' + y*125 + '%)' : '';
+    }
+    scene.addEventListener('pointermove', point, options);
+    scene.addEventListener('pointerleave', point, options);
+  }
+  reduce.addEventListener('change', mount);
+  mount();
 })();
