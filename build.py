@@ -619,7 +619,7 @@ def where(*parts):
 
 
 CREDITS = {
-    'en': 'Business data: INSEE Sirene (Licence Ouverte) and © OpenStreetMap contributors (ODbL). Listings marked "Listed" have not been checked by us yet.',
+    'en': 'Business data: INSEE Sirene (Licence Ouverte) and © OpenStreetMap contributors (ODbL). Listings marked "Listed" have not been checked by me yet.',
     'fr': 'Données : INSEE Sirene (Licence Ouverte) et © contributeurs OpenStreetMap (ODbL). Les fiches « Répertorié » n’ont pas encore été vérifiées.',
 }
 

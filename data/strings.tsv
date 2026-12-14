@@ -14,8 +14,8 @@ copy	Copy this link	Copiez ce lien
 storage	Storage unavailable. Changes last only on this page.	Stockage indisponible. Les modifications restent sur cette page uniquement.
 saved_empty	No saved jobs yet. Save a vacancy to find it here.	Aucune offre enregistrée. Enregistrez une offre pour la retrouver ici.
 missing	Some saved jobs are no longer available.	Certaines offres enregistrées ne sont plus disponibles.
-home	Find work in {side}	Trouver un emploi à {side}
-category	Type of work	Domaine
+home	Find jobs in {side}	Trouver un emploi à {side}
+category	Types of jobs	Types d’emploi
 all_categories	All categories	Tous les domaines
 all_jobs	All vacancies	Toutes les offres
 listing_type	Listing type	Type d’annonce
@@ -137,7 +137,7 @@ matching_places	See places to ask ({n})	Voir les établissements ({n})
 list_job	List a job?	Publier une offre ?
 dm_instagram	DM @mv.lls on Instagram	Écrivez à @mv.lls sur Instagram
 posted_on	posted {date}	publiée le {date}
-checked_on	Checked by us on {date}	Vérifié par nos soins le {date}
+checked_on	Checked by me on {date}	Vérifié par moi le {date}
 privacy_note	No accounts and no tracking. Saved jobs stay on this device.	Pas de compte, aucun suivi. Les offres enregistrées restent sur cet appareil.
 og_alt	SXM Jobs: jobs and workplaces in St. Martin	SXM Jobs : emplois et entreprises à Saint-Martin
 posted_in	posted in {date}	publiée en {date}
@@ -161,8 +161,8 @@ older_many	{n} older	{n} plus anciennes
 per_hour	{pay} per hour	{pay} de l’heure
 per_year	{pay} per year	{pay} par an
 unverified_job	Unverified	Non vérifiée
-safety_note	We could not confirm who posted this job. Never pay to apply, and meet in a public place.	Nous n’avons pas pu confirmer qui a publié cette offre. Ne payez jamais pour postuler et donnez rendez-vous dans un lieu public.
-never_pay	We never charge job seekers. Never pay to apply.	Nous ne faisons jamais payer les candidats. Ne payez jamais pour postuler.
+safety_note	I could not confirm who posted this job. Never pay to apply, and meet in a public place.	Je n’ai pas pu confirmer qui a publié cette offre. Ne payez jamais pour postuler et donnez rendez-vous dans un lieu public.
+never_pay	I never charge job seekers. Never pay to apply.	Je ne fais jamais payer les candidats. Ne payez jamais pour postuler.
 nesc_employer	Posted through NESC (employer not named)	Publiée via le NESC (employeur non nommé)
 nesc_how	NESC, the government employment centre, lists this job without the employer’s name. Apply through NESC by email, by phone or at its office, and it passes your application on.	Le NESC, le service public de l’emploi de Sint Maarten, publie cette offre sans le nom de l’employeur. Postulez auprès du NESC par e-mail, par téléphone ou à son bureau : il transmet votre candidature.
 agency	Recruitment agency	Agence de recrutement
@@ -175,10 +175,10 @@ terms	Terms and disclaimer	Conditions et avertissement
 employers_email	Employers: email {email}	Employeurs : écrivez à {email}
 about_intro	SXM Jobs is a free list of vacancies and workplaces on both sides of St. Martin, made by Myths, who lives on the island. It has no accounts, no ads and no tracking.	SXM Jobs est une liste gratuite d’offres d’emploi et d’employeurs des deux côtés de Saint-Martin, créée par Myths, qui vit sur l’île. Pas de compte, pas de publicité, aucun suivi.
 about_how_h	How listings are collected	D’où viennent les annonces
-about_how	Vacancies come from public job boards, employer websites, the NESC portal, France Travail and public job groups. Each listing links to its original posting and says when we last saw it live. Business details come from the INSEE Sirene register and OpenStreetMap; businesses marked “Checked” have a contact we confirmed on their own website.	Les offres viennent de sites d’emploi publics, de sites d’employeurs, du portail du NESC, de France Travail et de groupes d’emploi publics. Chaque annonce renvoie à l’offre d’origine et indique quand nous l’avons vue en ligne pour la dernière fois. Les données des entreprises viennent du répertoire INSEE Sirene et d’OpenStreetMap ; les entreprises « Vérifiées » ont un contact que nous avons confirmé sur leur propre site.
+about_how	Vacancies come from public job boards, employer websites, the NESC portal, France Travail and public job groups. Each listing links to its original posting and says when I last saw it live. Business details come from the INSEE Sirene register and OpenStreetMap; businesses marked “Checked” have a contact I confirmed on their own website.	Les offres viennent de sites d’emploi publics, de sites d’employeurs, du portail du NESC, de France Travail et de groupes d’emploi publics. Chaque annonce renvoie à l’offre d’origine et indique quand je l’ai vue en ligne pour la dernière fois. Les données des entreprises viennent du répertoire INSEE Sirene et d’OpenStreetMap ; les entreprises « Vérifiées » ont un contact que j’ai confirmé sur leur propre site.
 about_check_h	How listings are checked	Comment les annonces sont vérifiées
-about_check	Every week we open each posting again, close the ones that have ended and mark older ones. Listings we could not confirm are marked “Unverified”.	Chaque semaine, nous rouvrons chaque annonce, clôturons celles qui sont terminées et signalons les plus anciennes. Les annonces que nous n’avons pas pu confirmer portent la mention « Non vérifiée ».
-privacy_body	SXM Jobs has no accounts, no cookies, no analytics and no third-party scripts. Jobs you save and the starting area you choose stay in your browser’s storage on this device; we never receive them. Links to other websites, phone numbers and WhatsApp open those services, which have their own privacy rules.	SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées et le point de départ choisi restent dans le stockage de votre navigateur, sur cet appareil ; nous ne les recevons jamais. Les liens vers d’autres sites, les numéros de téléphone et WhatsApp ouvrent ces services, qui ont leurs propres règles de confidentialité.
+about_check	Every week I open each posting again, close the ones that have ended and mark older ones. Listings I could not confirm are marked “Unverified”.	Chaque semaine, je rouvre chaque annonce, clôture celles qui sont terminées et signale les plus anciennes. Les annonces que je n’ai pas pu confirmer portent la mention « Non vérifiée ».
+privacy_body	SXM Jobs has no accounts, no cookies, no analytics and no third-party scripts. Jobs you save and the starting area you choose stay in your browser’s storage on this device; I never receive them. Links to other websites, phone numbers and WhatsApp open those services, which have their own privacy rules.	SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées et le point de départ choisi restent dans le stockage de votre navigateur, sur cet appareil ; je ne les reçois jamais. Les liens vers d’autres sites, les numéros de téléphone et WhatsApp ouvrent ces services, qui ont leurs propres règles de confidentialité.
 terms_body	Listings are copied in short form from public sources and may be out of date or wrong. Always check the original posting and the employer before you share personal details. SXM Jobs is not an employer or a recruitment agency and does not take part in hiring.	Les annonces sont reprises en résumé depuis des sources publiques et peuvent être dépassées ou inexactes. Vérifiez toujours l’annonce d’origine et l’employeur avant de communiquer vos informations personnelles. SXM Jobs n’est ni un employeur ni une agence de recrutement et ne participe pas aux embauches.
 terms_scam	Scam warning: a real employer never asks you to pay for an application, training, a uniform or a work permit before you start. If someone does, stop and report the listing.	Attention aux arnaques : un vrai employeur ne vous demande jamais de payer une candidature, une formation, un uniforme ou un permis de travail avant l’embauche. Si quelqu’un le fait, arrêtez tout et signalez l’annonce.
 report	Report or remove a listing: email {email} or send a DM to @mv.lls on Instagram.	Signaler ou retirer une annonce : écrivez à {email} ou envoyez un message à @mv.lls sur Instagram.
@@ -189,7 +189,7 @@ desc_job	{title} at {employer}, {area}. {pay}. {state}.	{title} chez {employer},
 desc_biz	{name}: {cat} in {area}. {jobs}.	{name} : {cat} à {area}. {jobs}.
 desc_guide	How to apply for a job in St. Martin: a short CV, what to say on WhatsApp, by email or in person, and what to bring.	Comment postuler à Saint-Martin : un CV court, quoi dire sur WhatsApp, par e-mail ou en personne, et quoi apporter.
 desc_saved	Jobs you saved on this device. Nothing is sent anywhere.	Les offres enregistrées sur cet appareil. Rien n’est envoyé.
-root_title	SXM Jobs: find work on St. Martin	SXM Jobs : trouver un emploi à Saint-Martin
+root_title	SXM Jobs: find jobs in St. Martin	SXM Jobs : trouver un emploi à Saint-Martin
 final_call	Final call	Derniers jours
 checked_date	Checked	Vérifiée
 posted_date	Posted	Publiée
