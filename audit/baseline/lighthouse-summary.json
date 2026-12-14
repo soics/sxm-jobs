@@ -1,0 +1,66 @@
+[
+ {
+  "page": "home",
+  "url": "/sxm-jobs/",
+  "lighthouse": "13.8.0",
+  "scores": {
+   "performance": 100,
+   "accessibility": 100,
+   "best-practices": 100,
+   "seo": 92,
+   "agentic-browsing": 50
+  },
+  "LCP_s": 1.28,
+  "CLS": 0,
+  "TBT_ms": 26,
+  "bytes_KiB_uncompressed_local": 144
+ },
+ {
+  "page": "jobs",
+  "url": "/sxm-jobs/en/sint-maarten/jobs/",
+  "lighthouse": "13.8.0",
+  "scores": {
+   "performance": 92,
+   "accessibility": 99,
+   "best-practices": 100,
+   "seo": 92,
+   "agentic-browsing": 21
+  },
+  "LCP_s": 2.82,
+  "CLS": 0.117,
+  "TBT_ms": 4,
+  "bytes_KiB_uncompressed_local": 304
+ },
+ {
+  "page": "detail",
+  "url": "/sxm-jobs/en/job/005099ec/",
+  "lighthouse": "13.8.0",
+  "scores": {
+   "performance": 100,
+   "accessibility": 100,
+   "best-practices": 100,
+   "seo": 92,
+   "agentic-browsing": 50
+  },
+  "LCP_s": 0.75,
+  "CLS": 0.032,
+  "TBT_ms": 0,
+  "bytes_KiB_uncompressed_local": 100
+ },
+ {
+  "page": "employer",
+  "url": "/sxm-jobs/en/business/actual-group/",
+  "lighthouse": "13.8.0",
+  "scores": {
+   "performance": 100,
+   "accessibility": 98,
+   "best-practices": 100,
+   "seo": 92,
+   "agentic-browsing": 50
+  },
+  "LCP_s": 0.75,
+  "CLS": 0,
+  "TBT_ms": 0,
+  "bytes_KiB_uncompressed_local": 100
+ }
+]

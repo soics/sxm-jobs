@@ -1,0 +1,80 @@
+{
+ "pages": 2396,
+ "sitemap_urls": 1703,
+ "summary": {
+  "description just repeats title": 844,
+  "empty href": 1,
+  "year-only 'posted in YYYY' date": 36,
+  "raw '.0 Euros' pay text": 50,
+  "heading level skipped": 162,
+  "duplicate <title>": 763,
+  "duplicate meta description (x>3)": 1,
+  "page missing from sitemap": 692
+ }
+}
+
+## description just repeats title (844)
+   index.html
+   404.html
+   en/sint-maarten/index.html
+   en/sint-maarten/it/index.html
+   en/sint-maarten/it/places/index.html
+   en/sint-maarten/airport/index.html
+   en/sint-maarten/airport/places/index.html
+   en/sint-maarten/hotel/index.html
+
+## empty href (1)
+   404.html: 2
+
+## year-only 'posted in YYYY' date (36)
+   en/sint-maarten/airport/index.html
+   en/sint-maarten/hotel/index.html
+   en/sint-maarten/food/index.html
+   en/sint-maarten/office/index.html
+   en/sint-maarten/health/index.html
+   en/sint-maarten/jobs/index.html
+   en/job/82e6f377/index.html
+   en/job/0ab4f3e0/index.html
+
+## raw '.0 Euros' pay text (50)
+   en/job/e225fe6b/index.html
+   en/job/e398b154/index.html
+   en/job/ddb44be7/index.html
+   en/job/4421e52e/index.html
+   en/job/96141568/index.html
+   en/job/c02e8785/index.html
+   en/job/aa5b584a/index.html
+   en/job/d72cfa76/index.html
+
+## heading level skipped (162)
+   en/business/acq-caribbean/index.html: h1->h3
+   en/business/alina/index.html: h1->h3
+   en/business/american-university-of-the-caribbean/index.html: h1->h3
+   en/business/anykey-sales-n-v/index.html: h1->h3
+   en/business/beach-bar-unnamed/index.html: h1->h3
+   en/business/boomerang-boat-charters/index.html: h1->h3
+   en/business/brightstar-lottery/index.html: h1->h3
+   en/business/centrale-bank-van-curacao-sint-maarten/index.html: h1->h3
+
+## duplicate <title> (763)
+   x2: Find work in Sint Maarten – SXM Jobs
+   x2: Red Coat (passenger service) – Delta Air Lines – SXM Jobs
+   x2: Agent, Passenger Service – Signature Aviation – SXM Jobs
+   x2: Ramp Agent – Princess Juliana International Airport (via Placement Net
+   x2: Aircraft Cleaner – via Placement Network – SXM Jobs
+   x2: Airport Dining Assistant Manager – GCG (airport catering) – SXM Jobs
+   x2: Greeter / Customer Agent – via St. Maarten Placement Network – SXM Job
+   x2: Finance Officer – GCG (via Placement Network) – SXM Jobs
+
+## duplicate meta description (x>3) (1)
+   x4: Government of Sint Maarten, Government & public in Philipsburg.
+
+## page missing from sitemap (692)
+   en/job/14266908/index.html
+   en/job/22715061/index.html
+   en/job/34580052/index.html
+   en/job/48561806/index.html
+   en/job/56695880/index.html
+   en/job/61988013/index.html
+   en/job/76169522/index.html
+   en/job/93783518/index.html
