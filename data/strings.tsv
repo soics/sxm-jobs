@@ -142,3 +142,9 @@ privacy_note	No accounts and no tracking. Saved jobs stay on this device.	Pas de
 og_alt	SXM Jobs: jobs and workplaces in St. Martin	SXM Jobs : emplois et entreprises à Saint-Martin
 posted_in	posted in {date}	publiée en {date}
 all_places	All places to ask	Toutes les entreprises
+seen_live	Checked live on {date}	Vérifiée en ligne le {date}
+source_on	View the original posting on {site}	Voir l’annonce d’origine sur {site}
+seen_group	Shared in a WhatsApp job group on {date}. Contact the employer to check it is still open.	Partagée dans un groupe WhatsApp d’emploi le {date}. Contactez l’employeur pour vérifier qu’elle est toujours ouverte.
+no_vacancies	No vacancies are listed in this field right now.	Aucune offre n’est publiée dans ce domaine pour le moment.
+try_places	See {places} you can ask directly	Voir {places} à contacter directement
+found_on	Found on {site}	Trouvée sur {site}

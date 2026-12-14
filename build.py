@@ -31,7 +31,8 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'
 e = html.escape
 
 BIZ_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'checked_on', 'source', 'flags']
-JOB_COLS = ['biz', 'title', 'cat', 'area', 'pay_raw', 'hours', 'status', 'posted', 'source', 'apply', 'flags']
+JOB_COLS = ['biz', 'title', 'cat', 'area', 'pay_raw', 'hours', 'status', 'posted', 'source', 'seen', 'apply', 'flags']
+GROUP_DAYS = 14   # a job seen only in a WhatsApp group is dropped this many days after it was seen
 IMPORT_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'employs', 'kind', 'source']
 OVERRIDE_COLS = ['id', 'field', 'value', 'note']
 
@@ -150,6 +151,10 @@ def job_status(r):
     s, f = r['status'].lower(), r['flags'].lower()
     if 'closed' in s:
         return 'closed'
+    if 'whatsapp' in r.get('source', '').lower():
+        seen = latest_day(r.get('seen') or r['posted'])
+        if not seen or (date.today() - seen).days > GROUP_DAYS:
+            return 'closed'
     age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r['posted'].lower())
     if age and int(age.group(1)) >= STALE_DAYS:
         return 'old'
@@ -324,6 +329,11 @@ def load_all():
             raise ValueError(f'jobs.tsv: unknown business {r["biz"]}')
         if r['cat'] not in cat_ids or not r['title'].strip() or not r['source'].strip():
             raise ValueError(f'jobs.tsv {r["title"]}: bad category, title or source')
+        if r['seen'] and not re.match(r'\d{4}-\d{2}-\d{2}$', r['seen']):
+            raise ValueError(f'jobs.tsv {r["title"]}: seen must be YYYY-MM-DD')
+        url = re.match(r'https?://[^/\s]+(/\S*)?', r['source'])
+        if url and 'closed' not in r['status'].lower() and len((url.group(1) or '/').strip('/')) < 2:
+            raise ValueError(f'jobs.tsv {r["title"]}: source must link to the posting itself, not a home page')
         jid = job_id(r['title'], b['name'])
         if jid in ids:
             raise ValueError(f'jobs.tsv: duplicate job {r["title"]} at {b["name"]}')
@@ -687,10 +697,10 @@ def build():
             'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted'],
                      'rows': [[j['id'], j['biz'], j['title'], j['cat'], j['district'], j['lo'], j['hi'], j['hours_id'],
                                j['needs'], j['state'], j['posted']] for j in js]},
-            'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page'],
+            'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
-                              ', '.join(b['ask_list']), b['employs'], int(b['page'])] for b in bs]}}))
+                              ', '.join(b['ask_list']), b['employs'], int(b['page']), b['checked_on']] for b in bs]}}))
     write('data/legacy.js', js_data('SXMJ_LEGACY', None, {
         **{'j-' + j['id']: f'en/job/{j["id"]}/' for j in jobs if j['side'] == 'nl'},
         'saved': 'en/saved/',
@@ -752,7 +762,8 @@ def build():
                         pg.scene = c['id'] if c else ''
                         chunk = items[(n - 1) * PER_PAGE:n * PER_PAGE]
                         if view == 'list':
-                            body = '\n'.join(job_row(pg, j, D) for j in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
+                            body = '\n'.join(job_row(pg, j, D) for j in chunk) or f'      <p>{e(t(L, "no_vacancies"))}</p>' + (
+                                f'\n      <p><a href="{e(pg.link(base + "places/"))}">{e(t(L, "try_places", places=count(L, "place", len(cb))))}</a></p>' if c and cb else '')
                             status = count(L, 'job', len(items))
                             sort = options([('new', t(L, 'new')), ('pay', t(L, 'pay')), ('nearest', t(L, 'nearest'))])
                         else:
@@ -814,7 +825,7 @@ def build():
       <p class="where">{where(e(area), SIDE_NAME[j['side']])}</p>
       {journey_box({**b, 'district': j['district']})}
     </section>
-    <section>{source_link(L, j['source'])}</section>
+    <section class="source">{job_source(L, j)}</section>
   </article>'''
             write(pg.path + 'index.html', shell(pg, f'{j["title"]} – {b["name"]}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
                                                 desc=f'{j["title"]} at {b["name"]}, {area or SIDE_NAME[j["side"]]}. {salary("en", j)}.'))
@@ -908,6 +919,19 @@ def source_link(L, src):
     if web:
         return f'<a href="{e(web[0]["href"])}" rel="noreferrer">{e(t(L, "source"))}</a>'
     return f'<p class="meta">{e(t(L, "source"))}: {e(src)}</p>' if src else ''
+
+
+def job_source(L, j):
+    """Where the posting came from and when it was last seen live, on separate lines."""
+    if 'whatsapp' in j['source'].lower():
+        return f'<p>{e(t(L, "seen_group", date=fmt_date(L, j["seen"] or j["posted"])))}</p>'
+    web = [c for c in (contacts(j['source']) if j['source'] else []) if c['kind'] == 'website']
+    seen = f'<p class="state">{e(t(L, "seen_live", date=fmt_date(L, j["seen"])))}</p>\n      ' if j['seen'] else ''
+    if web:
+        host = re.sub(r'^www\.', '', re.match(r'https?://([^/]+)', web[0]['href']).group(1))
+        posting = re.match(r'https?://[^/\s]+/\S{2,}', j['source'])   # a bare domain is only the site, not the posting
+        return f'{seen}<a href="{e(web[0]["href"])}" rel="noreferrer">{e(t(L, "source_on" if posting else "found_on", site=host))}</a>'
+    return f'{seen}<p class="meta">{e(t(L, "source"))}: {e(j["source"])}</p>'
 
 
 V1_GROUPS = {   # v1 group anchors -> v2 categories, for old shared links
