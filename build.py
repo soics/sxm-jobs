@@ -493,8 +493,7 @@ OG_LOCALE = {'en': 'en_US', 'fr': 'fr_FR'}
 
 def social(pg, title, desc):
     """Open Graph and Twitter card tags. The image is the most specific one that exists in web/og/."""
-    names = [f'{pg.lang}-{SIDE_SLUG[pg.side]}-{pg.scene}.png', f'{pg.lang}-{SIDE_SLUG[pg.side]}.png', 'default.png'] if pg.scene else \
-            [f'{pg.lang}-{SIDE_SLUG[pg.side]}.png', 'default.png']
+    names = [f'{pg.lang}-{SIDE_SLUG[pg.side]}-{pg.scene or "home"}.png', f'{pg.lang}-{SIDE_SLUG[pg.side]}-home.png']   # tools/og_images.cjs
     img = next((n for n in names if (WEB / 'og' / n).exists()), '')
     tags = [('og:site_name', 'SXM Jobs'), ('og:type', 'website'), ('og:title', title), ('og:description', desc),
             ('og:url', SITE_URL + pg.path), ('og:locale', OG_LOCALE[pg.lang])]
