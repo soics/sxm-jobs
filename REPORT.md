@@ -25,6 +25,7 @@ Written by Claude. Codex built the Phase 3 design draft and the search-card upda
   - The root page is now its own landing page: "Land your next job." with the search box on top of a golden-hour picture.
   - On strong phones and computers, scrolling flies you down through the clouds to the Princess Juliana runway, and it turns to night at touchdown.
   - The sky starts from the real time in St. Martin.
+  - On the first visit, a short split-flap sign reads "SXM → YOUR NEXT JOB" (at most 1.2 seconds; any key or tap skips it).
 - **Phase 5, checks.** One test file (`tests/qa.mjs`) checks every page type in English and French:
   - 7 screen widths
   - no console errors
@@ -92,7 +93,6 @@ Lighthouse scores are performance / accessibility / best practices / SEO. SEO is
 
 ## 6. What's not done and why
 
-- **Loading intro** (a 1-second "SXM → YOUR NEXT JOB" split-flap on the first visit): not built. It is decoration, and it is Codex's area. Codex can add it with the final art pass.
 - **3D art pass:** the scene is a working first version. Codex leads visuals and should review and polish it.
 - **Frame rate on a real phone or graphics card:** not measured. This laptop has no graphics card.
 - **AVIF poster:** only WebP. This laptop's image tool cannot write AVIF. WebP works in every current browser.
