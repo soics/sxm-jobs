@@ -275,3 +275,7 @@ table { font-variant-numeric:tabular-nums }
 .warn { border-left:4px solid var(--coral); background:var(--tint); padding:.7rem 1rem; margin:.8rem 0; border-radius:0 6px 6px 0 }
 .scam { color:var(--flap-ink); margin-bottom:1rem }
 .detail strong.unknown { font-weight:400; color:var(--muted) }
+/* Phase 6: the 404 game sits below the helpful links. */
+.game { margin-top:3rem; border-top:1px solid var(--line); padding-top:1.5rem }
+.game canvas { display:block; width:100%; height:auto; border-radius:8px; image-rendering:pixelated }
+.game [data-hold] { min-width:44px; min-height:44px; font:400 1.1rem/1 var(--mono); touch-action:none }

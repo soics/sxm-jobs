@@ -791,7 +791,7 @@ def build():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for f in ('style.css', 'app.js', 'travel.js'):
+    for f in ('style.css', 'app.js', 'travel.js', 'game404.js'):
         shutil.copy(WEB / f, OUT / f)
     shutil.copytree(WEB / 'fonts', OUT / 'fonts')
     shutil.copytree(WEB / 'icons', OUT / 'icons')
@@ -1185,9 +1185,20 @@ def not_found():
     <{'h1' if L == 'en' else 'h2'}>{e(t(L, 'not_found'))}</{'h1' if L == 'en' else 'h2'}>
     <p>{e(t(L, 'not_found_hint'))}</p>
     <div class="row">{''.join(f'<a class="primary" href="{BASE}{L}/{SIDE_SLUG[s]}/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)}</div>
-  </section>''' for L in LANGS) + '\n  </div>'
+  </section>''' for L in LANGS) + '''
+  <section class="game" hidden data-js aria-labelledby="game-h">
+    <h2 id="game-h">Land the plane <span lang="fr">/ Posez l’avion</span></h2>
+    <canvas tabindex="0" width="640" height="240" aria-label="Arrow keys: up and down to pitch, left and right for speed. / Flèches : haut et bas pour l’assiette, gauche et droite pour la vitesse."></canvas>
+    <p role="status"></p>
+    <div class="row">
+      <button data-start class="primary">Play <span lang="fr">/ Jouer</span></button>
+      <button data-hold="up" aria-label="Nose up / Cabrer">▲</button><button data-hold="down" aria-label="Nose down / Piquer">▼</button>
+      <button data-hold="slower" aria-label="Slower / Moins vite">−</button><button data-hold="faster" aria-label="Faster / Plus vite">+</button>
+    </div>
+  </section>
+  </div>'''
     # absolute links: a 404 can be served at any depth
-    return shell(pg, 'Page not found', main, 'en/saint-martin/', desc=t('en', 'not_found_hint')).replace('href="style.css"', f'href="{BASE}style.css"') \
+    return shell(pg, 'Page not found', main, 'en/saint-martin/', desc=t('en', 'not_found_hint'), extra_head='<script defer src="game404.js"></script>').replace('href="style.css"', f'href="{BASE}style.css"') \
         .replace('src="', f'src="{BASE}').replace('href="en/', f'href="{BASE}en/').replace('href="fr/', f'href="{BASE}fr/') \
         
 
