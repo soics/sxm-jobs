@@ -9,7 +9,7 @@
     ]
   },
   "src/hero/main.js": {
-    "file": "assets/main-DHSyAi8l.js",
+    "file": "assets/main-Dr3W5hSc.js",
     "name": "main",
     "src": "src/hero/main.js",
     "isEntry": true,
@@ -31,7 +31,7 @@
     "src": "src/hero/models/shadow.webp"
   },
   "src/hero/scene.js": {
-    "file": "assets/scene-sZLcywu4.js",
+    "file": "assets/scene-B8FF5uHz.js",
     "name": "scene",
     "src": "src/hero/scene.js",
     "isDynamicEntry": true,
@@ -48,12 +48,12 @@
     ]
   },
   "src/hero/story.js": {
-    "file": "assets/story-BjMx9DQq.js",
+    "file": "assets/story-C30X3r91.js",
     "name": "story",
     "src": "src/hero/story.js",
     "isDynamicEntry": true,
     "css": [
-      "assets/story-B8BdfON3.css"
+      "assets/story-BCB-Bb-C.css"
     ]
   }
 }

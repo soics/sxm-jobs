@@ -1,7 +1,8 @@
 // The home hero: a scroll-driven landing at Princess Juliana, drawn like a travel poster.
 // Above the clouds in profile -> down through the deck -> a close flyover with the gear coming down ->
 // the low pass over Maho Beach (a dolly zoom, the crowd hopping, the jet's shadow on the sand) -> touchdown ->
-// rollout at dusk -> a push-in on the arrivals board on the terminal, painted from the page's own board (board.js).
+// rollout at dusk -> a long-lens look back at the jet before the lit terminal -> a push-in on the arrivals
+// board on the terminal, painted from the page's own board (board.js).
 // The jet and the island are Blender models (tools/hero/airliner.py, maho.py) repainted here with a
 // three-tone toon ramp, one sun and a hemisphere fill. Fog, grain and the jet's shadow live in materials.
 import {
@@ -46,7 +47,8 @@ const BEATS = [
   [.71,  3,  0, 1, 42, .12, .14, -.45, .78, .05],
   [.80,  4,  0, 1, 43, .12, .15, -.4,  .62, .25],
   [.89,  0,  0, 1, 40, .06, .12,  .3,  .32, .6],
-  [1,    0,  0, 1, 46, 0,   .2,   .42, .72, .8],
+  [.94,  0,  0, 1, 26, .12, .1,   .38, .55, .7],
+  [1,    0,  0, 1, 46, 0,   .25,  .42, .72, .8],
 ];
 
 export async function start(cine, canvas, context, signal, stop) {
@@ -467,9 +469,11 @@ export async function start(cine, canvas, context, signal, stop) {
     // Portrait screens keep at least ~90% of the beat's horizontal view and pull the composition to the centre.
     const aspect = W / H;
     camera.fov = Math.max(lens, 2 * Math.atan(Math.tan(lens * .45 * Math.PI / 180) / aspect) * 180 / Math.PI);
-    // The last push-in stops where the whole arrivals board still fits across the screen (portrait backs off).
+    // The last push-in stops where the whole arrivals board fits in 94% of the width and 56% of the height,
+    // so phones get the board edge to edge and wide screens keep it clear of the header and the search.
     if (shown > .9) {
-      const fit = BOARD.w / (1.6 * aspect * Math.tan(camera.fov * Math.PI / 360)), d = cam.distanceTo(target);
+      const tan = 2 * Math.tan(camera.fov * Math.PI / 360);
+      const fit = Math.max(BOARD.w / (.94 * aspect * tan), BOARD.h / (.56 * tan)), d = cam.distanceTo(target);
       if (d < fit) cam.sub(target).multiplyScalar(MathUtils.lerp(1, fit / d, smooth(.9, .96, shown))).add(target);
     }
     camera.position.copy(cam);

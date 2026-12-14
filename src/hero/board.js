@@ -67,17 +67,17 @@ export function terminal(keep, grain, haze) {
   // Repaint once the display face is ready (it is usually cached by the time the scene loads).
   document.fonts?.load('800 62px Unbounded').then(() => { paint(g, list, open); map.needsUpdate = true; }, () => {});
 
-  // Two quads in one geometry. kind 0: the board plus a 3 m glow margin, facing +X. kind 1: the concourse
+  // Three quads in one geometry. kind 0: the board plus a 3 m glow margin, facing +X. kind 1: the concourse
   // glazing (x -156, z -455..-685, 1-13 m up), between the columns of tools/hero/maho.py airport().
+  // kind 2: the glazing's reflection on the apron (40 m out, just above the painted lines at 0.73 m).
   const pad = 3, B = BOARD, pos = [], uv = [], kind = [];
-  const quad = (x, y0, y1, z0, z1, k) => {
-    pos.push(x, y0, z0, x, y0, z1, x, y1, z1, x, y0, z0, x, y1, z1, x, y1, z0);
-    uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
-    kind.push(k, k, k, k, k, k);
+  const quad = (at, k) => {
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { pos.push(...at(u, v)); uv.push(u, v); kind.push(k); }
   };
-  // Glazing first: both quads skip the depth buffer, so draw order decides that the board covers the glass.
-  quad(-155.9, 1, 13, -455, -685, 1);
-  quad(B.x, B.y - B.h / 2 - pad, B.y + B.h / 2 + pad, B.z + B.w / 2 + pad, B.z - B.w / 2 - pad, 0);
+  // None of them write depth, so draw order decides that the board covers the glass.
+  quad((u, v) => [-155.8 + 40 * v, .76, -685 + 230 * u], 2);   // wound to face up
+  quad((u, v) => [-155.9, 1 + 12 * v, -455 - 230 * u], 1);
+  quad((u, v) => [B.x, B.y - B.h / 2 - pad + (B.h + 2 * pad) * v, B.z + B.w / 2 + pad - (B.w + 2 * pad) * u], 0);
   const geo = keep(new BufferGeometry());
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
@@ -115,6 +115,17 @@ export function terminal(keep, grain, haze) {
             // A warm spill of light on the fascia around the board.
             c = vec4(1., .62, .3, .5 * lit * exp(-1.4 * outD));
           }
+        } else if (vKind > 1.5) {
+          // The reflection, printed in three hard bands that shorten away from the facade, broken by the
+          // mullions, with an amber smear under the board.
+          vec2 m = vec2(1. - vUv.x, vUv.y) * vec2(230., 40.);
+          float aa = fwidth(m.x);
+          float mull = smoothstep(.16 + aa, .16, abs(fract(m.x / 2.6) - .5) * 2.6) * (1. - smoothstep(.2, .6, aa));
+          float pane = fract(sin(floor(m.x / 2.6) * 91.7) * 437.5);
+          float band = (step(m.y, 3.5 + 2. * pane) + step(m.y, 9. + 4. * pane) + step(m.y, 22.)) / 3.;
+          float smear = (1. - smoothstep(6., 9., abs(m.x - ${(-455 - B.z).toFixed(1)}))) * step(m.y, 14.);
+          vec3 glow = mix(vec3(.62, .32, .2), vec3(1., .66, .34), band);
+          c = vec4(mix(glow, vec3(1., .55, .2), smear * .6), lit * (.42 * band + .2 * smear) * (1. - .45 * mull));
         } else {
           // Lit glazing: 2.6 m mullions, two transoms, warmer and brighter toward the floor.
           vec2 m = vUv * vec2(230., 12.);

@@ -39,5 +39,10 @@
 .sound[aria-pressed="true"]::after { content:" · ON"; color:var(--mandarin-soft) }
 .sound:focus-visible { outline:3px solid var(--mandarin); outline-offset:2px }
 
-@media (max-width:600px) { .alt { width:4rem; height:36svh } .alt-n { font-size:.72rem; padding:.15rem .25rem } }
+/* Phones: the caption wraps short of the Sound button, and the altimeter sits under the caption, clear of the search. */
+@media (max-width:600px) {
+  .chapter { white-space:normal; max-width:calc(100% - 2 * var(--gap) - 8.5rem) }
+  .alt { width:4rem; top:6.5rem; transform:none; height:26svh }
+  .alt-n { font-size:.72rem; padding:.15rem .25rem }
+}
 @media (prefers-reduced-motion:reduce) { .hud { display:none } }
