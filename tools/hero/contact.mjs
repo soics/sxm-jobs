@@ -29,7 +29,6 @@ try {
       await page.evaluate(p=>{
         const el=document.querySelector('.cine');
         scrollTo(0,p ? el.offsetTop+p*(el.offsetHeight-innerHeight) : 0);
-        self.heroState.dawn=.5;
       },p);
       await page.waitForTimeout(520);
       frames.push(await page.evaluate(()=>({p:heroState.p,ms:heroState.ms,tier:heroState.tier})));

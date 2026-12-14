@@ -24,6 +24,7 @@ palette = {
     'asphalt': '443C39', 'rubber': '302A28', 'foam': 'E0FFF1',
 }
 batches = defaultdict(list)
+smooth = set()  # faces (by points) shaded smooth: the hills, so the site's toon ramp paints broad light and shade
 
 
 def face(material, *points):
@@ -98,10 +99,11 @@ def hills():
                 previous = rows[-1]
                 for i in range(1,len(line)):
                     a,b,c,d = previous[i-1],previous[i],line[i],line[i-1]
-                    mats = [('forest','palm','palm','fern'), ('palm','fern','fern','dust'),
-                            ('fern','dust','dust','dune')][layer]
-                    face(rng.choice(mats), a,b,d)
-                    face(rng.choice(mats), b,c,d)
+                    # One colour per range: the ranges read as layered masses, not a patchwork.
+                    mat = ('palm','fern','dust')[layer]
+                    for tri in ((a,b,d), (b,c,d)):
+                        face(mat, *tri)
+                        smooth.add(tri)
             rows.append(line)
 
 
@@ -297,6 +299,7 @@ def export(path):
         polygons = [[vertices.setdefault(point,len(vertices)) for point in f] for f in faces]
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(list(vertices), [], polygons)
+        mesh.polygons.foreach_set('use_smooth', [f in smooth for f in faces])
         assert not mesh.validate(), name
         obj = bpy.data.objects.new(name,mesh)
         bpy.context.scene.collection.objects.link(obj)
