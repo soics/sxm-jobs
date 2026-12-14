@@ -9,24 +9,29 @@
     ]
   },
   "src/hero/main.js": {
-    "file": "assets/main-D_x8MaKY.js",
+    "file": "assets/main-DHSyAi8l.js",
     "name": "main",
     "src": "src/hero/main.js",
     "isEntry": true,
     "dynamicImports": [
-      "src/hero/scene.js"
+      "src/hero/scene.js",
+      "src/hero/story.js"
     ]
   },
   "src/hero/models/maho.glb": {
-    "file": "assets/maho-BvgLVuLY.glb",
+    "file": "assets/maho-B1rygXmI.glb",
     "src": "src/hero/models/maho.glb"
   },
   "src/hero/models/plane.glb": {
     "file": "assets/plane-Cyg2G36p.glb",
     "src": "src/hero/models/plane.glb"
   },
+  "src/hero/models/shadow.webp": {
+    "file": "assets/shadow-B73Q-8wF.webp",
+    "src": "src/hero/models/shadow.webp"
+  },
   "src/hero/scene.js": {
-    "file": "assets/scene-BIC9gj-x.js",
+    "file": "assets/scene-sZLcywu4.js",
     "name": "scene",
     "src": "src/hero/scene.js",
     "isDynamicEntry": true,
@@ -38,7 +43,17 @@
     ],
     "assets": [
       "assets/plane-Cyg2G36p.glb",
-      "assets/maho-BvgLVuLY.glb"
+      "assets/maho-B1rygXmI.glb",
+      "assets/shadow-B73Q-8wF.webp"
+    ]
+  },
+  "src/hero/story.js": {
+    "file": "assets/story-BjMx9DQq.js",
+    "name": "story",
+    "src": "src/hero/story.js",
+    "isDynamicEntry": true,
+    "css": [
+      "assets/story-B8BdfON3.css"
     ]
   }
 }
