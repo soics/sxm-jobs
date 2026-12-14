@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "src/hero/main.js": {
-    "file": "assets/main-B3OI7sKd.js",
+    "file": "assets/main-B_LlwytW.js",
     "name": "main",
     "src": "src/hero/main.js",
     "isEntry": true,
@@ -15,7 +15,7 @@
     ]
   },
   "src/hero/scene.js": {
-    "file": "assets/scene-pkZoj2Kq.js",
+    "file": "assets/scene-HF4sm8Cl.js",
     "name": "scene",
     "src": "src/hero/scene.js",
     "isDynamicEntry": true,

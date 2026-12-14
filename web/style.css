@@ -293,3 +293,6 @@ table { font-variant-numeric:tabular-nums }
 .cine-copy h1 { color:#fff; font-size:clamp(2.6rem, 9vw, 6rem); margin:0 0 .3rem }
 .cine-count { font:400 .95rem/1.4 var(--mono); color:#ffd27a; margin:0 0 1rem }
 .cine .destinations a { color:#fff }
+.intro { position:absolute; z-index:2; top:18%; left:50%; transform:translateX(-50%); pointer-events:none; white-space:pre;
+  background:var(--board); color:var(--amber); font:400 clamp(1.4rem,5vw,3rem)/1.2 var(--mono); letter-spacing:.12em; padding:.4em .7em; border-radius:6px; transition:opacity .25s }
+.intro.out { opacity:0 }
