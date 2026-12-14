@@ -1,13 +1,15 @@
 // The home hero: a scroll-driven landing at Princess Juliana, drawn like a travel poster.
 // Above the clouds in profile -> down through the deck -> a close flyover with the gear coming down ->
-// the low pass over Maho Beach with the jet's shadow on the sand -> touchdown -> the runway at dusk.
+// the low pass over Maho Beach (a dolly zoom, the crowd hopping, the jet's shadow on the sand) -> touchdown ->
+// rollout at dusk -> a push-in on the arrivals board on the terminal, painted from the page's own board (board.js).
 // The jet and the island are Blender models (tools/hero/airliner.py, maho.py) repainted here with a
 // three-tone toon ramp, one sun and a hemisphere fill. Fog, grain and the jet's shadow live in materials.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, InstancedMesh, Object3D, Color, Vector3, Matrix4,
-  PlaneGeometry, SphereGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, MeshToonMaterial,
-  CanvasTexture, DataTexture, RedFormat, NearestFilter, BackSide, SRGBColorSpace, Fog, TextureLoader,
-  DirectionalLight, HemisphereLight, MathUtils, BufferGeometry, Float32BufferAttribute, Group,
+  PlaneGeometry, SphereGeometry, BoxGeometry, DoubleSide, ShaderMaterial, MeshBasicMaterial, MeshToonMaterial,
+  DataTexture, RedFormat, NearestFilter, BackSide, SRGBColorSpace, Fog, TextureLoader,
+  DirectionalLight, HemisphereLight, MathUtils, BufferGeometry, Float32BufferAttribute, Group, Vector2, ShaderChunk,
+  InstancedBufferAttribute, RepeatWrapping, LinearMipmapLinearFilter, LinearFilter,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -15,17 +17,22 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import flight from './flight.json';
+import { terminal, BOARD } from './board.js';
+import { paintClouds, cloudBreak } from './clouds.js';
 
 // The palette (DESIGN.md, Round 2): warm paper sky, mandarin sun, espresso shade, turquoise only in the shallows.
 // #debug edits these live; "Log JSON" prints them.
 export const LOOKS = {
   a: { zenith: '#ffe2b0', mid: '#ffb878', horizon: '#ff8d52', haze: '#e9906f', sun: '#fff3cc',
-    deep: '#2c4644', shallow: '#3fc4b0', cloud: '#fff0d4', cloudMid: '#ffc08e', cloudShade: '#c88474' },
+    deep: '#2c5f5b', teal: '#238a82', shallow: '#2cc0ad', aqua: '#86e0c8', cloud: '#fff0d4', cloudMid: '#ffc08e', cloudShade: '#c88474' },
 };
 const DUSK = { zenith: '#3a1e2c', mid: '#b8483a', horizon: '#ff8a3c', haze: '#9a4a3a', sun: '#ffe2a0' };
 
 // Paper grain, fixed to the screen, shared by every material.
 const GRAIN = 'gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .045;';
+// Sun-biased haze: distant things fade toward a brighter, warmer air near the sun's screen position.
+// sunPx = (x, y, height) of the solar disc in drawing-buffer pixels; shared by every material.
+const HAZE = 'uniform vec3 sunPx, sunHaze; float hazeK(){ return exp(-2.6 * length((gl_FragCoord.xy - sunPx.xy) / sunPx.z)); }';
 
 // Lens and colour cues are independent of the three Blender splines in flight.json.
 // p, pitch, roll, gear, field of view, lens shift X/Y, solar disc X/Y, dusk.
@@ -39,7 +46,7 @@ const BEATS = [
   [.71,  3,  0, 1, 42, .12, .14, -.45, .78, .05],
   [.80,  4,  0, 1, 43, .12, .15, -.4,  .62, .25],
   [.89,  0,  0, 1, 40, .06, .12,  .3,  .32, .6],
-  [1,    0,  0, 1, 46, 0,   0,    .3,  .64, .8],
+  [1,    0,  0, 1, 46, 0,   .2,   .42, .72, .8],
 ];
 
 export async function start(cine, canvas, context, signal, stop) {
@@ -67,6 +74,7 @@ export async function start(cine, canvas, context, signal, stop) {
   const camera = new PerspectiveCamera(40, 1, 0.5, 14000);
   let W = 1, H = 1;
 
+  const haze = { sunPx: { value: new Vector3(0, 0, 1) }, sunHaze: { value: new Color() } };
   // Sky: warm paper overhead, mandarin at the horizon, the sun a flat graphic disc with a soft halo.
   const sky = new Mesh(keep(new SphereGeometry(10000, 32, 16)), keep(new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
@@ -91,31 +99,74 @@ export async function start(cine, canvas, context, signal, stop) {
   scene.add(sky);
   scene.fog = new Fog(look.haze, 400, 4000);
 
-  // Sea: dark teal that mirrors the sky at grazing angles, a turquoise shelf at the beach and a
-  // broken mandarin glitter path under the sun. The shoreline follows coast() in tools/hero/maho.py.
+  // Smooth value noise, 16 lattice cells per tile, baked once into a mipmapped texture: on the HD 610 one
+  // filtered fetch is far cheaper than hashing in the shader, and the mipmaps keep distant strokes calm.
+  const noiseMap = (() => {
+    const N = 256, C = 16, lattice = Float32Array.from({ length: C * C }, (_, i) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453 % 1)), data = new Uint8Array(N * N);
+    const at = (x, y) => lattice[(y % C) * C + (x % C)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const gx = x * C / N, gy = y * C / N, ix = gx | 0, iy = gy | 0;
+      let fx = gx - ix, fy = gy - iy;
+      fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy);
+      const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * fx, bottom = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * fx;
+      data[y * N + x] = 255 * (top + (bottom - top) * fy);
+    }
+    const t = keep(new DataTexture(data, N, N, RedFormat));
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  })();
+
+  // Sea, drawn like the poster: flat depth bands from deep teal to turquoise and pale aqua on the Maho sand,
+  // a breathing foam line, slow painted swirl strokes, and sun glitter only along the sun's reflection.
+  // Distances come from coast() in tools/hero/maho.py; every stroke is antialiased with fwidth and fades
+  // before it gets thinner than a pixel, so nothing rings or shimmers at a distance.
   const sea = new Mesh(keep(new PlaneGeometry(24000, 24000, 1, 1)), keep(new ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { sun: sky.material.uniforms.sun, shallow: { value: new Color() }, deep: { value: new Color() },
-      sky: { value: new Color() }, glint: { value: new Color() }, time: { value: 0 }, dim: { value: 1 } },
+      teal: { value: new Color() }, aqua: { value: new Color() }, sky: { value: new Color() },
+      glint: { value: new Color() }, time: { value: 0 }, dim: { value: 1 }, noiseMap: { value: noiseMap }, ...haze },
     vertexShader: 'varying vec3 vPos; void main(){ vPos = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos,1.); }',
-    fragmentShader: `uniform vec3 shallow, deep, sky, glint, sun; uniform float time, dim; varying vec3 vPos;
+    fragmentShader: `uniform vec3 shallow, deep, teal, aqua, sky, glint, sun; uniform float time, dim; varying vec3 vPos;
+      ${HAZE}
+      uniform sampler2D noiseMap;
+      float noise(vec2 p){ return texture2D(noiseMap, p / 16.).r; }
+      float edge(float d, float e){ float w = fwidth(d); return smoothstep(e + w, e - w, d); }
       void main(){
-        vec3 v = normalize(cameraPosition - vPos);
         vec2 uv = vPos.xz;
-        float dist = length(cameraPosition.xz - uv);
-        float a = sin(uv.x*.21 + uv.y*.9 + time*1.6);
-        float b = sin(uv.y*1.3 - uv.x*.13 + sin(uv.x*.11) + time);
-        float wave = .55*a + .45*b;
-        float fade = 1. - smoothstep(150., 1400., dist);
-        vec3 n = normalize(vec3(.12*(a-b)*fade, 1., .2*wave*fade));
-        float f = pow(1. - max(dot(v, n), 0.), 3.);
-        float shore = -uv.y - (176. + .00031*uv.x*uv.x);
-        vec3 c = mix(deep, shallow, smoothstep(-90., -6., shore) * (.7 + .3*wave));
-        float shelf = smoothstep(-90., -6., shore);
-        c = mix(c, sky, clamp(f*.8 + .12, 0., 1.) * (1. - .55*shelf));
-        float spark = pow(max(dot(reflect(-v, n), sun), 0.), 400.);
-        c = mix(c, glint, step(.5, spark) * fade);
-        c = mix(c, sky, smoothstep(500., 3200., dist));
+        vec3 v = normalize(cameraPosition - vPos);
+        float dist = length(cameraPosition - vPos);
+        float s = sin(.035 * uv.x);
+        float off = 176. + .00031 * uv.x * uv.x + 4. * s * s + 1.8 * sin(.064 * uv.x) + uv.y;  // metres offshore
+        float wob = noise(uv * .011 + vec2(time * .01, 0.)) - .5;
+        float d = off + 60. * wob * smoothstep(0., 80., off);
+        vec3 c = mix(deep, teal, edge(d, 300.));
+        c = mix(c, shallow, edge(d, 70.));
+        c = mix(c, aqua, edge(d, 16. + 3. * sin(uv.x * .05)));
+        // Swirl strokes: short broken contour lines of a slow noise field, lighter than the band under them.
+        vec2 q = uv * vec2(.012, .02) + vec2(time * .02, time * .01);
+        float n = (noise(q) + .5 * noise(q * 2.1 + 9.)) * 3.;
+        float w = fwidth(n);
+        float stroke = smoothstep(.07 + w, .07, abs(fract(n) - .5)) * step(.55, noise(q * 1.7 + 3.));
+        stroke *= (1. - smoothstep(.05, .15, w)) * (1. - smoothstep(250., 900., dist));
+        c = mix(c, mix(c, aqua, .55), stroke * .6);
+        // The foam line breathes up and down the sand; a second broken line follows it.
+        float breath = sin(time * 1.6);
+        float foam = edge(off, 1.6 + 1.1 * breath) * step(-.5, off);
+        foam += edge(abs(off - 6.5 - 2.2 * breath), .45) * step(.45, noise(uv * vec2(.09, .3) + time * .2));
+        c = mix(c, vec3(1., .98, .9), clamp(foam, 0., 1.));
+        // Sky reflection toward the horizon.
+        c = mix(c, sky, pow(1. - max(v.y, 0.), 4.) * (.3 + .55 * smoothstep(30., 200., off)));
+        // Glitter: dashes that only light up inside the column under the sun.
+        vec3 r = reflect(-v, vec3(0., 1., 0.));
+        float az = dot(normalize(r.xz), normalize(sun.xz));
+        float path = smoothstep(.97, .997, az) * smoothstep(.45, .0, abs(r.y - sun.y));
+        float g = noise(uv * vec2(.35, 1.4) + vec2(0., time * .9));
+        float gw = fwidth(g);
+        c = mix(c, glint, smoothstep(.74, .78 + gw, g) * path * (1. - .6 * smoothstep(.2, .5, gw)));
+        c = mix(c, mix(sky, sunHaze, hazeK()), smoothstep(500., 3200., dist));
         gl_FragColor = vec4(c * dim, 1. - smoothstep(2600., 5200., dist));
         #include <colorspace_fragment>
         ${GRAIN}
@@ -128,49 +179,30 @@ export async function start(cine, canvas, context, signal, stop) {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Clouds: a deck of cut-paper billows. One canvas holds the shapes (red = light, alpha = shape);
-  // the shader posterises the light into three tones, faces the camera and dissolves the nearest ones.
-  const cloudMap = (() => {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 256;
-    const g = c.getContext('2d');
-    // Back rows first, so the lower billows overlap the ones behind. Each billow is lit from the upper right.
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) {
-      const u = rnd() * 2 - 1, r = (30 + rnd() * 50) * (1 - .5 * u * u);
-      const x = 256 + 196 * u, y = 118 + k * 30 - (1 - u * u) * rnd() * 58;
-      const grad = g.createRadialGradient(x + .4 * r, y - .5 * r, 0, x, y, r);
-      grad.addColorStop(0, '#fff'); grad.addColorStop(.7, '#f2f2f2'); grad.addColorStop(1, '#cfcfcf');
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    }
-    // A flat, shaded base, like trade-wind cumulus.
-    g.globalCompositeOperation = 'source-atop';
-    const base = g.createLinearGradient(0, 135, 0, 214);
-    base.addColorStop(0, 'rgba(0,0,0,0)'); base.addColorStop(1, 'rgba(0,0,0,.5)');
-    g.fillStyle = base; g.fillRect(0, 0, 512, 256);
-    g.globalCompositeOperation = 'destination-out';
-    g.fillRect(0, 214, 512, 42);
-    return keep(new CanvasTexture(c));
-  })();
+  // Clouds: a deck of cards cut from the painted atlas in clouds.js (red = light, alpha = shape); the shader
+  // posterises the light into three tones, faces the camera and dissolves the nearest ones.
+  const cloudMap = keep(paintClouds());
+  for (let i = 0; i < 162; i++) rnd();  // the random draws of the old canvas billows: keeps the deck layout
   const cloudMat = keep(new ShaderMaterial({
     alphaToCoverage: true,
     uniforms: { map: { value: cloudMap }, light: { value: new Color() }, mid: { value: new Color() },
-      shade: { value: new Color() }, haze: { value: new Color() }, fade: { value: 1 } },
-    vertexShader: `varying vec2 vUv; varying float vDist;
+      shade: { value: new Color() }, haze: { value: new Color() }, fade: { value: 1 }, ...haze },
+    vertexShader: `attribute float row; varying vec2 vUv; varying float vDist;
       void main(){
-        vUv = uv;
+        vUv = vec2(uv.x, (uv.y + row) / 3.);
         vec4 centre = viewMatrix * modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
         centre.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
         vDist = -centre.z;
         gl_Position = projectionMatrix * centre;
       }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 light, mid, shade, haze; uniform float fade; varying vec2 vUv; varying float vDist;
+      ${HAZE}
       void main(){
         vec4 t = texture2D(map, vUv);
-        float alpha = smoothstep(.35, .6, t.a) * smoothstep(40., 160., vDist) * fade;
+        float alpha = smoothstep(.35, .6, t.a) * smoothstep(70., 260., vDist) * fade;
         if (alpha < .02) discard;
         vec3 c = mix(mix(shade, mid, smoothstep(.45, .7, t.r)), light, smoothstep(.8, .95, t.r));
-        c = mix(c, haze, smoothstep(900., 5000., vDist) * .7);
+        c = mix(c, mix(haze, sunHaze, hazeK()), smoothstep(900., 5000., vDist) * .7);
         gl_FragColor = vec4(c, alpha);
         #include <colorspace_fragment>
         ${GRAIN}
@@ -189,7 +221,12 @@ export async function start(cine, canvas, context, signal, stop) {
     o.updateMatrix();
     clouds.setMatrixAt(i, o.matrix);
   }
+  clouds.geometry.setAttribute('row', new InstancedBufferAttribute(Float32Array.from({ length: CLOUDS }, (_, i) => i % 3), 1));
   scene.add(clouds);
+  // The signature transition at the cloud base: fly into a painted cloud, then it tears open from the centre
+  // with a silver-lining rim. A screen quad that only exists inside its scroll window.
+  const punch = cloudBreak(keep, cloudMap, GRAIN);
+  scene.add(punch);
 
   // One sun and a warm hemisphere fill. The sun's direction is fixed in the world so shading and the
   // jet's shadow stay put; the visible disc is placed by the composition instead.
@@ -218,13 +255,49 @@ export async function start(cine, canvas, context, signal, stop) {
   ramp.minFilter = ramp.magFilter = NearestFilter;
   ramp.needsUpdate = true;
   const toon = keep(new MeshToonMaterial({ vertexColors: true, gradientMap: ramp }));
-  toon.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', GRAIN); };
+  const paper = s => {
+    Object.assign(s.uniforms, haze);
+    s.fragmentShader = HAZE + '\n' + s.fragmentShader
+      .replace('#include <fog_fragment>', ShaderChunk.fog_fragment.replace('fogColor, fogFactor', 'mix(fogColor, sunHaze, hazeK()), fogFactor'))
+      .replace('#include <dithering_fragment>', GRAIN)
+      // Halftone print in the shadow band: espresso dots on a 45-degree screen grow as the surface turns from the sun.
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        #if NUM_DIR_LIGHTS > 0
+          float nl = dot(normal, directionalLights[0].direction);
+          vec2 cell = fract(mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / 4.5) - .5;
+          float r = .48 * smoothstep(-.05, -.75, nl);
+          gl_FragColor.rgb *= 1. - .4 * smoothstep(r + .06, r - .06, length(cell));
+        #endif`);
+  };
+  toon.onBeforeCompile = paper;
+  // The Maho crowd (maho.py spectators(), exported as crowd_*) hops with arms up while the jet passes over.
+  const cheer = { value: 0 }, clock = { value: 0 };
+  const crowdMat = keep(new MeshToonMaterial({ vertexColors: true, gradientMap: ramp }));
+  crowdMat.onBeforeCompile = s => {
+    paper(s);
+    Object.assign(s.uniforms, { cheer, clock });
+    s.vertexShader = 'uniform float cheer, clock;\n' + s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ntransformed.y += cheer * .5 * max(0., sin(clock * 10. + position.x * .4));');
+  };
+  // Espresso ink outline on the jet only: back faces pushed out along their normals by a fixed pixel width.
+  const ink = keep(new ShaderMaterial({
+    side: BackSide,
+    uniforms: { width: { value: 1.6 }, buffer: { value: new Vector2(1, 1) } },
+    vertexShader: `uniform float width; uniform vec2 buffer;
+      void main(){
+        vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        vec2 dir = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.)).xy;
+        clip.xy += normalize(dir + 1e-6) * width * 2. / buffer * clip.w;
+        gl_Position = clip;
+      }`,
+    fragmentShader: 'void main(){ gl_FragColor = vec4(.13, .06, .04, 1.); }',
+  }));
   const v = new Vector3(), toRoot = new Matrix4();
-  function bake(root) {
+  function bake(root, material = toon, test = () => true) {
     root.updateMatrixWorld(true);
     const inverse = root.matrixWorld.clone().invert(), parts = [];
     root.traverse(m => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || !test(m)) return;
       toRoot.multiplyMatrices(inverse, m.matrixWorld);
       const { position, normal } = m.geometry.attributes, n = position.count;
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
@@ -240,30 +313,97 @@ export async function start(cine, canvas, context, signal, stop) {
       parts.push(g);
       m.geometry.dispose(); m.material.dispose();
     });
-    const mesh = new Mesh(keep(mergeGeometries(parts)), toon);
+    const mesh = new Mesh(keep(mergeGeometries(parts)), material);
     for (const g of parts) g.dispose();
     mesh.name = root.name;
     mesh.position.copy(root.position); mesh.quaternion.copy(root.quaternion); mesh.scale.copy(root.scale);
     return mesh;
   }
-  const island = bake(maho.scene);
-  const jet = new Group().add(...plane.scene.children.slice().map(bake));
+  const crowdOnly = m => m.name.startsWith('crowd_');
+  const crowd = bake(maho.scene, crowdMat, crowdOnly);
+  const island = bake(maho.scene, toon, m => !crowdOnly(m));
+  const jet = new Group().add(...plane.scene.children.slice().map(root => {
+    const part = bake(root);
+    part.add(new Mesh(part.geometry, ink));
+    return part;
+  }));
   if (signal.aborted) { for (const d of disposables) d.dispose(); return; }
-  scene.add(island, jet);
+  scene.add(island, crowd, jet);
   const gear = jet.getObjectByName('Gear');
   const GEAR_Y = gear.position.y, GEAR_S = gear.scale.y, GEAR_TOP = -.956; // top of the gear legs, from the model
 
   // A single Blender-baked alpha decal replaces two flattened copies of the aircraft.
+  // Secondary life. Frigatebirds wheel on thermals: one instanced silhouette, the orbit and the wing flap
+  // are computed in the vertex shader. Six over the Maho beach, four just under the cloud base.
+  const BIRD = [  // nose, wing roots, elbows, swept tips, forked tail; x across the wings, z forward
+    0,0,1.1, .2,0,-.2, -.2,0,-.2,   -.2,0,-.2, .2,0,-.2, 0,0,-1.2,   0,0,-1.2, -.38,0,-1.7, -.2,0,-.2,
+    0,0,-1.2, .2,0,-.2, .38,0,-1.7,  -.2,0,.35, -1.2,.3,.1, -.2,0,-.2,  -1.2,.3,.1, -2.7,-.15,-.55, -.2,0,-.2,
+    .2,0,.35, .2,0,-.2, 1.2,.3,.1,   1.2,.3,.1, .2,0,-.2, 2.7,-.15,-.55,
+  ];
+  const birdGeo = keep(new BufferGeometry());
+  birdGeo.setAttribute('position', new Float32BufferAttribute(BIRD, 3));
+  const flock = [[-40, 50, -250, 22], [-25, 58, -265, 34], [-55, 44, -238, 15], [-10, 62, -290, 28], [-70, 55, -280, 40],
+    [-35, 66, -230, 26], [0, 226, 1640, 30], [-18, 215, 1660, 42], [22, 232, 1625, 36], [8, 210, 1680, 24]];
+  birdGeo.setAttribute('orbit', new InstancedBufferAttribute(new Float32Array(flock.flat()), 4));
+  birdGeo.setAttribute('spin', new InstancedBufferAttribute(Float32Array.from(flock.flatMap((_, i) => [(i % 2 ? .22 : -.18) * (1 + .1 * (i % 3)), i * 1.7])), 2));
+  const birds = keep(new InstancedMesh(birdGeo, keep(new ShaderMaterial({
+    side: DoubleSide,
+    uniforms: { clock, air: { value: new Color() } },
+    vertexShader: `attribute vec4 orbit; attribute vec2 spin; uniform float clock; varying float vDist;
+      void main(){
+        float a = spin.y + clock * spin.x;
+        vec3 fwd = normalize(vec3(-sin(a), 0., cos(a)) * sign(spin.x));
+        vec3 up = normalize(vec3(0., 1., 0.) + .35 * cross(fwd, vec3(0., 1., 0.)) * sign(spin.x));
+        vec3 right = normalize(cross(up, fwd));
+        vec3 p = position;
+        p.y += max(abs(p.x) - .2, 0.) * .4 * sin(clock * 5. + spin.y * 3.);
+        vec3 world = orbit.xyz + orbit.w * vec3(cos(a), .08 * sin(a * 3.), sin(a)) + 1.7 * (right * p.x + up * p.y + fwd * p.z);
+        vec4 mv = viewMatrix * vec4(world, 1.);
+        vDist = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform vec3 air; varying float vDist;
+      void main(){ gl_FragColor = vec4(mix(vec3(.2, .1, .08), air, smoothstep(80., 900., vDist) * .7), 1.);
+        #include <colorspace_fragment>
+      }`,
+  })), flock.length));
+  birds.frustumCulled = false;
+  scene.add(birds);
+
+  // Two sailboats in the bay, heeling a little, each trailing a V of foam. Toon-shaded with the island.
+  const hull = [[4.5,.9,0],[0,.9,-1.4],[0,.9,1.4],[-4,.9,-1.3],[-4,.9,1.3],[4,0,0],[0,0,-1.1],[0,0,1.1],[-3.6,0,-1],[-3.6,0,1]];
+  const boatTris = [], boatCol = [];
+  const tri = (col, ...pts) => { for (const p of pts) boatTris.push(...p); for (let i = 0; i < 3; i++) boatCol.push(...col); };
+  const [deckC, sideC, sailC, foamC] = ['#ffe5b9', '#df5327', '#fff8de', '#e0fff1'].map(h => new Color(h).toArray());
+  tri(deckC, hull[0], hull[1], hull[2]); tri(deckC, hull[1], hull[3], hull[4]); tri(deckC, hull[1], hull[4], hull[2]);
+  for (const [a, b, c, d] of [[0, 1, 6, 5], [1, 3, 8, 6], [2, 0, 5, 7], [4, 2, 7, 9], [3, 4, 9, 8]]) {
+    tri(sideC, hull[a], hull[b], hull[c]); tri(sideC, hull[a], hull[c], hull[d]);
+  }
+  for (const s of [[[.5, 1, 0], [.5, 12, 0], [-3.5, 1.4, 0]], [[.6, 10, 0], [4.4, 1.1, 0], [.6, 1.3, 0]]]) {
+    tri(sailC, ...s); tri(sailC, s[0], s[2], s[1]);
+  }
+  for (const side of [-1, 1]) {
+    tri(foamC, [-4, .06, side], [-30, .06, 8 * side], [-30, .06, 8.9 * side]);
+    tri(foamC, [-4, .06, side], [-30, .06, 8.9 * side], [-4, .06, 1.5 * side]);
+  }
+  const boatGeo = keep(new BufferGeometry());
+  boatGeo.setAttribute('position', new Float32BufferAttribute(boatTris, 3));
+  boatGeo.setAttribute('color', new Float32BufferAttribute(boatCol, 3));
+  boatGeo.computeVertexNormals();
+  const boats = keep(new InstancedMesh(boatGeo, toon, 2));
+  boats.frustumCulled = false;
+  scene.add(boats);
+  const BOATS = [[-60, 120, 1.6, .14], [70, 330, -1.2, -.12]];  // start x, z, speed (m/s along x), heel
+
   const shadow = new Mesh(keep(new PlaneGeometry(44, 44)), keep(new MeshBasicMaterial({
     color: '#311712', map: keep(silhouette), transparent: true, depthWrite: false
   })));
   shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
 
-  // The board sits on the concourse fascia facing +X, above the jet bridges.
-  const sign = new Mesh(keep(new BoxGeometry(.5, 11, 30)), keep(new MeshBasicMaterial({color:'#2f211d'})));
-  sign.position.set(-151,13.3,-580);
-  scene.add(sign);
+  // The arrivals board on the concourse fascia facing +X, between the jet bridges, and the lit glazing.
+  const board = terminal(keep, GRAIN, { ...haze, glsl: HAZE });
+  scene.add(board);
   const sample = new Float32Array(9);
   const position = new Vector3();
   function project(point) {
@@ -276,9 +416,9 @@ export async function start(cine, canvas, context, signal, stop) {
     if (name === 'tower') return project(position.set(-121,39,-373));
     if (name === 'sun') return project(position.copy(sky.material.uniforms.sun.value).multiplyScalar(8000).add(camera.position));
     if (name === 'board') {
-      const point = (y,z) => project(position.set(-150.7,13.3+y,-580+z));
-      const centre = point(0,0);
-      const corners = [point(5,14.5),point(5,-14.5),point(-5,-14.5),point(-5,14.5)];
+      const point = (y,z) => project(position.set(BOARD.x,BOARD.y+y,BOARD.z+z));
+      const centre = point(0,0), h = BOARD.h/2, w = BOARD.w/2;
+      const corners = [point(h,w),point(h,-w),point(-h,-w),point(-h,w)];
       return { ...centre, corners, width:Math.abs(corners[1].x-corners[0].x),
         height:Math.abs(corners[2].y-corners[1].y) };
     }
@@ -296,7 +436,7 @@ export async function start(cine, canvas, context, signal, stop) {
   }
   const state = { p: 0, glow: 1 };
   let shown = 0, pointerX = 0, pointerY = 0, lastStreak = 0;
-  const cam = new Vector3(), target = new Vector3(), tmp = new Color();
+  const cam = new Vector3(), target = new Vector3(), tmp = new Color(), buffer = new Vector2(1, 1);
   const clamp = MathUtils.clamp, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const mixHex = (out, a, b, t) => out.set(a).lerp(tmp.set(b), t);
 
@@ -318,22 +458,31 @@ export async function start(cine, canvas, context, signal, stop) {
 
     cam.fromArray(sample,3);
     target.fromArray(sample,6);
-    // Compensate the pullback with a tighter lens as the beach sweeps under the jet.
+    // Dolly zoom over Maho: the camera backs away from the jet while the lens narrows to hold the jet's
+    // size, so the beach, the town and the hills rush up behind it.
+    const dolly = smooth(.6,.67,shown)*(1-smooth(.73,.79,shown));
+    cam.sub(jet.position).multiply(position.set(1 + 1.8*dolly, 1, 1 + 1.8*dolly)).add(jet.position);
     const zoom = smooth(.605,.66,shown)*(1-smooth(.74,.8,shown));
     const lens = MathUtils.lerp(fov,2*Math.atan(24/cam.distanceTo(jet.position))*180/Math.PI,zoom);
-    camera.position.copy(cam);
-    camera.lookAt(target);
-    camera.rotateY(pointerX * .035);
-    camera.rotateX(pointerY * .025);
     // Portrait screens keep at least ~90% of the beat's horizontal view and pull the composition to the centre.
     const aspect = W / H;
     camera.fov = Math.max(lens, 2 * Math.atan(Math.tan(lens * .45 * Math.PI / 180) / aspect) * 180 / Math.PI);
+    // The last push-in stops where the whole arrivals board still fits across the screen (portrait backs off).
+    if (shown > .9) {
+      const fit = BOARD.w / (1.6 * aspect * Math.tan(camera.fov * Math.PI / 360)), d = cam.distanceTo(target);
+      if (d < fit) cam.sub(target).multiplyScalar(MathUtils.lerp(1, fit / d, smooth(.9, .96, shown))).add(target);
+    }
+    camera.position.copy(cam);
+    camera.lookAt(target);
+    camera.rotateY(pointerX * .035 * (1 - smooth(.9, .97, shown)));
+    camera.rotateX(pointerY * .025 * (1 - smooth(.9, .97, shown)));
     const pull = Math.min(1, aspect) ** 2;
     camera.setViewOffset(W, H, -sx * pull * W / 2, sy * H / 2, W, H);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
     const sun = sky.material.uniforms.sun.value;
     sun.set(sunX * pull, sunY, .5).unproject(camera).sub(camera.position).normalize();
+    haze.sunPx.value.set((sunX * pull + 1) * buffer.x / 2, (sunY + 1) * buffer.y / 2, buffer.y);
 
     // Golden hour drains to dusk.
     const u = sky.material.uniforms;
@@ -343,13 +492,29 @@ export async function start(cine, canvas, context, signal, stop) {
     mixHex(u.disc.value, look.sun, DUSK.sun, dusk);
     u.glow.value = state.glow * (1 - .4 * dusk);
     mixHex(scene.fog.color, look.haze, DUSK.haze, dusk);
+    haze.sunHaze.value.copy(u.horizon.value).lerp(u.disc.value, .5);
     scene.fog.far = 2600 + 10 * camera.position.y;
     scene.fog.near = 120 + .4 * camera.position.y;
     const s = sea.material.uniforms;
     s.sky.value.copy(u.horizon.value).lerp(u.mid.value, .35);
     s.glint.value.copy(u.disc.value);
-    s.shallow.value.set(look.shallow); s.deep.value.set(look.deep);
+    s.shallow.value.set(look.shallow); s.deep.value.set(look.deep); s.teal.value.set(look.teal); s.aqua.value.set(look.aqua);
     s.time.value = time / 1600;
+    clock.value = time / 1000;
+    cheer.value = smooth(.62, .67, shown) * (1 - smooth(.76, .82, shown));
+    birds.visible = (shown > .26 && shown < .45) || (shown > .55 && shown < .8);
+    birds.material.uniforms.air.value.copy(scene.fog.color);
+    boats.visible = shown > .3 && shown < .8;
+    if (boats.visible) {
+      BOATS.forEach(([x, z, speed, heel], i) => {
+        o.position.set(MathUtils.euclideanModulo(x + speed * time / 1000 + 200, 400) - 200, 0, z);
+        o.rotation.set(heel, speed > 0 ? 0 : Math.PI, 0);
+        o.scale.setScalar(1);
+        o.updateMatrix();
+        boats.setMatrixAt(i, o.matrix);
+      });
+      boats.instanceMatrix.needsUpdate = true;
+    }
     s.dim.value = 1 - .45 * dusk;
     sunLight.intensity = 3 * (1 - .8 * dusk);
     mixHex(sunLight.color, '#ffd6a8', '#ff7a45', dusk);
@@ -363,6 +528,14 @@ export async function start(cine, canvas, context, signal, stop) {
       c.haze.value.copy(u.horizon.value);
       c.fade.value = 1 - smooth(.4, .47, shown);
     }
+    punch.visible = shown > .2 && shown < .31;
+    punch.material.uniforms.progress.value = shown;
+    punch.material.uniforms.aspect.value = aspect;
+
+    const b = board.material.uniforms;
+    b.lit.value = smooth(.78, .9, shown);
+    b.flip.value = smooth(.9, .985, shown);
+    board.visible = b.lit.value > 0;
 
     lamps.visible = dusk > .05;
     const streak = 1 + 5 * smooth(.84, .95, shown) * (1 - smooth(.95, 1, shown));
@@ -389,11 +562,19 @@ export async function start(cine, canvas, context, signal, stop) {
   function resize() {
     W = stage.clientWidth; H = stage.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, [.72, 1, maxRatio][tier]));
+    clouds.count = tier ? CLOUDS : 56;  // the lowest tier drops a third of the deck's overdraw
     renderer.setSize(W, H, false);
+    renderer.getDrawingBufferSize(buffer);
+    ink.uniforms.buffer.value.copy(buffer);
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
   }
   resize();
+  // Compile every program now (all objects are still visible), so the punch-through, the birds and the board
+  // do not stall the scroll the first time they appear.
+  lamps.visible = true;
+  await renderer.compileAsync(scene, camera);
+  if (signal.aborted) return;
   const options = { signal, passive: true };
   addEventListener('resize', resize, options);
 

@@ -49,15 +49,17 @@ export function cloudBreak(keep,map,grain) {
         q.x*=clamp(aspect,.65,1.6);
         float entry=smoothstep(.205,.249,progress);
         float exitP=smoothstep(.251,.305,progress);
+        // The torn edge follows the painted atlas; blurred lookups (mip bias) keep it free of stair steps.
         vec2 st=q*(1.-.38*entry)+vec2(.51,.46);
-        vec4 card=texture2D(map,vec2(clamp(st.x,.01,.99),(.015+.97*clamp(st.y,0.,1.))/3.));
-        vec4 cloud=texture2D(map,vec2(.5+.53*q.x,(1.5-.60*q.y)/3.));
+        vec4 card=texture2D(map,vec2(clamp(st.x,.01,.99),(.015+.97*clamp(st.y,0.,1.))/3.),2.);
+        vec4 cloud=texture2D(map,vec2(.5+.53*q.x,(1.5-.60*q.y)/3.),3.);
         float d=length(q*vec2(.94,1.))+.12*(card.r-.6)+.08*(cloud.r-.6);
         float edge=min(entry*1.45-.39-d,d+.19-1.38*exitP);
-        float opacity=smoothstep(-.045,.03,edge);
-        vec3 rose=vec3(.83,.44,.31), paper=vec3(1.,.961,.815);
-        vec3 c=mix(rose,paper,.12+.8*cloud.r*card.r+.2*vUv.y);
-        c=mix(c,vec3(1.,.99,.93),.92*(1.-smoothstep(.02,.075,edge)));
+        float opacity=smoothstep(-.03,.03,edge);
+        // Inside the cloud: soft paper light from above, rose in the folds, no recognisable shape.
+        vec3 rose=vec3(.86,.52,.4), paper=vec3(1.,.965,.85);
+        vec3 c=mix(rose,paper,clamp(.45+.5*cloud.r+.35*vUv.y-.25*card.a*(1.-card.r),0.,1.));
+        c=mix(c,vec3(1.,.99,.94),.95*(1.-smoothstep(.0,.06,edge)));
         gl_FragColor=vec4(c,opacity);
         ${grain}
       }`

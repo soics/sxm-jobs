@@ -14,7 +14,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(root/'src/hero/models/maho.glb'))
 
 # Frame, altitude, runway station, camera offset, aim offset. During rollout the
-# camera cuts across the apron and lines up squarely with the terminal fascia.
+# camera cuts across the apron and pushes in square to the arrivals board
+# (src/hero/board.js BOARD: x -151, 580 m down the field, 10.5 m up).
 keys = [
     (0, 520, -2700, (92,22,-2), (0,4,0)),
     (12, 492, -2350, (68,-78,15), (0,0,0)),
@@ -32,9 +33,9 @@ keys = [
     (86, 5.3, 446, (8,-78,1), (0,2,1)),
     (89, 5.3, 490, (0,-74,3), (-3,0,1)),
     (92, 5.3, 537, (-22,-50,9), (-90,34,6)),
-    (95, 5.3, 579, (-86,-12,11), (-150,1,8)),
-    (98, 5.3, 615, (-120,-35,8), (-150,-35,8)),
-    (100, 5.3, 636, (-143,-56,8), (-150,-56,8)),
+    (95, 5.3, 579, (-80,-10,10), (-151,1,5.2)),
+    (98, 5.3, 615, (-112,-36,6.7), (-151,-35,5.2)),
+    (100, 5.3, 636, (-134,-56,6.2), (-151,-56,5.2)),
 ]
 stations = [k[0] for k in keys]
 jet = [Vector((0,y,z)) for _,z,y,_,_ in keys]

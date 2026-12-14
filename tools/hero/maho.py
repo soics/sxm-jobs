@@ -25,10 +25,11 @@ palette = {
 }
 batches = defaultdict(list)
 smooth = set()  # faces (by points) shaded smooth: the hills, so the site's toon ramp paints broad light and shade
+group = ''  # 'crowd_' while building the spectators: the site animates them as their own mesh
 
 
 def face(material, *points):
-    batches[material].append(points)
+    batches[group + material].append(points)
 
 
 def rect(material, x, y, z, w, d):
@@ -117,6 +118,8 @@ def hills():
 
 def spectators():
     # Groups on the dry sand face the incoming jet. Raised arms point up or hold a camera.
+    global group
+    group = 'crowd_'
     for i, (x, inset, shirt) in enumerate((
         (-14,8,'cayenne'), (-12.6,9,'cream'), (-11.1,7,'gold'),
         (-5,10,'banana'), (-3.5,10,'porcelain'), (3,8,'apricot'),
@@ -138,6 +141,7 @@ def spectators():
         block('rubber' if i%2 else 'cream',x,y,2.055,.34,.4,.1)
         if i%3 == 0:
             block('glass',x,y-.21,2.12,.68,.11,.16)
+    group = ''
 
 
 def runway():
@@ -283,9 +287,17 @@ def airport():
             face('cream',(-152,lo,za),(-152,hi,zb),(-152,y+11.5,14.32))
         block('cream',-156,y,1,2,1.3,13)
     for y in range(476,685,42):
-        block('dust',-145,y,5,25,4.6,4.5)
-        block('cream',-132,y,1,5,7,9.6)
-        block('glass',-130,y,5,2,4,3.6)
+        # Jet bridge: a slim tube with a window ribbon, a wheeled leg, the cab and its dark canopy.
+        block('cream',-145,y,5.6,24,3.2,3)
+        for side in (-1,1):
+            block('glass',-145.5,y+1.62*side,6.7,22,.06,.8)
+        block('porcelain',-145,y,8.6,24.4,3.4,.18)
+        for side in (-1,1):
+            block('rubber',-137,y+1.1*side,.5,.45,.45,5.2)
+        block('rubber',-137,y,.5,1.2,3,.9)
+        block('cream',-131,y,5.2,4.6,4.6,3.8)
+        block('glass',-131,y-2.32,6.6,3.4,.06,1)
+        block('rubber',-128.2,y,5.1,1.2,4,3.9,.92)
     x,y = -121,373
     block('porcelain',x,y,.42,8.8,8.8,31,.61)
     for mat,z,r1,r2,h in [('clay',31,4,6,2),('glass',33,6,7.2,5),('cream',38,7.8,7.8,1)]:
@@ -338,7 +350,7 @@ def export(path):
         obj = bpy.data.objects.new(name,mesh)
         bpy.context.scene.collection.objects.link(obj)
         mat = bpy.data.materials.new(name)
-        mat.diffuse_color = [((c/255+.055)/1.055)**2.4 for c in bytes.fromhex(palette[name])] + [1.]
+        mat.diffuse_color = [((c/255+.055)/1.055)**2.4 for c in bytes.fromhex(palette[name.removeprefix('crowd_')])] + [1.]
         shader = mat.node_tree.nodes.get('Principled BSDF')
         shader.inputs['Base Color'].default_value = mat.diffuse_color
         shader.inputs['Roughness'].default_value = .89
@@ -353,9 +365,9 @@ def export(path):
     parts = [p for m in doc['meshes'] for p in m['primitives']]
     triangles = sum(doc['accessors'][part['indices']]['count']//3 for part in parts)
     print(f'{path} contains {triangles} triangles in {len(parts)} batches, {length:,} bytes.')
-    assert triangles < 35000 and len(parts) < 20
+    assert triangles < 35000 and len(parts) < 30
     colors = {tuple(m['pbrMetallicRoughness']['baseColorFactor']) for m in doc['materials']}
-    assert len(colors) == len(batches)
+    assert len(colors) == len({name.removeprefix('crowd_') for name in batches})
 
 
 if __name__=='__main__':
