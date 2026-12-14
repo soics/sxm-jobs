@@ -26,6 +26,11 @@ HOURS = 173            # hours per month for hourly pay
 USD_PER_EUR = 1 / 0.92  # only used when a Dutch-side ad quotes euros
 XCG = 1.79             # ANG / XCG per US$ (fixed peg)
 STALE_DAYS = 60
+FRESH_DAYS = 14      # 'Hiring now' only when the post was confirmed live this recently (B3)
+CONTACT_EMAIL = 'contact@YOUR-DOMAIN'   # owner decision pending (A6): the address employers and reporters write to
+NESC_NAME = 'Employer not named (NESC job portal)'   # shown per language; the stored name keeps job ids stable
+AGENCY = re.compile(r'int[eé]rim|placement|staffing|recrut|recruit|temp agency|employment agency|manpower|adecco|randstad', re.I)
+NOINDEX = set()     # pages marked noindex, left out of the sitemap
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
        "connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests")
 e = html.escape
@@ -172,12 +177,18 @@ def job_status(r):
         if not seen or (date.today() - seen).days > GROUP_DAYS:
             return 'closed'
     age = re.search(r'(\d+)\s*days?\s*(?:old|ago)', f + ' ' + r['posted'].lower())
-    if age and int(age.group(1)) >= STALE_DAYS:
-        return 'old'
     end = latest_day(r['posted'])
-    if end and (date.today() - end).days >= STALE_DAYS:
-        return 'old'
+    if (age and int(age.group(1)) >= STALE_DAYS) or (end and (date.today() - end).days >= STALE_DAYS):
+        seen = latest_day(r.get('seen') or '')
+        # B3: a post 60+ days old stays listed (as older) only if we saw it live within the last 60 days
+        return 'old' if seen and (date.today() - seen).days <= STALE_DAYS else 'closed'
     return 'open'
+
+
+def fresh(j):
+    """Confirmed live within FRESH_DAYS: seen on its source, or posted with an exact recent date."""
+    days = [latest_day(j.get('seen') or '')] + ([latest_day(j['posted'])] if re.match(r'\d{4}-\d{2}-\d{2}$', j['posted'] or '') else [])
+    return any(d and (date.today() - d).days <= FRESH_DAYS for d in days)
 
 
 def latest_day(posted):
@@ -337,6 +348,7 @@ def load_all():
         b['ask_list'] = [a for a in b['ask'].split(' · ') if a]
         # a page for every checked business and every business people can contact
         b['page'] = b['trust'] == 'checked' or bool(b['links'])
+        b['agency'] = bool(AGENCY.search(b['name']))
 
     jobs, ids = [], set()
     for r in jobs_raw:
@@ -397,17 +409,61 @@ def fmt_date(lang, s):
     return f'{int(d)} {mo} {y}' if d else f'{mo} {y}'
 
 
-def money(lang, n, cur):
-    s = f'{n:,}'.replace(',', '\u202f' if lang == 'fr' else ',')
-    return f'{s} {cur}' if lang == 'fr' else f'{cur} {s}'
+SYMBOL = {'USD': 'US$', 'EUR': '€'}
+
+
+def money(lang, lo, cur, hi=None):
+    """'€3,333–3,750' in English, '3 333–3 750 €' in French: the symbol once per range."""
+    num = lambda x: (f'{x:,.2f}'.rstrip('0').rstrip('.') if x != int(x) else f'{int(x):,}').replace(',', '\u202f' if lang == 'fr' else ',')
+    s = num(lo) + ('–' + num(hi) if hi is not None and hi != lo else '')
+    if lang == 'fr':
+        s = s.replace('.', ',')
+    return f'{s}\u00a0{SYMBOL[cur]}' if lang == 'fr' else f'{SYMBOL[cur]}{s}'
+
+
+FT_PAY = re.compile(r'(Horaire|Mensuel|Annuel) de ([\d.]+) Euros(?: à ([\d.]+) Euros)?(?: sur [\d.]+ mois)?\s*(.*)$', re.I)
+
+
+def pay_words(lang, raw):
+    """The ad's own pay words, tidied (B5): France Travail's 'Horaire de 13.0 Euros à 14.0 Euros' reads '€13–14 per hour'."""
+    m = FT_PAY.match(raw or '')
+    if m:
+        lo, hi = float(m.group(2)), float(m.group(3) or m.group(2))
+        key = {'horaire': 'per_hour', 'mensuel': 'monthly', 'annuel': 'per_year'}[m.group(1).lower()]
+        rest = m.group(4).strip(' -–,;')
+        return t(lang, key, pay=money(lang, lo, 'EUR', hi)) + (f' ({rest})' if rest else '')
+    return re.sub(r'(\d)\.0\b', r'\1', raw or '')
 
 
 def salary(lang, j):
     cur = CURRENCY[j['side']]
     if j['lo'] is None:
-        return j['pay_raw'] or t(lang, 'pay_unknown')                    # no monthly figure: show the ad's own words
-    p = money(lang, j['lo'], cur) + ('–' + money(lang, j['hi'], cur) if j['hi'] != j['lo'] else '')
-    return t(lang, 'monthly', pay=p)
+        return pay_words(lang, j['pay_raw']) or t(lang, 'pay_unknown')   # no monthly figure: show the ad's own words
+    return t(lang, 'monthly', pay=money(lang, j['lo'], cur, j['hi']))
+
+
+def shown(lang, name):
+    """An employer's name as shown: NESC's placeholder employer reads naturally in each language (B2)."""
+    return t(lang, 'nesc_employer') if name == NESC_NAME else name
+
+
+def unverified(j):
+    """A7: an employer the source did not name (WhatsApp group posts are stored as '... (unnamed)')."""
+    return '(unnamed)' in j['biz_name']
+
+
+GLOSSARY = [(r'\bCDI\b', 'permanent contract'), (r'\bCDD\b', 'fixed-term contract'), (r'Intérim', 'temp work'),
+            (r'expérience (\d+) An\(s\)', r'\1 year(s) of experience'), (r'expérience (\d+) Mois', r'\1 month(s) of experience'),
+            (r'(\d+) Mois', r'\1 months'), (r'(\d+) Jour\(s\)', r'\1 day(s)'), (r'permis ([A-Z])\b', r'driving licence \1'),
+            (r'langues?\s*:', 'languages:'), (r'Anglais', 'English'), (r'Français', 'French'), (r'Espagnol', 'Spanish'),
+            (r'\(Courant\)', '(fluent)'), (r'\(Bon niveau\)', '(good)'), (r'débutant accepté', 'beginners welcome')]
+
+
+def en_terms(text):
+    """B8: the common French contract terms in English, for English pages."""
+    for a, b in GLOSSARY:
+        text = re.sub(a, b, text)
+    return text
 
 # ---------- page shell ----------
 
@@ -431,13 +487,15 @@ SAVED_ICON = ('<svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true
               'fill="none" stroke="currentColor" stroke-width="2"/></svg>')
 
 
-def shell(pg, title, main, other_side_path, desc='', extra_head=''):
+def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=False, full_title=''):
     L, up = pg.lang, pg.up
-    other = 'fr' if L == 'en' else 'en'
+    error = pg.view == 'error'
     langs = ''.join(
-        f'<a href="{e(pg.link(twin(pg.path, x)))}"'
-        + (' aria-current="page"' if x == L else f' lang="{x}" hreflang="{x}"')
-        + f' aria-label="{"English" if x == "en" else "Français"}">{x.upper()}</a>' for x in LANGS)
+        f'<a href="{e(pg.link(twin(pg.path, x) if not error else f"{x}/{SIDE_SLUG[pg.side]}/"))}"'
+        + (' aria-current="page"' if x == L and not error else f' lang="{x}" hreflang="{x}"')
+        + f' aria-label="{x.upper()}, {"English" if x == "en" else "Français"}">{x.upper()}</a>' for x in LANGS)
+    if noindex:
+        NOINDEX.add(pg.path)
     here = pg.view in ('home', 'list', 'places')
     sides = ''.join(
         f'<a href="{e(pg.link((pg.path if here else f"{L}/{SIDE_SLUG[s]}/") if s == pg.side else other_side_path))}"'
@@ -455,10 +513,11 @@ def shell(pg, title, main, other_side_path, desc='', extra_head=''):
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b3c5d">
-<title>{e(title)} – SXM Jobs</title>
+<title>{e(full_title or title + (' – SXM Jobs' if L == 'en' else ' · Emplois SXM'))}</title>
 <meta name="description" content="{e(desc or title)}">
-<link rel="canonical" href="{e(SITE_URL + pg.path)}">
-{alternates}
+{'<meta name="robots" content="noindex,follow">' if noindex or error else ''}
+{'' if error else f'<link rel="canonical" href="{e(SITE_URL + pg.path)}">'}
+{'' if error else alternates}
 {icon}{social(pg, title, desc or title)}
 <link rel="stylesheet" href="{up}style.css">
 {extra_head}<script defer src="{up}data/strings-{L}.js"></script>
@@ -487,9 +546,14 @@ def shell(pg, title, main, other_side_path, desc='', extra_head=''):
       <h2 id="list-job">{e(t(L, 'list_job'))}</h2>
       <a href="{INSTAGRAM}" rel="noreferrer"><img src="{up}icons/instagram.svg" width="24" height="24" alt="">{e(t(L, 'dm_instagram'))}</a>
     </section>
+    <p class="scam"><strong>{e(t(L, 'never_pay'))}</strong></p>
     <ul class="foot-links">
       <li><a href="{up}{L}/guide/">{e(t(L, 'apply'))}</a></li>
+      <li><a href="{up}{L}/about/">{e(t(L, 'about'))}</a></li>
+      <li><a href="{up}{L}/privacy/">{e(t(L, 'privacy_page'))}</a></li>
+      <li><a href="{up}{L}/terms/">{e(t(L, 'terms'))}</a></li>
       <li><a href="{INSTAGRAM}" rel="noreferrer">{e(t(L, 'fix'))}</a></li>
+      <li><a href="mailto:{CONTACT_EMAIL}">{e(t(L, 'employers_email', email=CONTACT_EMAIL))}</a></li>
     </ul>
     <p class="privacy">{e(t(L, 'privacy_note'))}</p>
     <p class="credits"><small>{e(CREDITS[L])}</small></p>
@@ -530,13 +594,13 @@ def state_line(L, j):
     """A job's status in words: 'Hiring now, posted 3 Dec 2026'."""
     if j['state'] == 'closed':
         return t(L, 'closed')
+    head = t(L, ('hiring' if fresh(j) else 'open_posting') if j['state'] == 'open' else 'old')
     if j.get('closes'):
         # Absolute date: pages are rebuilt weekly, so 'closes tomorrow' would go stale. app.js words it from data-closes.
         if (date.fromisoformat(j['closes']) - date.today()).days <= 7:
             return t(L, 'apply_by', date=fmt_date(L, j['closes']))
-        return t(L, 'hiring') + ', ' + t(L, 'closes_on', date=fmt_date(L, j['closes']))
-    head = t(L, 'hiring' if j['state'] == 'open' else 'old')
-    if not j['posted']:
+        return head + ', ' + t(L, 'closes_on', date=fmt_date(L, j['closes']))
+    if not j['posted'] or re.match(r'\d{4}$', j['posted']):   # B3: a bare year says nothing useful
         return head
     exact = re.match(r'\d{4}-\d{2}-\d{2}$', j['posted'])   # 'posted 3 Dec 2026' but 'posted in Dec 2026'
     return head + ', ' + t(L, 'posted_on' if exact else 'posted_in', date=fmt_date(L, j['posted']))
@@ -620,10 +684,10 @@ def job_row(pg, j, D, show_side=False):
     need = next((n for n in j['needs'] if n in STR), '')
     return f'''      <article class="entry job">
         <div class="row"><h3><a href="{e(pg.link(f'{L}/job/{j["id"]}/'))}">{e(j['title'])}</a></h3><button data-save="{j['id']}" aria-pressed="false" aria-label="{e(t(L, 'save'))}: {e(j['title'])}" data-js disabled>{e(t(L, 'save'))}</button></div>
-        <p class="where">{where(e(j['biz_name']), e(area))}</p>
-        <p class="pay">{e(salary(L, j))}</p>
-        {facts((t(L, j['hours_id']) if j['hours_id'] else '', t(L, need) if need else ''))}
-        <p class="state"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
+        <p class="where">{where(e(shown(L, j['biz_name'])), e(area))}</p>
+        <p class="pay{'' if j['lo'] is not None or j['pay_raw'] else ' none'}">{e(salary(L, j))}</p>
+        {facts((t(L, 'unverified_job') if unverified(j) else '', t(L, j['hours_id']) if j['hours_id'] else '', t(L, need) if need else ''))}
+        <p class="state" data-state="{j['state'] if j['state'] != 'open' else ('hiring' if fresh(j) else 'open')}"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
       </article>'''
 
 
@@ -636,7 +700,7 @@ def biz_row(pg, b, D, cat_name):
     return f'''      <article class="entry place" id="biz-{e(b['id'])}">
         <h3>{title}</h3>
         {f'<p class="where">{where(e(area), e(cat_name))}</p>' if area or cat_name else ''}{ask}
-        {facts((count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs'), t(L, 'contact' if b['links'] else 'no_contact')))}
+        {facts((t(L, 'agency') if b['agency'] else '', count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs'), t(L, 'contact' if b['links'] else 'no_contact')))}
         <p class="state">{e(biz_state(L, b))}</p>
       </article>'''
 
@@ -717,14 +781,16 @@ def build():
             'v': 1, 'side': side, 'built': today, 'cur': CURRENCY[side],
             'cats': [[c['id'], c['en'], c['fr']] for c in cats],
             'districts': [[r['id'], r['name'], float(r['lat']), float(r['lon'])] for r in D.rows if r['side'] == side],
-            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted', 'closes', 'pay_raw'],
+            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted', 'closes', 'pay_raw',
+                              'fresh', 'unverified'],
                      'rows': [[j['id'], j['biz'], j['title'], j['cat'], j['district'], j['lo'], j['hi'], j['hours_id'],
                                j['needs'], j['state'], j['posted'], j['closes'],
-                               j['pay_raw'] if j['lo'] is None else ''] for j in js]},   # raw words only where no monthly figure
-            'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on'],
+                               [pay_words('en', j['pay_raw']), pay_words('fr', j['pay_raw'])] if j['lo'] is None and j['pay_raw'] else '',
+                               int(fresh(j)), int(unverified(j))] for j in js]},   # the ad's pay words (EN, FR) only where no monthly figure
+            'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on', 'agency'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
-                              ', '.join(b['ask_list']), b['employs'], int(b['page']), b['checked_on']] for b in rows]}})
+                              ', '.join(b['ask_list']), b['employs'], int(b['page']), b['checked_on'], int(b['agency'])] for b in rows]}})
         hiring = {j['biz'] for j in js}
         write(f'data/{SIDE_SLUG[side]}.js', index([b for b in bs if b['id'] in hiring]))
         write(f'data/{SIDE_SLUG[side]}-places.js', index(bs))
@@ -745,7 +811,7 @@ def build():
             pg = Page(L, f'{L}/{S}/', side, 'home')
             rows = []
             for c in cats:
-                nj = sum(1 for j in js if j['cat'] == c['id'])
+                nj = sum(1 for j in js if j['cat'] == c['id'] and j['state'] == 'open')
                 nb = sum(1 for b in bs if b['cat'] == c['id'])
                 if not nj and not nb:
                     continue
@@ -772,7 +838,9 @@ def build():
     </div>
   </div>'''
             other = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/'
-            write(pg.path + 'index.html', shell(pg, t(L, 'home', side=SIDE_NAME[side]), main, other))
+            n_open = sum(1 for j in js if j['state'] == 'open')
+            write(pg.path + 'index.html', shell(pg, t(L, 'home', side=SIDE_NAME[side]), main, other,
+                  desc=t(L, 'desc_home', jobs=count(L, 'open', n_open), places=count(L, 'place', len(bs)), side=SIDE_NAME[side], date=fmt_date(L, today))))
             pages += 1
             # category lists: vacancies and places, plus all vacancies
             for c in cats + [None]:
@@ -791,7 +859,8 @@ def build():
                         if view == 'list':
                             body = '\n'.join(job_row(pg, j, D) for j in chunk) or f'      <p>{e(t(L, "no_vacancies"))}</p>' + (
                                 f'\n      <p><a href="{e(pg.link(base + "places/"))}">{e(t(L, "try_places", places=count(L, "place", len(cb))))}</a></p>' if c and cb else '')
-                            status = count(L, 'job', len(items))
+                            n_old = sum(1 for j in items if j['state'] == 'old')
+                            status = count(L, 'open', len(items) - n_old) + (' · ' + count(L, 'older', n_old) if n_old else '')
                             sort = options([('new', t(L, 'new')), ('pay', t(L, 'pay')), ('nearest', t(L, 'nearest'))])
                         else:
                             body = '\n'.join(biz_row(pg, b, D, '' if c else cat_by[b['cat']][L]) for b in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
@@ -799,8 +868,8 @@ def build():
                             sort = options([('checked', t(L, 'checked_first')), ('name', t(L, 'name')), ('nearest', t(L, 'nearest'))])
                         tabs = f'''
     <nav class="tabs" aria-label="{e(t(L, 'listing_type'))}">
-      <a href="{e(pg.link(f'{L}/{S}/{cid}/'))}"{' aria-current="page"' if view == 'list' else ''}>{e(t(L, 'vacancies'))} <span>{len(cj)}</span></a>
-      <a href="{e(pg.link(f'{L}/{S}/{cid}/places/'))}"{' aria-current="page"' if view == 'places' else ''}>{e(t(L, 'places'))} <span>{len(cb)}</span></a>
+      <a href="{e(pg.link(f'{L}/{S}/{cid}/'))}"{' aria-current="page"' if view == 'list' else ''}>{e(t(L, 'vacancies'))}</a>
+      <a href="{e(pg.link(f'{L}/{S}/{cid}/places/'))}"{' aria-current="page"' if view == 'places' else ''}>{e(t(L, 'places'))}</a>
     </nav>'''
                         head = cname if c else t(L, 'all_places' if view == 'places' else 'all_jobs')
                         main = f'''  <div class="wrap">
@@ -810,7 +879,7 @@ def build():
     {search_box(L)}
     {filters(L, side, cats, D, c['id'] if c else '', view == 'places')}
     <div class="row toolbar">
-      <h2 role="status" id="status">{e(status)}</h2>
+      <div role="status"><h2 id="status"{f' data-open="{len(items) - n_old}" data-older="{n_old}"' if view == 'list' else ''}>{e(status)}</h2></div>
       <select id="sort" aria-label="{e(t(L, 'sort'))}" data-js>{sort}</select>
     </div>
     <div id="results">
@@ -819,7 +888,12 @@ def build():
   </div>'''
                         other_path = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/{cid}/' + ('places/' if view == 'places' else '')
                         title = f'{head} – {SIDE_NAME[side]}' if not c else f'{cname} – {t(L, "places" if view == "places" else "vacancies")} – {SIDE_NAME[side]}'
-                        write(pg.path + 'index.html', shell(pg, title + (f' ({n}/{total})' if total > 1 else ''), main, other_path))
+                        what = cname if c else t(L, 'all_categories').lower()
+                        n_old = sum(1 for j in cj if j['state'] == 'old')
+                        desc = (t(L, 'desc_places', places=count(L, 'place', len(cb)), what=what, side=SIDE_NAME[side], date=fmt_date(L, today)) if view == 'places'
+                                else t(L, 'desc_list', jobs=count(L, 'open', len(cj) - n_old), what=what, side=SIDE_NAME[side], date=fmt_date(L, today)))
+                        write(pg.path + 'index.html', shell(pg, title + (f' ({n}/{total})' if total > 1 else ''), main, other_path,
+                                                            desc=desc + (f' ({n}/{total})' if total > 1 else '')))
                         pages += 1
         # job details
         for j in jobs:
@@ -827,23 +901,34 @@ def build():
             S = SIDE_SLUG[j['side']]
             pg = Page(L, f'{L}/job/{j["id"]}/', j['side'], 'job')
             area = D.by_id[j['district']]['name'] if j['district'] else ''
-            needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or f'<li>{e(j["flags"] or t(L, "no_needs"))}</li>'
+            flags = j['flags']
+            if flags and j['side'] == 'fr' and L == 'en':
+                flags = en_terms(flags)
+            needs = ''.join(f'<li>{e(t(L, n))}</li>' for n in j['needs']) or (f'<li>{e(flags)}</li>' if flags else '')
+            posting = re.match(r'https?://[^/\s]+/\S{2,}', j['source'] or '')
+            if needs:
+                orig = f'\n      <p class="meta" lang="fr">{e(t(L, "original_fr"))} : {e(j["flags"])}</p>' if flags != j['flags'] else ''
+                needs_html = f'''<section>
+      <h2>{e(t(L, 'needs'))}</h2>
+      <ul>{needs}</ul>{orig}
+    </section>'''
+            else:
+                needs_html = f'<p><a href="{e(posting.group(0))}" rel="noreferrer">{e(t(L, "details_on_posting"))}</a></p>' if posting else ''
             how = e(apply_fr(j['apply_text']) if L == 'fr' else j['apply_text'])
-            biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
+            biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(shown(L, b["name"]))}</a>' if b['page'] else e(shown(L, b['name']))
+            warn = f'\n    <p class="warn"><strong>{e(t(L, "unverified_job"))}.</strong> {e(t(L, "safety_note"))}</p>' if unverified(j) else ''
+            nesc = f'\n      <p>{e(t(L, "nesc_how"))}</p>' if b['name'] == NESC_NAME else ''
             main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
-    <p class="state"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
+    <p class="state" data-state="{j['state'] if j['state'] != 'open' else ('hiring' if fresh(j) else 'open')}"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
     <h1 itemprop="title">{e(j['title'])}</h1>
-    <p class="where">{where(biz_link, e(area))}</p>
+    <p class="where">{where(biz_link, e(area))}</p>{warn}
     {facts((t(L, j['hours_id']) if j['hours_id'] else '',))}
-    <strong>{e(salary(L, j))}</strong>{f'<p class="meta">{e(j["pay_raw"])}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
+    <strong{'' if j['lo'] is not None or j['pay_raw'] else ' class="none"'}>{e(salary(L, j))}</strong>{f'<p class="meta">{e(pay_words(L, j["pay_raw"]))}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
     <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
+    {needs_html}
     <section>
-      <h2>{e(t(L, 'needs'))}</h2>
-      <ul>{needs}</ul>
-    </section>
-    <section>
-      <h2>{e(t(L, 'apply'))}</h2>
+      <h2>{e(t(L, 'apply'))}</h2>{nesc}
       {f'<p>{how}</p>' if how else ''}
       {detail_contacts(L, j['links'], '')}
     </section>
@@ -854,8 +939,10 @@ def build():
     </section>
     <section class="source">{job_source(L, j)}</section>
   </article>'''
-            write(pg.path + 'index.html', shell(pg, f'{j["title"]} – {b["name"]}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
-                                                desc=f'{j["title"]} at {b["name"]}, {area or SIDE_NAME[j["side"]]}. {salary("en", j)}.'))
+            sep = ' – ' if L == 'en' else ' · '
+            write(pg.path + 'index.html', shell(pg, f'{j["title"]}{sep}{shown(L, b["name"])}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
+                                                desc=t(L, 'desc_job', title=j['title'], employer=shown(L, b['name']), area=area or SIDE_NAME[j['side']],
+                                                       pay=salary(L, j).rstrip('.'), state=state_line(L, j))))
             pages += 1
         # business details
         for b in biz.values():
@@ -865,15 +952,15 @@ def build():
             pg = Page(L, f'{L}/business/{b["id"]}/', b['side'], 'business')
             area = D.by_id[b['district']]['name'] if b['district'] else ''
             open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
-            jobs_html = ('\n'.join(job_row(pg, j, D) for j in open_jobs) if open_jobs else
+            jobs_html = (f'<h2>{e(t(L, "jobs_here"))}</h2>\n' + '\n'.join(job_row(pg, j, D) for j in open_jobs) if open_jobs else
                          f'<h2>{e(t(L, "no_jobs"))}</h2>\n      <p>{e(t(L, "enquire_text"))}</p>')
             ask = f'<p>{e(t(L, "ask", roles=", ".join(b["ask_list"])))}</p>' if b['ask_list'] else ''
             extra = leftover(b['contacts'], b['links'])
             main = f'''  <article class="wrap detail">
     <a class="back" href="{e(pg.link(f'{L}/{S}/{b["cat"]}/places/'))}">{e(t(L, 'places'))}</a>
     <p class="state">{e(biz_state(L, b))}</p>
-    <h1>{e(b['name'])}</h1>
-    <p class="where">{where(e(cat_by[b['cat']][L]), e(area))}</p>{f'{chr(10)}    <p class="meta">{e(b["address"])}</p>' if b['address'] and b['address'] != area else ''}
+    <h1>{e(shown(L, b['name']))}</h1>
+    <p class="where">{where(e(cat_by[b['cat']][L]), e(area))}</p>{f'{chr(10)}    <p class="meta">{e(t(L, "agency"))}</p>' if b['agency'] else ''}{f'{chr(10)}    <p class="meta">{e(b["address"])}</p>' if b['address'] and b['address'] != area else ''}
     <section>
       {jobs_html}
       {ask}
@@ -887,8 +974,10 @@ def build():
     </section>
     <section>{source_link(L, b['source'])}</section>
   </article>'''
-            write(pg.path + 'index.html', shell(pg, b['name'], main, f'{L}/{SIDE_SLUG["fr" if b["side"] == "nl" else "nl"]}/',
-                                                desc=f'{b["name"]}, {cat_by[b["cat"]]["en"]} in {area or SIDE_NAME[b["side"]]}.'))
+            write(pg.path + 'index.html', shell(pg, shown(L, b['name']) + (' – ' if L == 'en' else ' · ') + (area or SIDE_NAME[b['side']]), main, f'{L}/{SIDE_SLUG["fr" if b["side"] == "nl" else "nl"]}/',
+                                                desc=t(L, 'desc_biz', name=shown(L, b['name']), cat=cat_by[b['cat']][L], area=area or SIDE_NAME[b['side']],
+                                                       jobs=count(L, 'job', len(open_jobs)) if open_jobs else t(L, 'no_jobs')),
+                                                noindex=not open_jobs and b['trust'] != 'checked'))
             pages += 1
         # saved
         pg = Page(L, f'{L}/saved/', 'nl', 'saved')
@@ -899,14 +988,14 @@ def build():
     <p>{e(t(L, 'saved_hint'))}</p>
     <noscript>{e(t(L, 'saved_js'))}</noscript>
     <section data-js>
-      <h2 id="status" role="status"></h2>
+      <div role="status"><h2 id="status"></h2></div>
       <div id="results"><p>{e(t(L, 'saved_empty'))}</p></div>
     </section>
     <div class="row section">{sides}</div>
   </article>'''
-        write(pg.path + 'index.html', shell(pg, t(L, 'saved_jobs'), main, f'{L}/saint-martin/'))
+        write(pg.path + 'index.html', shell(pg, t(L, 'saved_jobs'), main, f'{L}/saint-martin/', desc=t(L, 'desc_saved')))
         pages += 1
-        pages += guide_page(L)
+        pages += guide_page(L) + trust_pages(L)
 
     # root: the English Dutch-side home, plus old-link redirects
     root = (OUT / 'en/sint-maarten/index.html').read_text(encoding='utf-8')
@@ -914,6 +1003,7 @@ def build():
     root = re.sub(r'<a href="(?!https?:|mailto:|tel:|sms:|#|en/|fr/|style|icons|data|app|travel)((?:[\w-]+/)+)"', r'<a href="en/sint-maarten/\1"', root)
     root = root.replace('<script defer src="data/strings-en.js">', '<script defer src="data/legacy.js"></script>\n<script defer src="data/strings-en.js">')
     root = root.replace(f'<link rel="canonical" href="{SITE_URL}en/sint-maarten/">', f'<link rel="canonical" href="{SITE_URL}">')
+    root = re.sub(r'<title>[^<]*</title>', f'<title>{e(t("en", "root_title"))}</title>', root, count=1)
     write('index.html', root)
     write('404.html', not_found())
     write('sitemap.xml', sitemap())
@@ -929,7 +1019,7 @@ def build():
 def posting_scope(j, b, area):
     """schema.org JobPosting microdata (no inline script, so the CSP stays strict), only for open
     posts with a full date: Google Jobs needs datePosted and a real employer."""
-    if j['state'] != 'open' or not re.match(r'\d{4}-\d{2}-\d{2}$', j['posted']) or b['id'].startswith('employer-behind'):
+    if j['state'] != 'open' or not re.match(r'\d{4}-\d{2}-\d{2}$', j['posted']) or b['id'].startswith('employer-behind') or unverified(j):
         return ''
     desc = ' '.join(x for x in (j['title'], 'at', b['name'] + '.', j['flags'], j['apply_text']) if x)
     return (f' itemscope itemtype="https://schema.org/JobPosting">\n    <meta itemprop="datePosted" content="{j["posted"]}">'
@@ -1020,8 +1110,27 @@ def guide_page(L):
     </section>
     <div class="row section">{sides}</div>
   </article>'''
-    write(pg.path + 'index.html', shell(pg, t(L, 'guide_title'), main, f'{L}/saint-martin/'))
+    write(pg.path + 'index.html', shell(pg, t(L, 'guide_title'), main, f'{L}/saint-martin/', desc=t(L, 'desc_guide')))
     return 1
+
+
+def trust_pages(L):
+    """About, privacy and terms (A6), in both languages, from data/strings.tsv."""
+    pages = {'about': [('', 'about_intro'), ('about_how_h', 'about_how'), ('about_check_h', 'about_check')],
+             'privacy': [('', 'privacy_body')],
+             'terms': [('', 'terms_body'), ('', 'terms_scam')]}
+    heads = {'about': 'about', 'privacy': 'privacy_page', 'terms': 'terms'}
+    for slug, parts in pages.items():
+        pg = Page(L, f'{L}/{slug}/', 'nl', 'guide')
+        body = ''.join(f'\n    <section>\n      <h2>{e(t(L, h))}</h2>\n      <p>{e(t(L, k))}</p>\n    </section>' if h else f'\n    <p>{e(t(L, k))}</p>'
+                       for h, k in parts)
+        report = e(t(L, 'report', email=CONTACT_EMAIL)).replace(e(CONTACT_EMAIL), f'<a href="mailto:{CONTACT_EMAIL}">{e(CONTACT_EMAIL)}</a>', 1)
+        main = f'''  <article class="wrap detail">
+    <h1>{e(t(L, heads[slug]))}</h1>{body}
+    <p>{report}</p>
+  </article>'''
+        write(pg.path + 'index.html', shell(pg, t(L, heads[slug]), main, f'{L}/saint-martin/', desc=t(L, parts[0][1])[:155]))
+    return len(pages)
 
 
 def not_found():
@@ -1033,14 +1142,15 @@ def not_found():
     <div class="row">{''.join(f'<a class="primary" href="{BASE}{L}/{SIDE_SLUG[s]}/">{SIDE_NAME[s]}</a>' for s in SIDE_SLUG)}</div>
   </section>''' for L in LANGS) + '\n  </div>'
     # absolute links: a 404 can be served at any depth
-    return shell(pg, 'Page not found', main, 'en/saint-martin/').replace('href="style.css"', f'href="{BASE}style.css"') \
+    return shell(pg, 'Page not found', main, 'en/saint-martin/', desc=t('en', 'not_found_hint')).replace('href="style.css"', f'href="{BASE}style.css"') \
         .replace('src="', f'src="{BASE}').replace('href="en/', f'href="{BASE}en/').replace('href="fr/', f'href="{BASE}fr/') \
         
 
 
 def sitemap():
     urls = sorted(p.relative_to(OUT).as_posix()[:-len('index.html')] for p in OUT.rglob('index.html'))
-    body = ''.join(f'<url><loc>{e(SITE_URL + u)}</loc></url>' for u in urls if not re.search(r'/\d+/$', u))
+    paged = lambda u: re.search(r'/\d+/$', u) and not re.match(r'(en|fr)/job/', u)
+    body = ''.join(f'<url><loc>{e(SITE_URL + u)}</loc></url>' for u in urls if not paged(u) and u not in NOINDEX)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
 
 
@@ -1105,7 +1215,16 @@ def selftest():
     assert contacts('text 588-2509')[0]['href'] == 'sms:+17215882509'
     t1 = 'HR@x.com / Cannegieter Street #71'
     assert leftover(t1, contacts(t1)) == 'Cannegieter Street #71'
-    assert job_status({'status': 'open', 'flags': 'posted ~181 days ago', 'posted': ''}) == 'old'
+    now = date.today().isoformat()
+    assert job_status({'status': 'open', 'flags': 'posted ~181 days ago', 'posted': '', 'seen': now}) == 'old'
+    assert job_status({'status': 'open', 'flags': 'posted ~181 days ago', 'posted': '', 'seen': ''}) == 'closed'   # B3: not re-verified
+    assert fresh({'seen': now, 'posted': ''}) and not fresh({'seen': '', 'posted': '2020-01'})
+    assert pay_words('en', 'Horaire de 13.0 Euros à 14.0 Euros') == '€13–14 per hour'
+    assert pay_words('fr', 'Annuel de 40000.0 Euros à 45000.0 Euros sur 12 mois') == '40\u202f000–45\u202f000\u00a0€ par an'
+    assert pay_words('en', 'Horaire de 12.51 Euros') == '€12.51 per hour' and pay_words('en', '$8.0/hr') == '$8/hr'
+    assert money('en', 3333, 'EUR', 3750) == '€3,333–3,750' and money('fr', 2500, 'USD') == '2\u202f500\u00a0US$'
+    assert en_terms('CDI; expérience 1 An(s); permis B') == 'permanent contract; 1 year(s) of experience; driving licence B'
+    assert AGENCY.search('Actual (agence intérim)') and not AGENCY.search('Delta Air Lines')
     assert job_status({'status': 'open', 'flags': '', 'posted': '', 'closes': '2020-01-01'}) == 'closed'
     assert job_status({'status': 'open', 'flags': '', 'posted': '', 'source': 'a WhatsApp job group', 'seen': '2020-01-01'}) == 'closed'
     assert job_status({'status': 'closed', 'flags': '', 'posted': ''}) == 'closed'
@@ -1128,6 +1247,7 @@ def selftest():
 def main():
     import sxmdata
     sxmdata.selftest()
+    load_strings()
     selftest()
     pages, biz, jobs = build()
     n = lambda side: sum(1 for b in biz.values() if b['side'] == side)

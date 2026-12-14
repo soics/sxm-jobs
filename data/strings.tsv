@@ -62,9 +62,9 @@ contact	Contact available	Coordonnées disponibles
 no_contact	No contact listed	Coordonnées non indiquées
 no_jobs	No vacancy listed	Aucune offre publiée
 hiring	Hiring now	Recrutement en cours
-old	Older posting	Annonce ancienne
+old	Older posting · check it’s still open	Annonce ancienne · vérifiez qu’elle est toujours ouverte
 posted	Posted {date}	Publiée le {date}
-pay_unknown	Pay not listed	Salaire non indiqué
+pay_unknown	Pay not listed · ask at interview	Salaire non indiqué · à demander à l’entretien
 monthly	{pay} per month	{pay} par mois
 from_pay	From {pay}	À partir de {pay}
 to_pay	Up to {pay}	Jusqu’à {pay}
@@ -153,3 +153,40 @@ closes_today	Closes today. Apply now.	Clôture aujourd’hui. Postulez maintenan
 closes_tomorrow	Closes tomorrow. Apply today.	Clôture demain. Postulez aujourd’hui.
 closes_in	Closes in {n} days	Clôture dans {n} jours
 apply_by	Apply by {date}	Postulez avant le {date}
+open_posting	Open posting	Offre en cours
+open_one	{n} open now	{n} offre ouverte
+open_many	{n} open now	{n} offres ouvertes
+older_one	{n} older	{n} plus ancienne
+older_many	{n} older	{n} plus anciennes
+per_hour	{pay} per hour	{pay} de l’heure
+per_year	{pay} per year	{pay} par an
+unverified_job	Unverified	Non vérifiée
+safety_note	We could not confirm who posted this job. Never pay to apply, and meet in a public place.	Nous n’avons pas pu confirmer qui a publié cette offre. Ne payez jamais pour postuler et donnez rendez-vous dans un lieu public.
+never_pay	We never charge job seekers. Never pay to apply.	Nous ne faisons jamais payer les candidats. Ne payez jamais pour postuler.
+nesc_employer	Posted through NESC (employer not named)	Publiée via le NESC (employeur non nommé)
+nesc_how	NESC, the government employment centre, lists this job without the employer’s name. Apply through NESC by email, by phone or at its office, and it passes your application on.	Le NESC, le service public de l’emploi de Sint Maarten, publie cette offre sans le nom de l’employeur. Postulez auprès du NESC par e-mail, par téléphone ou à son bureau : il transmet votre candidature.
+agency	Recruitment agency	Agence de recrutement
+details_on_posting	Details on the original posting	Détails dans l’annonce d’origine
+original_fr	Original in French	Texte d’origine en français
+jobs_here	Vacancies here	Offres de cet employeur
+about	About SXM Jobs	À propos de SXM Jobs
+privacy_page	Privacy	Confidentialité
+terms	Terms and disclaimer	Conditions et avertissement
+employers_email	Employers: email {email}	Employeurs : écrivez à {email}
+about_intro	SXM Jobs is a free list of vacancies and workplaces on both sides of St. Martin, made by Myths, who lives on the island. It has no accounts, no ads and no tracking.	SXM Jobs est une liste gratuite d’offres d’emploi et d’employeurs des deux côtés de Saint-Martin, créée par Myths, qui vit sur l’île. Pas de compte, pas de publicité, aucun suivi.
+about_how_h	How listings are collected	D’où viennent les annonces
+about_how	Vacancies come from public job boards, employer websites, the NESC portal, France Travail and public job groups. Each listing links to its original posting and says when we last saw it live. Business details come from the INSEE Sirene register and OpenStreetMap; businesses marked “Checked” have a contact we confirmed on their own website.	Les offres viennent de sites d’emploi publics, de sites d’employeurs, du portail du NESC, de France Travail et de groupes d’emploi publics. Chaque annonce renvoie à l’offre d’origine et indique quand nous l’avons vue en ligne pour la dernière fois. Les données des entreprises viennent du répertoire INSEE Sirene et d’OpenStreetMap ; les entreprises « Vérifiées » ont un contact que nous avons confirmé sur leur propre site.
+about_check_h	How listings are checked	Comment les annonces sont vérifiées
+about_check	Every week we open each posting again, close the ones that have ended and mark older ones. Listings we could not confirm are marked “Unverified”.	Chaque semaine, nous rouvrons chaque annonce, clôturons celles qui sont terminées et signalons les plus anciennes. Les annonces que nous n’avons pas pu confirmer portent la mention « Non vérifiée ».
+privacy_body	SXM Jobs has no accounts, no cookies, no analytics and no third-party scripts. Jobs you save and the starting area you choose stay in your browser’s storage on this device; we never receive them. Links to other websites, phone numbers and WhatsApp open those services, which have their own privacy rules.	SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées et le point de départ choisi restent dans le stockage de votre navigateur, sur cet appareil ; nous ne les recevons jamais. Les liens vers d’autres sites, les numéros de téléphone et WhatsApp ouvrent ces services, qui ont leurs propres règles de confidentialité.
+terms_body	Listings are copied in short form from public sources and may be out of date or wrong. Always check the original posting and the employer before you share personal details. SXM Jobs is not an employer or a recruitment agency and does not take part in hiring.	Les annonces sont reprises en résumé depuis des sources publiques et peuvent être dépassées ou inexactes. Vérifiez toujours l’annonce d’origine et l’employeur avant de communiquer vos informations personnelles. SXM Jobs n’est ni un employeur ni une agence de recrutement et ne participe pas aux embauches.
+terms_scam	Scam warning: a real employer never asks you to pay for an application, training, a uniform or a work permit before you start. If someone does, stop and report the listing.	Attention aux arnaques : un vrai employeur ne vous demande jamais de payer une candidature, une formation, un uniforme ou un permis de travail avant l’embauche. Si quelqu’un le fait, arrêtez tout et signalez l’annonce.
+report	Report or remove a listing: email {email} or send a DM to @mv.lls on Instagram.	Signaler ou retirer une annonce : écrivez à {email} ou envoyez un message à @mv.lls sur Instagram.
+desc_home	{jobs} and {places} that may hire on {side}, St. Martin. Updated {date}. Free, no account.	{jobs} et {places} susceptibles d’embaucher à {side}, Saint-Martin. Mis à jour le {date}. Gratuit, sans compte.
+desc_list	{jobs} in {what}, {side}, St. Martin. Updated {date}. Free, no account.	{jobs} : {what}, {side}, Saint-Martin. Mis à jour le {date}. Gratuit, sans compte.
+desc_places	{places} in {what}, {side}: workplaces you can ask about jobs. Updated {date}.	{places} : {what}, {side}. Des employeurs à qui demander un emploi. Mis à jour le {date}.
+desc_job	{title} at {employer}, {area}. {pay}. {state}.	{title} chez {employer}, {area}. {pay}. {state}.
+desc_biz	{name}: {cat} in {area}. {jobs}.	{name} : {cat} à {area}. {jobs}.
+desc_guide	How to apply for a job in St. Martin: a short CV, what to say on WhatsApp, by email or in person, and what to bring.	Comment postuler à Saint-Martin : un CV court, quoi dire sur WhatsApp, par e-mail ou en personne, et quoi apporter.
+desc_saved	Jobs you saved on this device. Nothing is sent anywhere.	Les offres enregistrées sur cet appareil. Rien n’est envoyé.
+root_title	SXM Jobs: find work on St. Martin	SXM Jobs : trouver un emploi à Saint-Martin

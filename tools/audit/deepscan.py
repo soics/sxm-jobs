@@ -152,7 +152,10 @@ for l in locs:
     in_sm.add(rel)
     if rel not in all_files:
         issues["sitemap URL with no file"].append(l)
-html_pages = {r for r in pages if r != "404.html"}
+# Pages marked noindex (thin employer pages, B7) and paginated lists are meant to stay out of the sitemap.
+noindex = lambda r: 'name="robots" content="noindex' in open(os.path.join(ROOT, r), encoding="utf-8").read()
+paged = lambda r: re.search(r"/\d+/index\.html$", r) and "/job/" not in r
+html_pages = {r for r in pages if r != "404.html" and not paged(r) and not noindex(r)}
 missing = sorted(html_pages - in_sm)
 for m in missing:
     issues["page missing from sitemap"].append(m)
