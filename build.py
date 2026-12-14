@@ -129,8 +129,9 @@ def leftover(text, found):
     text = re.sub(r'https?://', '', text, flags=re.I)
     text = re.sub(r'\b(WhatsApp|text|sms|call|email)\b\s*(?=$|[(·,/])', '', text, flags=re.I)
     text = re.sub(r'\(\s*\)', '', text)
-    parts = [p.strip(' ,/-') for p in re.split(r'\s*[·/]\s*', text)]
-    return '; '.join(p for p in parts if len(p) > 2)
+    parts = [re.sub(r'^(?:or|and|ou|et)\s+', '', p.strip(' ,/-'), flags=re.I) for p in re.split(r'\s*[·/]\s*', text)]
+    out = '; '.join(p for p in parts if len(p) > 2)
+    return out[:1].upper() + out[1:]   # 'email X or visit Y' leaves 'Visit Y', not 'or visit Y'
 
 # ---------- jobs ----------
 
@@ -1070,6 +1071,7 @@ def selftest():
     assert pay_month('1 800 € / mois', 'fr') == (1800, 1800) and pay_month('12,50 €/h', 'fr') == (2162, 2162)
     assert latest_day('2026-09') == date(2026, 9, 30) and latest_day('2026') == date(2026, 12, 31) and latest_day('x') is None
     assert pay_month('to be discussed', 'nl') is None and pay_month('9' * 400, 'nl') is None
+    assert leftover('a@b.co · 542-0640 · or visit the office', contacts('a@b.co · 542-0640')) == 'Visit the office'
     a = contacts('HR@x.com / WhatsApp +1 721 586-8143 · call 542-0640 · worksxm.com')
     assert [x['kind'] for x in a] == ['email', 'whatsapp', 'call', 'website'], a
     assert a[1]['href'] == 'https://wa.me/17215868143' and a[2]['href'] == 'tel:+17215420640'
