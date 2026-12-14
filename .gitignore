@@ -4,3 +4,5 @@ __pycache__/
 .handoff/
 data/raw/
 site/
+node_modules/
+audit/**/*.png
