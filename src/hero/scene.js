@@ -6,14 +6,15 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, InstancedMesh, Object3D, Color, Vector3, Matrix4,
   PlaneGeometry, SphereGeometry, BoxGeometry, ShaderMaterial, MeshBasicMaterial, MeshToonMaterial,
-  CanvasTexture, DataTexture, RedFormat, NearestFilter, BackSide, SRGBColorSpace, Fog, LessDepth,
-  DirectionalLight, HemisphereLight, CubicInterpolant, MathUtils, BufferGeometry, Float32BufferAttribute, Group,
+  CanvasTexture, DataTexture, RedFormat, NearestFilter, BackSide, SRGBColorSpace, Fog, TextureLoader,
+  DirectionalLight, HemisphereLight, MathUtils, BufferGeometry, Float32BufferAttribute, Group,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import flight from './flight.json';
 
 // The palette (DESIGN.md, Round 2): warm paper sky, mandarin sun, espresso shade, turquoise only in the shallows.
 // #debug edits these live; "Log JSON" prints them.
@@ -26,22 +27,19 @@ const DUSK = { zenith: '#3a1e2c', mid: '#b8483a', horizon: '#ff8a3c', haze: '#9a
 // Paper grain, fixed to the screen, shared by every material.
 const GRAIN = 'gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .045;';
 
-// The story. Each row is a beat at scroll progress p. The jet flies down the runway axis (-Z) along a spline
-// through jetZ and jetY; every other column eases from beat to beat. The camera and its look target are
-// offsets from the jet (w = 0) or fixed points in the world (w = 1).
-// sx, sy put the look target at that screen position (lens shift); sunX, sunY pin the sun disc on screen.
-//   p    jetZ  jetY pitch roll gear | camX camY camZ camW | lookX lookY lookZ lookW | fov  sx   sy  | sunX sunY | dusk
+// Lens and colour cues are independent of the three Blender splines in flight.json.
+// p, pitch, roll, gear, field of view, lens shift X/Y, solar disc X/Y, dusk.
 const BEATS = [
-  [0,    2700, 520,  0,   3,   0,      92, -2,  -22, 0,     0,   0,   -4,   0,      34,  .18, .22,  .55, .68,  0],
-  [.12,  2350, 500, -1,   7,   0,      70, 14,   80, 0,     0,   0,    0,   0,      38,  .2,  .18,  .55, .62,  0],
-  [.24,  1980, 360, -4,   4,   0,      40, 22,   80, 0,     0,   0,    0,   0,      42,  .15, .12,  .5,  .62,  0],
-  [.35,  1530, 150, -3,  -2,   0,      -8,  5,   62, 0,     0, -30, -600,   0,      46,  .15, .2,   .45, .66,  0],
-  [.49,   820,  66,  0,   0,   1,      20,-10,   -6, 0,     0,   1,   -2,   0,      56,  .3,  .25, -.4,  .7,   0],
-  [.60,   330,  40,  2,   0,   1,      28, -2,   60, 0,     0,   0,    0,   0,      44,  .25, .2,  -.45, .75,  0],
-  [.71,  -190,  13,  3,   0,   1,      24,  9,   46, 0,     0,   0,    0,   0,      46,  .45, .32, -.45, .78, .05],
-  [.80,  -345, 5.4,  6,   0,   1,      26,  1,   60, 0,     0,   0,    0,   0,      44,  .5,  .3,  -.4,  .62, .25],
-  [.89,  -480, 5.3,  0,   0,   1,       6,  5,  -400, 1,    0,   6, -900,   1,      40,  .3,  .12,  .3,  .32, .6],
-  [1,    -570, 5.3,  0,   0,   1,       0,  5.5,-470, 1,    0,   7,-1000,   1,      40,  .3,  .12,  .3,  .24, .8],
+  [0,    0,  3, 0, 34, .24, .26,  .57, .68, 0],
+  [.12, -1,  7, 0, 38, .14, .14,  .55, .62, 0],
+  [.24, -4,  4, 0, 42, .08, .06,  .5,  .62, 0],
+  [.35, -3, -2, 0, 46, .05, .08,  .45, .66, 0],
+  [.49,  0,  0, 1, 55, .03, .12, -.4,  .7,  0],
+  [.60,  2,  0, 1, 44, .12, .14, -.45, .75, 0],
+  [.71,  3,  0, 1, 42, .12, .14, -.45, .78, .05],
+  [.80,  4,  0, 1, 43, .12, .15, -.4,  .62, .25],
+  [.89,  0,  0, 1, 40, .06, .12,  .3,  .32, .6],
+  [1,    0,  0, 1, 46, 0,   0,    .3,  .64, .8],
 ];
 
 export async function start(cine, canvas, context, signal, stop) {
@@ -60,6 +58,7 @@ export async function start(cine, canvas, context, signal, stop) {
   const models = Promise.all([
     loader.loadAsync(new URL('./models/plane.glb', import.meta.url).href),
     loader.loadAsync(new URL('./models/maho.glb', import.meta.url).href),
+    new TextureLoader().loadAsync(new URL('./models/shadow.webp', import.meta.url).href),
   ]);
 
   const renderer = new WebGLRenderer({ canvas, context });
@@ -212,7 +211,7 @@ export async function start(cine, canvas, context, signal, stop) {
     renderer.dispose();
   }, { once: true });
 
-  const [plane, maho] = await models;
+  const [plane, maho, silhouette] = await models;
   // Everything shares one toon material. Each model part is merged into one mesh with its colours per
   // vertex, so the whole scene is about ten draw calls (the CPU, not the GPU, is the limit on weak laptops).
   const ramp = keep(new DataTexture(new Uint8Array([90, 170, 255]), 3, 1, RedFormat));
@@ -254,30 +253,43 @@ export async function start(cine, canvas, context, signal, stop) {
   const gear = jet.getObjectByName('Gear');
   const GEAR_Y = gear.position.y, GEAR_S = gear.scale.y, GEAR_TOP = -.956; // top of the gear legs, from the model
 
-  // The jet's shadow: the same meshes flattened onto the ground along the sun, drawn once per pixel
-  // (LessDepth rejects the second layer at the same depth) so overlaps do not darken.
-  const shadowMat = keep(new MeshBasicMaterial({ color: '#3a160e', transparent: true, opacity: .5,
-    depthFunc: LessDepth, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  const shadow = jet.clone();
-  shadow.traverse(m => { if (m.isMesh) m.material = shadowMat; });
-  shadow.matrixAutoUpdate = false;
-  const shadowGear = shadow.getObjectByName('Gear');
-  const GROUND = .95;
-  const flatten = new Matrix4().set(
-    1, -LIGHT.x / LIGHT.y, 0, LIGHT.x * GROUND / LIGHT.y,
-    0, 0, 0, GROUND,
-    0, -LIGHT.z / LIGHT.y, 1, LIGHT.z * GROUND / LIGHT.y,
-    0, 0, 0, 1);
+  // A single Blender-baked alpha decal replaces two flattened copies of the aircraft.
+  const shadow = new Mesh(keep(new PlaneGeometry(44, 44)), keep(new MeshBasicMaterial({
+    color: '#311712', map: keep(silhouette), transparent: true, depthWrite: false
+  })));
+  shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
 
-  // The jet's path is a smooth spline, so it never stops in the air. Everything else eases in and out
-  // of each beat, so the framing rests on every beat while the world keeps moving under it.
-  const path = new CubicInterpolant(new Float32Array(BEATS.map(r => r[0])),
-    new Float32Array(BEATS.flatMap(r => r.slice(1, 3))), 2, new Float32Array(2));
+  // The board sits on the concourse fascia facing +X, above the jet bridges.
+  const sign = new Mesh(keep(new BoxGeometry(.5, 11, 30)), keep(new MeshBasicMaterial({color:'#2f211d'})));
+  sign.position.set(-151,13.3,-580);
+  scene.add(sign);
+  const sample = new Float32Array(9);
+  const position = new Vector3();
+  function project(point) {
+    point.project(camera);
+    return { x:(point.x+1)*W/2, y:(1-point.y)*H/2,
+      visible:Math.abs(point.x)<1 && Math.abs(point.y)<1 && Math.abs(point.z)<1 };
+  }
+  function anchor(name) {
+    if (name === 'jet') return project(position.set(0,0,-19).applyQuaternion(jet.quaternion).add(jet.position));
+    if (name === 'tower') return project(position.set(-121,39,-373));
+    if (name === 'sun') return project(position.copy(sky.material.uniforms.sun.value).multiplyScalar(8000).add(camera.position));
+    if (name === 'board') {
+      const point = (y,z) => project(position.set(-150.7,13.3+y,-580+z));
+      const centre = point(0,0);
+      const corners = [point(5,14.5),point(5,-14.5),point(-5,-14.5),point(-5,14.5)];
+      return { ...centre, corners, width:Math.abs(corners[1].x-corners[0].x),
+        height:Math.abs(corners[2].y-corners[1].y) };
+    }
+    return null;
+  }
+  let beat = 0, lastProgress = -1;
   const shot = new Float32Array(BEATS[0].length - 1);
   function ease(p) {
     let i = 0;
     while (i < BEATS.length - 2 && p > BEATS[i + 1][0]) i++;
+    beat = i;
     const a = BEATS[i], b = BEATS[i + 1], t = smooth(a[0], b[0], p);
     for (let k = 1; k < a.length; k++) shot[k - 1] = a[k] + (b[k] - a[k]) * t;
     return shot;
@@ -289,31 +301,33 @@ export async function start(cine, canvas, context, signal, stop) {
   const mixHex = (out, a, b, t) => out.set(a).lerp(tmp.set(b), t);
 
   function frame(time = 0) {
-    const [jz, jy] = path.evaluate(shown);
-    const [, , pitch, roll, down, cx, cy, cz, wc, lx, ly, lz, wl, fov, sx, sy, sunX, sunY, dusk] = ease(shown);
-
-    jet.position.set(0, Math.max(jy, 5.3), jz);
+    const frame = shown * (flight.length-1), i = Math.min(flight.length-2, Math.floor(frame));
+    for (let k=0; k<9; k++) sample[k] = MathUtils.lerp(flight[i][k],flight[i+1][k],frame-i);
+    const [pitch, roll, down, fov, sx, sy, sunX, sunY, dusk] = ease(shown);
+    jet.position.fromArray(sample);
     jet.rotation.set(pitch * Math.PI / 180, 0, roll * Math.PI / 180);
-    gear.visible = shadowGear.visible = down > .02;
+    gear.visible = down > .02;
     gear.scale.y = GEAR_S * down;
-    gear.position.y = GEAR_TOP + (GEAR_Y - GEAR_TOP) * down; // fold up into the belly
-    shadowGear.scale.y = gear.scale.y; shadowGear.position.y = gear.position.y;
-    jet.updateMatrix();
-    shadow.matrix.multiplyMatrices(flatten, jet.matrix);
-    shadow.visible = jy < 90;
-    shadowMat.opacity = .5 * (1 - smooth(20, 90, jy)) * (1 - dusk * .7);
+    gear.position.y = GEAR_TOP + (GEAR_Y - GEAR_TOP) * down;
+    const { y:jy, z:jz } = jet.position;
+    shadow.visible = jy < 100;
+    const shore = smooth(-181,-174,jz);
+    shadow.position.set(-jy*LIGHT.x/LIGHT.y,.12+.79*(1-shore),jz-jy*LIGHT.z/LIGHT.y);
+    shadow.scale.setScalar(1+jy*.001);
+    shadow.material.opacity = .56 * (1-smooth(12,100,jy)) * (1-dusk*.7);
 
-    // Camera: offsets from the jet blend into fixed points for the rollout.
-    cam.set(cx, cy, cz).addScaledVector(jet.position, 1 - wc);
-    target.set(lx, ly, lz).addScaledVector(jet.position, 1 - wl);
-    cam.y = Math.max(cam.y, 1.6);
+    cam.fromArray(sample,3);
+    target.fromArray(sample,6);
+    // Compensate the pullback with a tighter lens as the beach sweeps under the jet.
+    const zoom = smooth(.605,.66,shown)*(1-smooth(.74,.8,shown));
+    const lens = MathUtils.lerp(fov,2*Math.atan(24/cam.distanceTo(jet.position))*180/Math.PI,zoom);
     camera.position.copy(cam);
     camera.lookAt(target);
     camera.rotateY(pointerX * .035);
     camera.rotateX(pointerY * .025);
     // Portrait screens keep at least ~90% of the beat's horizontal view and pull the composition to the centre.
     const aspect = W / H;
-    camera.fov = Math.max(fov, 2 * Math.atan(Math.tan(fov * .45 * Math.PI / 180) / aspect) * 180 / Math.PI);
+    camera.fov = Math.max(lens, 2 * Math.atan(Math.tan(lens * .45 * Math.PI / 180) / aspect) * 180 / Math.PI);
     const pull = Math.min(1, aspect) ** 2;
     camera.setViewOffset(W, H, -sx * pull * W / 2, sy * H / 2, W, H);
     camera.updateMatrixWorld();
@@ -365,6 +379,11 @@ export async function start(cine, canvas, context, signal, stop) {
     }
     lamps.material.color.set('#ffb347').multiplyScalar(.7 + .8 * dusk);
     renderer.render(scene, camera);
+    if (!still && (lastProgress !== shown || shown > .89)) {
+      lastProgress = shown;
+      const t = (shown-BEATS[beat][0])/(BEATS[beat+1][0]-BEATS[beat][0]);
+      cine.dispatchEvent(new CustomEvent('hero:progress', {detail:{p:shown,beat,t,anchor}}));
+    }
   }
 
   function resize() {
@@ -419,6 +438,7 @@ export async function start(cine, canvas, context, signal, stop) {
     if (debug) Object.assign(state, { tier, ms: avg });
     // Damp the story so a flick of the wheel glides between beats.
     shown += (state.p - shown) * (1 - Math.exp(-Math.min(dt, 100) / 110));
+    if (Math.abs(state.p-shown)<.00001) shown=state.p;
     frame(t);
     cine.classList.add('live');
   }

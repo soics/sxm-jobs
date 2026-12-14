@@ -6,7 +6,7 @@ separately by the site. The view is a stylised composition, not a survey.
 """
 
 from collections import defaultdict
-from math import cos, sin, pi, exp
+from math import cos, sin, pi, radians
 from pathlib import Path
 from random import Random
 import json
@@ -82,29 +82,62 @@ def shore():
 
 
 def hills():
-    # Stagger the spurs, with a low central saddle at the runway vanishing point.
-    peaks = ((-1450,305,330), (-810,240,190), (-500,175,190), (-130,75,100),
-             (305,166,185), (670,260,180), (1260,380,250), (1840,270,180))
-    for layer in range(3):
-        rows = []
-        for row, height in enumerate((0,.20,.54,.87,1,.36,0)):
-            line = []
-            for col in range(-40,41):
-                x = col*72 + u(-18,18)
-                y = 980 + layer*420 + row*78 - min(630,abs(x)*.66) + u(-28,28)
-                rise = max(amp*exp(-((x-x0-140*layer)/spread)**2) for x0,amp,spread in peaks)
-                z = (rise + 35*layer + 17*sin(x*.03) + u(-11,22))*height
-                line.append((x,y,max(-2,z-2)))
-            if rows:
-                previous = rows[-1]
-                for i in range(1,len(line)):
-                    a,b,c,d = previous[i-1],previous[i],line[i],line[i-1]
-                    # One colour per range: the ranges read as layered masses, not a patchwork.
-                    mat = ('palm','fern','dust')[layer]
+    # The three skyline profiles are sampled along runway 10 from Mapzen's Skadi tiles.
+    # Compress distance for the miniature and broaden the lower spurs toward the viewer.
+    dem = json.loads(Path(__file__).with_name('maho-ridges.json').read_text())
+    assert len(dem['bands']) == 3
+    for layer, band in enumerate(dem['bands']):
+        peaks = band['peak_m']
+        assert len(peaks) == dem['last_offset_deg'] - dem['first_offset_deg'] + 1
+        mat = ('palm', 'fern', 'dust')[layer]
+        last = None
+        for offset, scale in ((-215,0), (-145,.36), (-66,.77), (0,1), (105,.48), (215,0)):
+            row = []
+            for i, peak in enumerate(peaks):
+                angle = radians(dem['first_offset_deg'] + i)
+                # Smooth single-cell noise without moving the principal summits.
+                z = (peaks[i-1]+2*peak+peaks[i+1])/4 if 0 < i < len(peaks)-1 else 0
+                radius = 1050 + 385*layer + offset + 36*sin(i*.31 + layer)
+                x = radius*sin(angle)
+                y = 206 + radius*cos(angle)
+                row.append((x, y, max(-2, z*scale*(.65+.10*layer) - 2)))
+            if last:
+                for i in range(1,len(row)):
+                    a,b,c,d = last[i-1],last[i],row[i],row[i-1]
+                    if max(a[2], b[2], c[2], d[2]) <= 0:
+                        continue
                     for tri in ((a,b,d), (b,c,d)):
                         face(mat, *tri)
                         smooth.add(tri)
-            rows.append(line)
+            last = row
+    # Preserve the random stream for the runway marks, buildings and trees after replacing the old hills.
+    for _ in range(3*7*81*3):
+        rng.random()
+
+
+def spectators():
+    # Groups on the dry sand face the incoming jet. Raised arms point up or hold a camera.
+    for i, (x, inset, shirt) in enumerate((
+        (-14,8,'cayenne'), (-12.6,9,'cream'), (-11.1,7,'gold'),
+        (-5,10,'banana'), (-3.5,10,'porcelain'), (3,8,'apricot'),
+        (4.6,7,'cream'), (9,11,'cayenne'), (11,10,'gold'), (12.5,9,'palm'))):
+        y = coast(x)+inset
+        skin = ('wood','clay','apricot')[i%3]
+        for side in (-1,1):
+            join('glass', ring(x+.19*side,y,.27,.15,.19), ring(x+.1*side,y,1.12,.19,.21))
+            raised = side == 1 or i%3 == 0
+            shoulder = ring(x+.23*side,y,1.7,.14,.16)
+            hand = ring(x+side*(.39 if raised else .35),y-.21,2.18 if raised else 1.22,.12,.13)
+            if raised:
+                join(skin, shoulder, hand)
+                face(skin, *hand)
+            else:
+                join(skin, hand, shoulder)
+        block(shirt,x,y,1.08,.40,.29,.7,1.3)
+        block(skin,x,y+.045,1.78,.31,.30,.33,.9)
+        block('rubber' if i%2 else 'cream',x,y,2.055,.34,.4,.1)
+        if i%3 == 0:
+            block('glass',x,y-.21,2.12,.68,.11,.16)
 
 
 def runway():
@@ -268,6 +301,7 @@ def build():
     hills()
     runway()
     road()
+    spectators()
     airport()
     for side in (-1,1):
         for i in range(13):

@@ -1,0 +1,13 @@
+{
+  "credit": "SRTM data courtesy of the U.S. Geological Survey via Mapzen Terrain Tiles.",
+  "source": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N18/{tile}.hgt.gz",
+  "tiles": ["N18W064", "N18W063"],
+  "attribution": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md#srtm",
+  "origin_source": "https://dc-ansp.org/eAIS/SUP/33-%20AIP%20SUP%202024-33%20TNCM%20New%20ACR-PCR%20measurements.pdf",
+  "origin_lat_lon": [18.03953333, -63.11874722],
+  "heading_deg": 82,
+  "first_offset_deg": -60,
+  "last_offset_deg": 50,
+  "method": "For each Skadi 1-arcsecond land cell, use 110700 m per degree north and 105900 m per degree east from RWY 10. For each distance band, take the maximum elevation in each consecutive one-degree sector centered on the runway heading plus integer offset. Zero marks water or no data.",
+  "bands": [{"from_m": 900, "to_m_exclusive": 4200, "peak_m": [13, 10, 10, 11, 13, 14, 15, 19, 16, 14, 17, 19, 17, 9, 12, 14, 8, 8, 8, 8, 8, 7, 8, 8, 12, 11, 6, 6, 8, 9, 8, 8, 9, 20, 24, 27, 28, 30, 38, 45, 45, 39, 37, 34, 39, 38, 31, 39, 62, 75, 94, 113, 124, 134, 155, 157, 166, 169, 147, 120, 91, 64, 52, 52, 58, 79, 84, 57, 45, 33, 29, 27, 23, 21, 19, 18, 18, 18, 19, 18, 18, 17, 19, 17, 32, 48, 68, 96, 95, 112, 117, 114, 96, 70, 53, 42, 38, 27, 18, 10, 9, 8, 7, 6, 6, 4, 3, 3, 1, 1, 1]}, {"from_m": 4200, "to_m_exclusive": 7000, "peak_m": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 7, 17, 39, 55, 76, 79, 78, 58, 61, 88, 92, 88, 66, 77, 113, 146, 148, 120, 97, 127, 144, 144, 142, 152, 160, 165, 181, 184, 202, 215, 225, 254, 313, 314, 310, 313, 302, 277, 290, 274, 274, 283, 297, 301, 276, 256, 264, 274, 263, 250, 275, 281, 284, 280, 279, 305, 308, 296, 262, 242, 226, 209, 171, 171, 153, 155, 160, 150, 164, 175, 195, 202, 204, 206, 176, 138, 159, 164, 164, 152, 131, 100, 67, 41, 40, 35, 21, 10, 7, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]}, {"from_m": 7000, "to_m_exclusive": 14000, "peak_m": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9, 9, 31, 52, 59, 57, 102, 181, 185, 179, 204, 199, 211, 247, 257, 271, 349, 362, 299, 289, 285, 371, 394, 378, 363, 404, 420, 407, 373, 366, 352, 347, 342, 362, 385, 380, 352, 313, 287, 232, 192, 202, 219, 238, 223, 223, 234, 231, 250, 248, 251, 206, 162, 165, 191, 255, 282, 249, 179, 137, 144, 138, 104, 152, 177, 177, 146, 129, 127, 145, 184, 183, 184, 186, 167, 97, 56, 122, 127, 111, 77, 56, 15, 7, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}]
+}
