@@ -739,7 +739,7 @@ def build():
     </div>
   </div>
   <div class="wrap">
-    <div class="row section"><h2>{e(t(L, 'category'))}</h2><a href="jobs/">{e(t(L, 'all_jobs'))}</a></div>
+    <h2 class="section">{e(t(L, 'category'))}</h2>
     <div class="categories">
 {chr(10).join(rows)}
     </div>
