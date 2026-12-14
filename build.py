@@ -697,7 +697,7 @@ def job_row(pg, j, D, show_side=False):
     area = D.by_id[j['district']]['name'] if j['district'] else ''
     need = next((n for n in j['needs'] if n in STR), '')
     value = j['posted'] if len(j['posted']) >= 7 else ''
-    stub = f'<small>{e(t(L, "posted_date"))}</small><time datetime="{value}">{fmt_date(L, value)}</time>' if value else 'SXM'
+    stub = f'<small>{e(t(L, "posted_date"))}</small><time datetime="{value}">{fmt_date(L, value)}</time>' if value else f'<small>{e(t(L, "posted_date"))}</small><span>—</span>'   # no date given by the source
     pay_class = 'pay' if j['lo'] is not None or j['pay_raw'] else 'pay unknown'
     return f'''      <article class="entry job">
         <div class="stub">{stub}</div>
