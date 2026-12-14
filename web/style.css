@@ -131,7 +131,7 @@ summary { padding:.8rem 0; font-weight:700 }
 .detail section { border-top:1px solid var(--line); margin-top:1.4rem; padding-top:1.2rem }
 .detail h2 { margin-bottom:.6rem }
 .detail .row { justify-content:flex-start; margin-top:.75rem }
-.detail ul { padding-left:1.25rem; margin:.5rem 0 }
+.detail ul:not(.facts) { padding-left:1.25rem; margin:.5rem 0 }
 footer { margin-top:3rem; background:var(--tint); padding:2.5rem 0 }
 .foot { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem }
 .foot h2 { color:var(--ink); font-size:clamp(1.65rem,4vw,2.5rem) }
@@ -145,7 +145,9 @@ footer { margin-top:3rem; background:var(--tint); padding:2.5rem 0 }
   .categories img,.list-job img { filter:brightness(0) invert(1) }
 }
 button { white-space:nowrap }
-body { font-variant-numeric:slashed-zero tabular-nums }
+table { font-variant-numeric:tabular-nums }
+/* Keep the footer below the fold when stale listings expire. */
+#results:has(.entry[hidden]) { min-block-size:60svh }
 blockquote { hanging-punctuation:first; text-indent:-.4em }
 @supports (hanging-punctuation:first) { blockquote { text-indent:0 } }
 h1,h2,h3 { text-wrap:balance }
@@ -173,7 +175,8 @@ h1,h2,h3 { text-wrap:balance }
   .search { flex-wrap:wrap }
   .search input { min-width:min(100%,9rem) }
 }
-html:not(.js) [data-js] { display:none !important }
+html:not(.js) [data-js] { visibility:hidden }
+@media (scripting:none) { [data-js] { display:none !important } }
 .detail details { margin-top:.75rem; background:var(--tint); padding:0 1rem; border-radius:6px }
 .detail details[open] { padding-bottom:1rem }
 .detail p + p { margin-top:.65rem }
@@ -197,3 +200,10 @@ html:not(.js) [data-js] { display:none !important }
   .toolbar select { font-size:.9375rem; padding-inline:.35rem }
   .back { margin:.25rem 0 }
 }
+
+/* Reserve the static list during expiry checks. Reveal it even if the script fails. */
+@media (scripting:enabled) {
+  html:not(.js) #results .entry:has([data-closes]),
+  html:not(.js) #results .entry:has([data-closes]) ~ .entry { animation:checking 800ms step-end }
+}
+@keyframes checking { from { visibility:hidden } to { visibility:visible } }

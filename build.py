@@ -711,7 +711,9 @@ def build():
     for side in SIDE_SLUG:
         bs = [b for b in biz.values() if b['side'] == side]
         js = [j for j in jobs if j['side'] == side]
-        write(f'data/{SIDE_SLUG[side]}.js', js_data('SXMJ_DATA', side, {
+        # A9: <side>.js carries the jobs and only the businesses they name (loaded for job searches);
+        # <side>-places.js is the full index in the same shape, loaded only for a places search.
+        index = lambda rows: js_data('SXMJ_DATA', side, {
             'v': 1, 'side': side, 'built': today, 'cur': CURRENCY[side],
             'cats': [[c['id'], c['en'], c['fr']] for c in cats],
             'districts': [[r['id'], r['name'], float(r['lat']), float(r['lon'])] for r in D.rows if r['side'] == side],
@@ -722,7 +724,10 @@ def build():
             'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
-                              ', '.join(b['ask_list']), b['employs'], int(b['page']), b['checked_on']] for b in bs]}}))
+                              ', '.join(b['ask_list']), b['employs'], int(b['page']), b['checked_on']] for b in rows]}})
+        hiring = {j['biz'] for j in js}
+        write(f'data/{SIDE_SLUG[side]}.js', index([b for b in bs if b['id'] in hiring]))
+        write(f'data/{SIDE_SLUG[side]}-places.js', index(bs))
     write('data/legacy.js', js_data('SXMJ_LEGACY', None, {
         **{'j-' + j['id']: f'en/job/{j["id"]}/' for j in jobs if j['side'] == 'nl'},
         'saved': 'en/saved/',

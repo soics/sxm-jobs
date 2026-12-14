@@ -58,6 +58,8 @@ const data = side => ({
     await p.fill('.search input','ecole');
     await p.click('.search button');
     await wait('#status:text("1 vacancy")');
+    assert.deepEqual(loads,['data/sint-maarten.js']);
+    assert(await p.locator('.tabs a:nth-child(2) span').isHidden());
     assert.equal(await p.locator('#results b').count(),0);
     await p.click('[data-save]');
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('sxmjobs.saved'))), ['abcd1234']);
@@ -90,6 +92,7 @@ const data = side => ({
     await wait('#results nav :text("Page 1")');
     await p.goto(list+'places/');
     await wait('#results :text("Ask about")');
+    assert.equal(loads.at(-1),'data/sint-maarten-places.js');
     assert.deepEqual(await p.locator('#results h3').allTextContents(),['École <b>','Beta','Alpha']);
     assert.deepEqual(await p.locator('#results h3 a').allTextContents(),['École <b>','Beta']);
     assert.equal(await p.locator('#results h3 a').nth(1).getAttribute('href'),base+'en/business/b/');
@@ -137,7 +140,8 @@ const data = side => ({
     await p.goto(list+'#category=it');
     await p.clock.setFixedTime(new Date('2027-01-09T04:00:00Z'));
     await p.reload();
-    await wait('#results :text("See 3 places")');
+    await wait('#results a');
+    assert.equal(await p.textContent('#results a'),rows.find(r=>r[0]==='places')[1]);
     assert.equal(await p.locator('#results a').getAttribute('href'),list+'places/');
     await p.fill('.search input','no matches');
     await p.click('.search button');

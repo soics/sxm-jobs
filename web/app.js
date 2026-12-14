@@ -189,11 +189,11 @@
   async function load(code) {
     if (indexes.has(code)) return indexes.get(code);
     const promise = (async () => {
-      if (!self.SXMJ_DATA?.[code]) await new Promise((resolve, reject) => {
+      await new Promise((resolve, reject) => {
         const script = node('script');
         script.onload = resolve;
         script.onerror = reject;
-        script.src = new URL('data/' + slug(code) + '.js', root);
+        script.src = new URL('data/' + slug(code) + (places ? '-places.js' : '.js'), root);
         document.head.append(script);
       });
       const data = self.SXMJ_DATA[code];
@@ -211,7 +211,7 @@
           words: fold(join(item.title, biz.name, item.ask, strings[item.hours], area, ...names, item.cat)) };
       }
       return { jobs: listings.map(j => prepare(j, byId.get(j.biz) || {})),
-        places: savedPage ? [] : businesses.map(b => prepare(b, b)) };
+        places: places ? businesses.map(b => prepare(b, b)) : [] };
     })();
     indexes.set(code, promise);
     try { return await promise; }
@@ -287,6 +287,7 @@
       if (strings[item.hours]) facts.append(node('li', text(item.hours)));
       if (need) facts.append(node('li', text(need)));
       const date = posted(item.posted);
+      if (item.closes) state.dataset.closes = item.closes;
       state.textContent = item.closes ? deadline(item.closes) : join(text(item.status === 'open' ? 'hiring' : item.status),
         item.status !== 'closed' && date && text(item.posted.length === 10 ? 'posted_on' : 'posted_in', { date }));
     }
@@ -413,8 +414,8 @@
       const category = params.get('category');
       const bare = !places && !savedPage && category && [...params.keys()].every(k => k === 'category' || k === 'sort');
       output.append(node('p', text(savedPage ? 'saved_empty' : bare ? 'no_vacancies' : 'empty')));
-      if (bare && businesses.length) {
-        const a = node('a', text('try_places', { places:count('place', businesses.length) }));
+      if (bare) {
+        const a = node('a', text('places'));
         a.href = local(slug(side) + '/' + encodeURIComponent(category) + '/places');
         output.append(a);
       }
@@ -438,7 +439,9 @@
     const tabs = all('.tabs a span');
     if (tabs.length === 2) {
       tabs[0].textContent = jobs.length;
-      tabs[1].textContent = businesses.length;
+      // Job searches only know about employers with a posting.
+      tabs[1].hidden = !places;
+      if (places) tabs[1].textContent = businesses.length;
     }
     if ($('#category') && !savedPage) {
       $('main h1').textContent = !$('#category').value ? text(places ? 'all_places' : 'all_jobs') : $('#category').selectedOptions[0].textContent;
@@ -449,12 +452,12 @@
     paintSaved();
     updateLinks(params);
     showFilters(params);
-    if (!savedPage && !places && !tabs.length && businesses.length && params.has('q')) {
+    if (!savedPage && !places && !tabs.length && params.has('q')) {
       // The fixture and older static pages may lack the Places tab.
       const next = new URLSearchParams(params);
       next.set('category', params.get('category') || '');
       for (const key of ['pay','published','recent','entry','sort']) next.delete(key);
-      const a = node('a', text('matching_places', { n: businesses.length }), 'matching');
+      const a = node('a', text('places'), 'matching');
       a.href = local(slug(side) + '/jobs/places') + fragment(next);
       results.prepend(a);
     }
@@ -533,18 +536,26 @@
     const today = new Date().toDateString();
     if (today === calendarDay) return;
     calendarDay = today;
-    let expired = false;
-    for (const el of all('p.state[data-closes]')) {
+    let removed = 0;
+    for (const el of all('.state[data-closes]')) {
       el.textContent = deadline(el.dataset.closes);
-      if (daysLeft(el.dataset.closes) < 0) {
-        const entry = el.closest('.entry');
-        if (entry) {
-          entry.hidden = true;
-          expired = true;
-        }
+      const entry = el.closest('.entry');
+      if (!entry || entry.hidden || daysLeft(el.dataset.closes) >= 0) continue;
+      if (entry.contains(document.activeElement) && status) {
+        status.tabIndex = -1;
+        status.focus({ preventScroll:true });
       }
+      entry.hidden = true;
+      if (results?.contains(entry)) removed++;
     }
-    if (results && (expired || active)) render();
+    if (!removed) return;
+    const tab = $('.tabs a:first-child span');
+    const total = Math.max(0, Number(tab?.textContent ?? status.textContent.match(/\d+/)?.[0]) - removed);
+    if (tab) tab.textContent = total;
+    status.textContent = join(count('job', total), active && districts.has(from) && text('from', { area: districts.get(from) }));
+    if (!results.querySelector('.entry:not([hidden])')) {
+      results.prepend(node('p', text(savedPage ? 'missing' : 'no_vacancies')));
+    }
   }
   refreshDeadlines();
   addEventListener('pageshow', e => { if (e.persisted) { sync(); refreshDeadlines(); } });
