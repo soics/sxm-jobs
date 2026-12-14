@@ -31,7 +31,7 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'
 e = html.escape
 
 BIZ_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'checked_on', 'source', 'flags']
-JOB_COLS = ['biz', 'title', 'cat', 'area', 'pay_raw', 'hours', 'status', 'posted', 'source', 'seen', 'apply', 'flags']
+JOB_COLS = ['biz', 'title', 'cat', 'area', 'pay_raw', 'hours', 'status', 'posted', 'source', 'seen', 'closes', 'apply', 'flags']
 GROUP_DAYS = 14   # a job seen only in a WhatsApp group is dropped this many days after it was seen
 IMPORT_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'employs', 'kind', 'source']
 OVERRIDE_COLS = ['id', 'field', 'value', 'note']
@@ -150,6 +150,8 @@ def job_status(r):
     """open, old or closed (from the status words and the post's age)."""
     s, f = r['status'].lower(), r['flags'].lower()
     if 'closed' in s:
+        return 'closed'
+    if r.get('closes') and date.fromisoformat(r['closes']) < date.today():
         return 'closed'
     if 'whatsapp' in r.get('source', '').lower():
         seen = latest_day(r.get('seen') or r['posted'])
@@ -329,8 +331,9 @@ def load_all():
             raise ValueError(f'jobs.tsv: unknown business {r["biz"]}')
         if r['cat'] not in cat_ids or not r['title'].strip() or not r['source'].strip():
             raise ValueError(f'jobs.tsv {r["title"]}: bad category, title or source')
-        if r['seen'] and not re.match(r'\d{4}-\d{2}-\d{2}$', r['seen']):
-            raise ValueError(f'jobs.tsv {r["title"]}: seen must be YYYY-MM-DD')
+        for col in ('seen', 'closes'):
+            if r[col] and not re.match(r'\d{4}-\d{2}-\d{2}$', r[col]):
+                raise ValueError(f'jobs.tsv {r["title"]}: {col} must be YYYY-MM-DD')
         url = re.match(r'https?://[^/\s]+(/\S*)?', r['source'])
         if url and 'closed' not in r['status'].lower() and len((url.group(1) or '/').strip('/')) < 2:
             raise ValueError(f'jobs.tsv {r["title"]}: source must link to the posting itself, not a home page')
@@ -514,6 +517,11 @@ def state_line(L, j):
     """A job's status in words: 'Hiring now, posted 3 Dec 2026'."""
     if j['state'] == 'closed':
         return t(L, 'closed')
+    if j.get('closes'):
+        # Absolute date: pages are rebuilt weekly, so 'closes tomorrow' would go stale. app.js words it from data-closes.
+        if (date.fromisoformat(j['closes']) - date.today()).days <= 7:
+            return t(L, 'apply_by', date=fmt_date(L, j['closes']))
+        return t(L, 'hiring') + ', ' + t(L, 'closes_on', date=fmt_date(L, j['closes']))
     head = t(L, 'hiring' if j['state'] == 'open' else 'old')
     if not j['posted']:
         return head
@@ -602,7 +610,7 @@ def job_row(pg, j, D, show_side=False):
         <p class="where">{where(e(j['biz_name']), e(area))}</p>
         <p class="pay">{e(salary(L, j))}</p>
         {facts((t(L, j['hours_id']) if j['hours_id'] else '', t(L, need) if need else ''))}
-        <p class="state">{e(state_line(L, j))}</p>
+        <p class="state"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
       </article>'''
 
 
@@ -694,9 +702,9 @@ def build():
             'v': 1, 'side': side, 'built': today, 'cur': CURRENCY[side],
             'cats': [[c['id'], c['en'], c['fr']] for c in cats],
             'districts': [[r['id'], r['name'], float(r['lat']), float(r['lon'])] for r in D.rows if r['side'] == side],
-            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted'],
+            'jobs': {'cols': ['id', 'biz', 'title', 'cat', 'district', 'lo', 'hi', 'hours', 'needs', 'status', 'posted', 'closes'],
                      'rows': [[j['id'], j['biz'], j['title'], j['cat'], j['district'], j['lo'], j['hi'], j['hours_id'],
-                               j['needs'], j['state'], j['posted']] for j in js]},
+                               j['needs'], j['state'], j['posted'], j['closes']] for j in js]},
             'biz': {'cols': ['id', 'name', 'cat', 'district', 'lat', 'lon', 'trust', 'jobs', 'contact', 'ask', 'employs', 'page', 'checked_on'],
                     'rows': [[b['id'], b['name'], b['cat'], b['district'], num(b['lat']), num(b['lon']), b['trust'],
                               sum(1 for j in b['jobs'] if j['state'] != 'closed'), int(bool(b['links'])),
@@ -805,7 +813,7 @@ def build():
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(b["name"])}</a>' if b['page'] else e(b['name'])
             main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
-    <p class="state">{e(state_line(L, j))}</p>
+    <p class="state"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
     <h1 itemprop="title">{e(j['title'])}</h1>
     <p class="where">{where(biz_link, e(area))}</p>
     {facts((t(L, j['hours_id']) if j['hours_id'] else '',))}
@@ -1074,6 +1082,8 @@ def selftest():
     t1 = 'HR@x.com / Cannegieter Street #71'
     assert leftover(t1, contacts(t1)) == 'Cannegieter Street #71'
     assert job_status({'status': 'open', 'flags': 'posted ~181 days ago', 'posted': ''}) == 'old'
+    assert job_status({'status': 'open', 'flags': '', 'posted': '', 'closes': '2020-01-01'}) == 'closed'
+    assert job_status({'status': 'open', 'flags': '', 'posted': '', 'source': 'a WhatsApp job group', 'seen': '2020-01-01'}) == 'closed'
     assert job_status({'status': 'closed', 'flags': '', 'posted': ''}) == 'closed'
     assert job_needs({'title': 'Driver', 'flags': 'licence; 3 yrs'}) == ['licence', 'experience']
     assert job_needs({'title': 'Trainee cashier', 'flags': ''}) == ['training_given', 'no_experience']

@@ -148,3 +148,8 @@ seen_group	Shared in a WhatsApp job group on {date}. Contact the employer to che
 no_vacancies	No vacancies are listed in this field right now.	Aucune offre n’est publiée dans ce domaine pour le moment.
 try_places	See {places} you can ask directly	Voir {places} à contacter directement
 found_on	Found on {site}	Trouvée sur {site}
+closes_on	closes {date}	clôture le {date}
+closes_today	Closes today. Apply now.	Clôture aujourd’hui. Postulez maintenant.
+closes_tomorrow	Closes tomorrow. Apply today.	Clôture demain. Postulez aujourd’hui.
+closes_in	Closes in {n} days	Clôture dans {n} jours
+apply_by	Apply by {date}	Postulez avant le {date}
