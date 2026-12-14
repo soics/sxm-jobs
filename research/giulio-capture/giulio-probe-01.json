@@ -1,0 +1,40 @@
+{
+ "three": "183",
+ "globals": [],
+ "htmlClasses": "lenis lenis-stopped",
+ "bodyClasses": "",
+ "canvases": [
+  {
+   "w": 1085,
+   "h": 690,
+   "cssW": 1085,
+   "cssH": 690,
+   "id": "webgpu-renderer",
+   "cls": ""
+  }
+ ],
+ "title": "They Call Me Giulio :: Creative Technologist & Developer",
+ "metaGen": [],
+ "textSample": "[[ [loading] ]]] [100%] [[[][] Technology accelerates time. Emotions slow it down, transmuting it into memory. I'm a Creative Technologist. They call me Giulio. ENTER THEY CALL ME GIULIO 5.0 Sound: On MENU hi@giulio.me Open Apr 2026 [ About | Works | Room of Memories | Contact | | | hi@giulio.me ] Telegram _]] ]][ I'm a Creative Technologist They Call Me Giulio ]]]]_ Client_ Year_ Role_ VISIT PROJECT [ [[ABOUT] []]] [[[] I interface with agencies, designers, and AI to build memorable digital experiences. I engineer purposeful motion to bring static visions to functional life. ]]] ABOUT _]] [[[WORKS] []] ]][ A selection of works that represent what I like to do. They all pushed the boundaries of my capabilities. ]]]]_ Factor Finance Web3-DeFi 2024-2025 Alto Web3-DeFi 2023-2024 Flirta GPT AI-powered dating app 2025 Tapioca Creative Production 2023-2024 They Call Me Giulio v4 Portfolio website 2022 Sketchin Research and design firm 2018 ]]] []] ]][[ROOM OF MEMORIES]] ]][ Every ghost of a memory finds its sanctuary in the unwavering embrace of the timeless. []] ADD A MEMORY Scroll to continue [[[[] [[ GET IN TOUCH] []] E-MAIL TELEGRAM ]]] [[[] [[ CREDITS] Buildings: 'Asian Themed Low P",
+ "fonts": [
+  "ubuntu-sans-mono normal unloaded",
+  "ubuntu-sans-mono 700 unloaded",
+  "ubuntu-mono 700 loaded"
+ ],
+ "iframes": [],
+ "audioEls": 6,
+ "scrollH": 14161,
+ "dpr": 1,
+ "webgpu": true,
+ "links": [],
+ "buttons": [
+  "ENTER",
+  "Close",
+  "VISIT PROJECT",
+  "ABOUT",
+  "ADD A MEMORY",
+  "E-MAIL",
+  "TELEGRAM",
+  "RESTART"
+ ]
+}
