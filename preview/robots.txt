@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://soics.github.io/sxm-jobs/preview/sitemap.xml
