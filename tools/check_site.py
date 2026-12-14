@@ -20,7 +20,8 @@ def main():
         text = p.read_text(encoding='utf-8')
         if CSP not in text:
             errors.append(f'{rel}: no CSP')
-        if re.search(r'<script(?![^>]*\bsrc=)', text) or re.search(r'<style\b|\sstyle="|\son\w+="', text):
+        # JSON-LD is a data block the browser never runs, so the CSP's script-src 'self' still covers every script
+        if re.search(r'<script(?![^>]*\b(?:src=|type="application/ld\+json"))', text) or re.search(r'<style\b|\sstyle="|\son\w+="', text):
             errors.append(f'{rel}: inline script, style or handler')
         if rel == '404.html':
             continue   # absolute /sxm-jobs/ links, served at any depth

@@ -6,7 +6,7 @@ and web/app.js adds search, filters and travel estimates on the phone. Every dat
 HTML-escaped, every link is built here from a fixed scheme (https, mailto, tel, sms), and
 every page ships a strict CSP.
 """
-import hashlib, html, json, math, re, shutil, sys
+import hashlib, html, json, math, os, re, shutil, sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -15,8 +15,11 @@ from sxmdata import DATA, ROOT, Districts, categories, load_tsv, name_key, km
 
 OUT = ROOT / 'site'
 WEB = ROOT / 'web'
-SITE_URL = 'https://soics.github.io/sxm-jobs/'   # change here when moving to sxmjobs.com
-BASE = '/' + SITE_URL.split('/', 3)[3]            # '/sxm-jobs/'
+# A2: every absolute URL comes from SITE_URL and every root-absolute path from BASE (the 404 page).
+# Preview or domain move: SITE_URL=https://example.test/ BASE_PATH=/ python3 build.py
+SITE_URL = os.environ.get('SITE_URL', 'https://soics.github.io/sxm-jobs/').rstrip('/') + '/'
+BASE = os.environ.get('BASE_PATH') or '/' + SITE_URL.split('/', 3)[3]   # '/sxm-jobs/'
+LASTMOD = {}       # page path -> the date its content last changed, for the sitemaps (E4)
 LANGS = ('en', 'fr')
 SIDE_SLUG = {'nl': 'sint-maarten', 'fr': 'saint-martin'}
 SIDE_NAME = {'nl': 'Sint Maarten', 'fr': 'Saint-Martin'}
@@ -32,7 +35,7 @@ NESC_NAME = 'Employer not named (NESC job portal)'   # shown per language; the s
 AGENCY = re.compile(r'int[eé]rim|placement|staffing|recrut|recruit|temp agency|employment agency|manpower|adecco|randstad', re.I)
 NOINDEX = set()     # pages marked noindex, left out of the sitemap
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
-       "connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests")
+       "connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests")
 e = html.escape
 
 BIZ_COLS = ['id', 'name', 'side', 'cat', 'district', 'address', 'lat', 'lon', 'contacts', 'ask', 'checked_on', 'source', 'flags']
@@ -519,6 +522,7 @@ def shell(pg, title, main, other_side_path, desc='', extra_head='', noindex=Fals
 {'' if error else f'<link rel="canonical" href="{e(SITE_URL + pg.path)}">'}
 {'' if error else alternates}
 {icon}{social(pg, title, desc or title)}
+<link rel="manifest" href="{up}manifest.webmanifest">
 <link rel="stylesheet" href="{up}style.css">
 {extra_head}<script defer src="{up}data/strings-{L}.js"></script>
 <script defer src="{up}data/routes.js"></script>
@@ -840,7 +844,8 @@ def build():
             other = f'{L}/{SIDE_SLUG["fr" if side == "nl" else "nl"]}/'
             n_open = sum(1 for j in js if j['state'] == 'open')
             write(pg.path + 'index.html', shell(pg, t(L, 'home', side=SIDE_NAME[side]), main, other,
-                  desc=t(L, 'desc_home', jobs=count(L, 'open', n_open), places=count(L, 'place', len(bs)), side=SIDE_NAME[side], date=fmt_date(L, today))))
+                  desc=t(L, 'desc_home', jobs=count(L, 'open', n_open), places=count(L, 'place', len(bs)), side=SIDE_NAME[side], date=fmt_date(L, today)),
+                  extra_head=site_ld(L)))
             pages += 1
             # category lists: vacancies and places, plus all vacancies
             for c in cats + [None]:
@@ -918,10 +923,10 @@ def build():
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(shown(L, b["name"]))}</a>' if b['page'] else e(shown(L, b['name']))
             warn = f'\n    <p class="warn"><strong>{e(t(L, "unverified_job"))}.</strong> {e(t(L, "safety_note"))}</p>' if unverified(j) else ''
             nesc = f'\n      <p>{e(t(L, "nesc_how"))}</p>' if b['name'] == NESC_NAME else ''
-            main = f'''  <article class="wrap detail"{posting_scope(j, b, area)}>
+            main = f'''  <article class="wrap detail">
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
     <p class="state" data-state="{j['state'] if j['state'] != 'open' else ('hiring' if fresh(j) else 'open')}"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
-    <h1 itemprop="title">{e(j['title'])}</h1>
+    <h1>{e(j['title'])}</h1>
     <p class="where">{where(biz_link, e(area))}</p>{warn}
     {facts((t(L, j['hours_id']) if j['hours_id'] else '',))}
     <strong{'' if j['lo'] is not None or j['pay_raw'] else ' class="none"'}>{e(salary(L, j))}</strong>{f'<p class="meta">{e(pay_words(L, j["pay_raw"]))}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
@@ -940,9 +945,11 @@ def build():
     <section class="source">{job_source(L, j)}</section>
   </article>'''
             sep = ' – ' if L == 'en' else ' · '
+            LASTMOD[pg.path] = max(x for x in (j['seen'], j['posted'] if len(j['posted']) == 10 else '', '2000-01-01') if x)
             write(pg.path + 'index.html', shell(pg, f'{j["title"]}{sep}{shown(L, b["name"])}', main, f'{L}/{SIDE_SLUG["fr" if j["side"] == "nl" else "nl"]}/',
                                                 desc=t(L, 'desc_job', title=j['title'], employer=shown(L, b['name']), area=area or SIDE_NAME[j['side']],
-                                                       pay=salary(L, j).rstrip('.'), state=state_line(L, j))))
+                                                       pay=salary(L, j).rstrip('.'), state=state_line(L, j)),
+                                                extra_head=job_ld(j, b, area)))
             pages += 1
         # business details
         for b in biz.values():
@@ -950,6 +957,7 @@ def build():
                 continue
             S = SIDE_SLUG[b['side']]
             pg = Page(L, f'{L}/business/{b["id"]}/', b['side'], 'business')
+            LASTMOD[pg.path] = max([b['checked_on'] or '2000-01-01'] + [x['seen'] for x in b['jobs'] if x['seen']])
             area = D.by_id[b['district']]['name'] if b['district'] else ''
             open_jobs = [j for j in b['jobs'] if j['state'] != 'closed']
             jobs_html = (f'<h2>{e(t(L, "jobs_here"))}</h2>\n' + '\n'.join(job_row(pg, j, D) for j in open_jobs) if open_jobs else
@@ -1006,7 +1014,8 @@ def build():
     root = re.sub(r'<title>[^<]*</title>', f'<title>{e(t("en", "root_title"))}</title>', root, count=1)
     write('index.html', root)
     write('404.html', not_found())
-    write('sitemap.xml', sitemap())
+    write('sitemap.xml', sitemaps(today))
+    write('manifest.webmanifest', manifest())
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n')
     write('feed.xml', feed(jobs, biz, today))
     for side in SIDE_SLUG:
@@ -1016,18 +1025,37 @@ def build():
     return pages, biz, jobs
 
 
-def posting_scope(j, b, area):
-    """schema.org JobPosting microdata (no inline script, so the CSP stays strict), only for open
-    posts with a full date: Google Jobs needs datePosted and a real employer."""
-    if j['state'] != 'open' or not re.match(r'\d{4}-\d{2}-\d{2}$', j['posted']) or b['id'].startswith('employer-behind') or unverified(j):
+def ld(obj):
+    """A JSON-LD block. '<' is escaped so the data can never end the script element."""
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>\n'
+
+
+def job_ld(j, b, area):
+    """schema.org JobPosting (E1), only when every required field is real: an open post with an exact date,
+    a named employer and a real description. baseSalary only when the pay is listed, as shown on the page."""
+    if j['state'] != 'open' or not re.match(r'\d{4}-\d{2}-\d{2}$', j['posted']) or b['name'] == NESC_NAME or unverified(j):
         return ''
     desc = ' '.join(x for x in (j['title'], 'at', b['name'] + '.', j['flags'], j['apply_text']) if x)
-    return (f' itemscope itemtype="https://schema.org/JobPosting">\n    <meta itemprop="datePosted" content="{j["posted"]}">'
-            f'\n    <meta itemprop="description" content="{e(desc)}">'
-            f'\n    <span hidden itemprop="hiringOrganization" itemscope itemtype="https://schema.org/Organization"><meta itemprop="name" content="{e(b["name"])}"></span>'
-            f'\n    <span hidden itemprop="jobLocation" itemscope itemtype="https://schema.org/Place"><span itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">'
-            f'<meta itemprop="addressLocality" content="{e(area or SIDE_NAME[j["side"]])}"><meta itemprop="addressCountry" content="{"SX" if j["side"] == "nl" else "MF"}"></span></span'
-            )
+    obj = {'@context': 'https://schema.org', '@type': 'JobPosting', 'title': j['title'], 'description': desc,
+           'datePosted': j['posted'], 'hiringOrganization': {'@type': 'Organization', 'name': b['name']},
+           'jobLocation': {'@type': 'Place', 'address': {'@type': 'PostalAddress', 'addressLocality': area or SIDE_NAME[j['side']],
+                                                          'addressCountry': 'SX' if j['side'] == 'nl' else 'MF'}},
+           'url': SITE_URL + f'en/job/{j["id"]}/'}
+    if j['closes']:
+        obj['validThrough'] = j['closes']
+    if j['hours_id'] in ('full', 'part'):
+        obj['employmentType'] = 'FULL_TIME' if j['hours_id'] == 'full' else 'PART_TIME'
+    if j['lo'] is not None:
+        obj['baseSalary'] = {'@type': 'MonetaryAmount', 'currency': CURRENCY[j['side']],
+                             'value': {'@type': 'QuantitativeValue', 'minValue': j['lo'], 'maxValue': j['hi'], 'unitText': 'MONTH'}}
+    return ld(obj)
+
+
+def site_ld(L):
+    """WebSite and Organization on the home pages (E1)."""
+    return ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebSite', 'name': 'SXM Jobs', 'url': SITE_URL, 'inLanguage': ['en', 'fr']},
+        {'@type': 'Organization', 'name': 'SXM Jobs', 'url': SITE_URL, 'logo': SITE_URL + 'icons/shore.svg'}]})
 
 
 def source_link(L, src):
@@ -1147,11 +1175,25 @@ def not_found():
         
 
 
-def sitemap():
+def sitemaps(today):
+    """sitemap-en.xml and sitemap-fr.xml with <lastmod>, and sitemap.xml as their index (E4).
+    Paginated lists and noindex pages stay out; job ids made only of digits are not page numbers."""
     urls = sorted(p.relative_to(OUT).as_posix()[:-len('index.html')] for p in OUT.rglob('index.html'))
     paged = lambda u: re.search(r'/\d+/$', u) and not re.match(r'(en|fr)/job/', u)
-    body = ''.join(f'<url><loc>{e(SITE_URL + u)}</loc></url>' for u in urls if not paged(u) and u not in NOINDEX)
-    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
+    keep = [u for u in urls if not paged(u) and u not in NOINDEX]
+    for L in LANGS:
+        body = ''.join(f'<url><loc>{e(SITE_URL + u)}</loc><lastmod>{LASTMOD.get(u, today)}</lastmod></url>'
+                       for u in keep if u.startswith(L + '/') or (L == 'en' and u == ''))
+        write(f'sitemap-{L}.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n')
+    items = ''.join(f'<sitemap><loc>{e(SITE_URL)}sitemap-{L}.xml</loc><lastmod>{today}</lastmod></sitemap>' for L in LANGS)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</sitemapindex>\n'
+
+
+def manifest():
+    """A8: 'Add to Home Screen' (start on the Dutch-side home)."""
+    return json.dumps({'name': 'SXM Jobs', 'short_name': 'SXM Jobs', 'start_url': BASE + 'en/sint-maarten/', 'scope': BASE,
+                       'display': 'standalone', 'background_color': '#F6F1E7', 'theme_color': '#0A1222',
+                       'icons': [{'src': BASE + 'icons/shore.svg', 'sizes': 'any', 'type': 'image/svg+xml'}]}, indent=1) + '\n'
 
 
 def feed(jobs, biz, today):

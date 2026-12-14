@@ -1,0 +1,59 @@
+# Build SXM Jobs from a clean checkout (audit flaw A1), on every push and every morning at 06:00 in
+# St. Martin (10:00 UTC), so deadlines and "older posting" labels are never more than a day stale (G1, B3).
+#
+# By default it only builds, runs the checks and uploads the site as an artifact: nothing is deployed.
+# To deploy with GitHub Pages instead of the gh-pages branch (A3: no CNAME file needed, the custom
+# domain survives every deploy), the owner sets Settings > Pages > Source to "GitHub Actions" and adds
+# the repository variable PAGES_DEPLOY = true. Until then the deploy job is skipped.
+name: build
+
+on:
+  push:
+    branches: [v2, main, redesign/final-approach]
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Build (runs its own self-test first)
+        run: python3 build.py
+      - name: Link, CSP and weight check
+        run: python3 tools/check_site.py
+      - name: Deep scan
+        run: python3 -I tools/audit/deepscan.py site
+      - name: Commute self-test
+        run: node tools/test_travel.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    if: vars.PAGES_DEPLOY == 'true' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

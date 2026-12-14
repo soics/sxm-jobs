@@ -144,6 +144,11 @@ for d, c in descs.items():
 # sitemap vs pages
 sm = ET.parse(os.path.join(ROOT, "sitemap.xml")).getroot()
 ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+if sm.tag.endswith("sitemapindex"):   # E4: follow the index into the per-language sitemaps
+    merged = ET.Element("urlset")
+    for loc in sm.findall("s:sitemap/s:loc", ns):
+        merged.extend(ET.parse(os.path.join(ROOT, loc.text.replace(BASE, ""))).getroot())
+    sm = merged
 locs = [l.text for l in sm.findall(".//s:loc", ns)]
 in_sm = set()
 for l in locs:
