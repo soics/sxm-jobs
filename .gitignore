@@ -6,3 +6,4 @@ data/raw/
 site/
 node_modules/
 audit/**/*.png
+src/hero/poster.png

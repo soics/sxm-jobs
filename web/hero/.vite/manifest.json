@@ -1,0 +1,29 @@
+{
+  "src/hero/debug.js": {
+    "file": "assets/debug--vXJguf8.js",
+    "name": "debug",
+    "src": "src/hero/debug.js",
+    "isDynamicEntry": true
+  },
+  "src/hero/main.js": {
+    "file": "assets/main-B3OI7sKd.js",
+    "name": "main",
+    "src": "src/hero/main.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/hero/scene.js"
+    ]
+  },
+  "src/hero/scene.js": {
+    "file": "assets/scene-pkZoj2Kq.js",
+    "name": "scene",
+    "src": "src/hero/scene.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/hero/main.js"
+    ],
+    "dynamicImports": [
+      "src/hero/debug.js"
+    ]
+  }
+}

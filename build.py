@@ -795,7 +795,7 @@ def build():
         shutil.copy(WEB / f, OUT / f)
     shutil.copytree(WEB / 'fonts', OUT / 'fonts')
     shutil.copytree(WEB / 'icons', OUT / 'icons')
-    for d in ('og',):   # C1: the v3 scene art is retired; the home hero (Phase 4) replaces it
+    for d in ('og', 'hero', 'poster'):   # C1: the v3 scene art is retired; the home hero (Phase 4) replaces it
         if (WEB / d).is_dir():
             shutil.copytree(WEB / d, OUT / d)
     (OUT / '.nojekyll').write_text('')
@@ -1030,6 +1030,7 @@ def build():
     root = root.replace('<script defer src="data/strings-en.js">', '<script defer src="data/legacy.js"></script>\n<script defer src="data/strings-en.js">')
     root = root.replace(f'<link rel="canonical" href="{SITE_URL}en/sint-maarten/">', f'<link rel="canonical" href="{SITE_URL}">')
     root = re.sub(r'<title>[^<]*</title>', f'<title>{e(t("en", "root_title"))}</title>', root, count=1)
+    root = cinematic(root, jobs, today)
     write('index.html', root)
     write('404.html', not_found())
     write('sitemap.xml', sitemaps(today))
@@ -1176,6 +1177,29 @@ def trust_pages(L):
   </article>'''
         write(pg.path + 'index.html', shell(pg, t(L, heads[slug]), main, f'{L}/saint-martin/', desc=t(L, parts[0][1])[:155]))
     return len(pages)
+
+
+def cinematic(root, jobs, today):
+    """C11: the root is the cinematic landing. The poster (golden hour) is the LCP and all text is HTML;
+    web/hero (built from src/hero by `npm run build:hero`) adds the 3D descent when the device allows it."""
+    manifest = WEB / 'hero/.vite/manifest.json'
+    if not manifest.exists():
+        return root
+    entry = json.loads(manifest.read_text())['src/hero/main.js']['file']
+    n_open = sum(j['state'] == 'open' and j['side'] == 'nl' for j in jobs)   # the root is the Dutch-side home
+    hero = f'''<div class="cine">
+    <div class="cine-stage">
+      <picture class="poster"><source type="image/webp" srcset="poster/poster-800.webp 800w, poster/poster-1600.webp 1600w" sizes="100vw"><img src="poster/poster-1600.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
+      <div class="wrap cine-copy">
+        <h1>{e(t('en', 'land'))}</h1>
+        <p class="cine-count">{e(t('en', 'open_now', n=n_open))} · {e(t('en', 'updated_on', date=fmt_date('en', today)))}</p>
+'''
+    a = root.index('<div class="hero">')
+    b = root.index('<h1>', a)
+    c = root.index('</h1>', b) + len('</h1>')
+    root = root[:a] + hero + root[c:]
+    root = root.replace('</nav>\n    </div>\n  </div>', '</nav>\n      </div>\n    </div>\n  </div>', 1)
+    return root.replace('</head>', f'<script type="module" src="hero/{entry}"></script>\n</head>', 1)
 
 
 def not_found():
