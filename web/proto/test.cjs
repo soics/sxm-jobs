@@ -219,6 +219,11 @@ async function testSite(browser) {
     }
     await visit(job.pathname.slice(1));
     if (js) {
+      assert.equal(await p.inputValue('#origin'),'philipsburg');
+      await p.selectOption('#origin','marigot');
+      assert.match(await p.textContent('[data-journey]'),/Marigot/);
+      await p.selectOption('#origin','');
+      assert.equal(await p.textContent('[data-journey]'),'');
       await p.click('[data-save]');
       await wait('[data-save][aria-pressed="true"]');
       await visit('fr/saved/');

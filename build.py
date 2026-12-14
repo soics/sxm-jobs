@@ -636,12 +636,21 @@ def options(pairs, selected=''):
     return ''.join(f'<option value="{e(v)}"{" selected" if v == selected else ""}>{e(n)}</option>' for v, n in pairs)
 
 
-def filters(L, side, cats, D, cat, places):
-    cat_opts = options([(c['id'], c[L]) for c in cats] + [('', t(L, 'all_categories'))], cat)
-    dist_opts = options([('', t(L, 'anywhere'))] + sorted(((r['id'], r['name']) for r in D.rows if r['side'] == side), key=lambda x: x[1]))
+def origin_picker(L, D, detail=False):
     origin = ''.join(
         f'<optgroup label="{SIDE_NAME[s]}">' + options(sorted(((r['id'], r['name']) for r in D.rows if r['side'] == s), key=lambda x: x[1])) + '</optgroup>'
         for s in SIDE_SLUG)
+    return f'''<div class="wide start-area" data-js>
+          <label>{e(t(L, 'start_area' if detail else 'origin'))}
+            <select id="origin" aria-describedby="privacy"><option value="">{e(t(L, 'no_origin'))}</option>{origin}</select>
+          </label>
+          <small id="privacy">{e(t(L, 'privacy'))}</small>
+        </div>'''
+
+
+def filters(L, side, cats, D, cat, places):
+    cat_opts = options([(c['id'], c[L]) for c in cats] + [('', t(L, 'all_categories'))], cat)
+    dist_opts = options([('', t(L, 'anywhere'))] + sorted(((r['id'], r['name']) for r in D.rows if r['side'] == side), key=lambda x: x[1]))
     pay = '' if places else (
         f'<label>{e(t(L, "minimum", currency=CURRENCY[side]))}<input type="number" min="0" inputmode="numeric" id="pay"></label>'
         f'<label class="check"><input type="checkbox" id="published">{e(t(L, "published"))}</label>'
@@ -655,12 +664,7 @@ def filters(L, side, cats, D, cat, places):
         <label>{e(t(L, 'category'))}<select id="category">{cat_opts}</select></label>
         <label>{e(t(L, 'district'))}<select id="district">{dist_opts}</select></label>
         {pay}
-        <div class="wide">
-          <label>{e(t(L, 'origin'))}
-            <select id="origin" aria-describedby="privacy"><option value="">{e(t(L, 'no_origin'))}</option>{origin}</select>
-          </label>
-          <small id="privacy">{e(t(L, 'privacy'))}</small>
-        </div>
+        {origin_picker(L, D)}
         <label>{e(t(L, 'distance'))}
           <select id="distance">{options([('', t(L, 'any_distance'))] + [(str(n), t(L, 'within', n=n)) for n in (3, 5, 10)])}</select>
         </label>
@@ -678,9 +682,11 @@ def job_badge(L, j):
     """The status pill: hiring (lagoon), final call within 7 days (coral), open, older or closed (quiet)."""
     state = j['state'] if j['state'] != 'open' else ('hiring' if fresh(j) else 'open')
     urgent = state in ('hiring', 'open') and j['closes'] and (date.fromisoformat(j['closes']) - date.today()).days <= 7
+    if urgent:
+        state = 'urgent'
     label = t(L, 'final_call' if urgent else {'hiring': 'hiring', 'open': 'open_posting', 'old': 'old', 'closed': 'closed'}[state])
     if j['closes'] and state != 'closed':
-        label += ' · ' + t(L, 'apply_by', date=fmt_date(L, j['closes']))
+        label += (' · ' if urgent else ', ') + t(L, 'apply_by' if urgent else 'closes_on', date=fmt_date(L, j['closes']))
     closes = f' data-closes="{j["closes"]}"' if j['closes'] and state != 'closed' else ''
     return f'<p class="state badge" data-state="{state}"{closes}>{e(label)}</p>'
 
@@ -865,6 +871,7 @@ def build():
                   desc=t(L, 'desc_home', jobs=count(L, 'open', n_open), places=count(L, 'place', len(bs)), side=SIDE_NAME[side], date=fmt_date(L, today)),
                   extra_head=site_ld(L)))
             pages += 1
+            boards = {}  # Page depth determines the relative links.
             # category lists: vacancies and places, plus all vacancies
             for c in cats + [None]:
                 cid = c['id'] if c else 'jobs'
@@ -889,6 +896,8 @@ def build():
                             body = '\n'.join(biz_row(pg, b, D, '' if c else cat_by[b['cat']][L]) for b in chunk) or f'      <p>{e(t(L, "empty"))}</p>'
                             status = count(L, 'place', len(items))
                             sort = options([('checked', t(L, 'checked_first')), ('name', t(L, 'name')), ('nearest', t(L, 'nearest'))])
+                        if pg.up not in boards:
+                            boards[pg.up] = arrivals(pg, cats, js, bs)
                         tabs = f'''
     <nav class="tabs" aria-label="{e(t(L, 'listing_type'))}">
       <a href="{e(pg.link(f'{L}/{S}/{cid}/'))}"{' aria-current="page"' if view == 'list' else ''}>{e(t(L, 'vacancies'))}</a>
@@ -898,7 +907,7 @@ def build():
                         main = f'''  <div class="wrap">
     <a class="back" href="{e(pg.link(f'{L}/{S}/'))}">{e(t(L, 'all_categories'))}</a>
     <h1>{e(head)}</h1>
-    <details class="mini"><summary>{e(t(L, 'category'))}</summary>{arrivals(pg, cats, js, bs)}</details>{tabs}{f'{chr(10)}    <p>{e(t(L, "places_intro"))}</p>' if view == 'places' else ''}
+    <details class="mini"><summary>{e(t(L, 'category'))}</summary>{boards[pg.up]}</details>{tabs}{f'{chr(10)}    <p>{e(t(L, "places_intro"))}</p>' if view == 'places' else ''}
     {search_box(L)}
     {filters(L, side, cats, D, c['id'] if c else '', view == 'places')}
     <div class="row toolbar">
@@ -940,24 +949,29 @@ def build():
             how = e(apply_fr(j['apply_text']) if L == 'fr' else j['apply_text'])
             biz_link = f'<a href="{e(pg.link(f"{L}/business/{b["id"]}/"))}">{e(shown(L, b["name"]))}</a>' if b['page'] else e(shown(L, b['name']))
             warn = f'\n    <p class="warn"><strong>{e(t(L, "unverified_job"))}.</strong> {e(t(L, "safety_note"))}</p>' if unverified(j) else ''
+            actions = detail_contacts(L, j['links'], '')
+            if posting and not any(c['href'] == posting.group(0) for c in j['links']):
+                priority = '' if actions else ' class="primary"'
+                actions += f'<a{priority} href="{e(posting.group(0))}" rel="noreferrer">{e(t(L, "source"))}</a>'
             nesc = f'\n      <p>{e(t(L, "nesc_how"))}</p>' if b['name'] == NESC_NAME else ''
             main = f'''  <article class="wrap detail">
     <a class="back" href="{e(pg.link(f'{L}/{S}/{j["cat"]}/'))}">{e(cat_by[j['cat']][L])}</a>
-    <p class="state" data-state="{j['state'] if j['state'] != 'open' else ('hiring' if fresh(j) else 'open')}"{f' data-closes="{j["closes"]}"' if j['closes'] else ''}>{e(state_line(L, j))}</p>
+    {job_badge(L, j)}
     <h1>{e(j['title'])}</h1>
     <p class="where">{where(biz_link, e(area))}</p>{warn}
     {facts((t(L, j['hours_id']) if j['hours_id'] else '',))}
-    <strong{'' if j['lo'] is not None or j['pay_raw'] else ' class="unknown"'}>{e(salary(L, j))}</strong>{f'<p class="meta">{e(pay_words(L, j["pay_raw"]))}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
-    <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
-    <section class="gate">
+    <strong class="pay{'' if j['lo'] is not None or j['pay_raw'] else ' unknown'}">{e(salary(L, j))}</strong>{f'<p class="meta">{e(pay_words(L, j["pay_raw"]))}</p>' if j['pay_raw'] and j['lo'] is not None else ''}
+    <section class="gate" id="apply"{' hidden' if j["state"] == 'closed' else ''}>
       <h2>{e(t(L, 'apply'))}</h2>{nesc}
       {f'<p>{how}</p>' if how else ''}
-      {detail_contacts(L, j['links'], '')}
+      {actions}
     </section>
+    <div class="row" data-js><button data-save="{j['id']}" aria-pressed="false" disabled>{e(t(L, 'save'))}</button><button data-share disabled>{e(t(L, 'share'))}</button></div>
     {needs_html}
     <section>
       <h2>{e(t(L, 'travel'))}</h2>
       <p class="where">{where(e(area), SIDE_NAME[j['side']])}</p>
+      {origin_picker(L, D, detail=True)}
       {journey_box({**b, 'district': j['district']})}
     </section>
     <section class="source">{job_source(L, j)}</section>
@@ -996,6 +1010,7 @@ def build():
     <section>
       <h2>{e(t(L, 'travel'))}</h2>
       <p class="where">{where(e(area), SIDE_NAME[b['side']])}</p>
+      {origin_picker(L, D, detail=True)}
       {journey_box(b)}
     </section>
     <section>{source_link(L, b['source'])}</section>
@@ -1189,7 +1204,11 @@ def cinematic(root, jobs, today):
     n_open = sum(j['state'] == 'open' and j['side'] == 'nl' for j in jobs)   # the root is the Dutch-side home
     hero = f'''<div class="cine">
     <div class="cine-stage">
-      <picture class="poster"><source type="image/webp" srcset="poster/poster-800.webp 800w, poster/poster-1600.webp 1600w" sizes="100vw"><img src="poster/poster-1600.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
+      <picture class="poster">
+        <source media="(orientation: portrait)" type="image/avif" srcset="poster/poster-tall.avif">
+        <source media="(orientation: portrait)" type="image/webp" srcset="poster/poster-tall.webp">
+        <source type="image/avif" srcset="poster/poster-800.avif 800w, poster/poster-1600.avif 1600w" sizes="100vw">
+        <source type="image/webp" srcset="poster/poster-800.webp 800w, poster/poster-1600.webp 1600w" sizes="100vw"><img src="poster/poster-1600.webp" alt="" width="1600" height="900" fetchpriority="high"></picture>
       <div class="wrap cine-copy">
         <h1>{e(t('en', 'land'))}</h1>
         <p class="cine-count">{e(t('en', 'open_now', n=n_open))} · {e(t('en', 'updated_on', date=fmt_date('en', today)))}</p>

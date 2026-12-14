@@ -5,12 +5,14 @@ import { readFileSync } from 'node:fs';
 
 const browser = await chromium.launch();
 try {
-  for (const [lang, width, height] of [['en',390,844], ['fr',1440,900]]) {
+  for (const [lang, width, height, old] of [['en',390,844], ['fr',1440,900], ['en',390,844,true]]) {
     const page = await browser.newPage({ viewport:{width,height}, reducedMotion:'reduce' });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', {rate:4});
     const html = readFileSync('site/'+lang+'/sint-maarten/jobs/index.html','utf8')
-      .replace(/ data-closes="[^"]+"/g,'').replace('class="state badge"', 'class="state badge" data-closes="2000-01-01"');
+      .replace(/ data-closes="[^"]+"/g,'').replace('class="state badge"', 'class="state badge" data-closes="2000-01-01"')
+      .replace('data-state="hiring"', old ? 'data-state="old"' : 'data-state="hiring"');
+    const older = Number(html.match(/id="status"[^>]*data-older="(\d+)"/)[1]);
     const total = Number(html.match(/id="status"[^>]*>(\d+)/)[1]);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -35,7 +37,8 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(await page.locator('#results .entry[hidden]').count(),1);
     assert.equal(await page.locator('.tabs span').count(),0);
-    assert.match(await page.textContent('#status'),new RegExp('^'+(total-1)+'\\b'));
+    assert.equal(Number(await page.getAttribute('#status','data-older')), older - (old ? 1 : 0));
+    assert.match(await page.textContent('#status'),new RegExp('^'+(old ? total : total-1)+'\\b'));
     assert(cls<.05);
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/'+lang+'.png'});
     await page.close();

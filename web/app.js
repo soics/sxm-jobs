@@ -239,12 +239,17 @@
     try { return await promise; }
     catch (err) { indexes.delete(code); throw err; }
   }
-  const date = new Intl.DateTimeFormat(locale, { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
-  const month = new Intl.DateTimeFormat(locale, { month:'short', year:'numeric', timeZone:'UTC' });
+  // Most visits only read static dates. Create ICU formatters when a dynamic row needs one.
+  let date, month;
   function posted(value) {
     if (!value || !Number.isFinite(Date.parse(value))) return '';
-    if (/^\d{4}-\d{2}$/.test(value)) return month.format(new Date(value));
-    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? date.format(new Date(value)) : value;
+    if (/^\d{4}-\d{2}$/.test(value)) {
+      month ??= new Intl.DateTimeFormat(locale, { month:'short', year:'numeric', timeZone:'UTC' });
+      return month.format(new Date(value));
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    date ??= new Intl.DateTimeFormat(locale, { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+    return date.format(new Date(value));
   }
   // Compare calendar dates without counting short or long days at daylight-saving transitions.
   function daysLeft(value) {
@@ -388,7 +393,7 @@
       a.hash = fragment(next);
     }
   }
-  const collator = new Intl.Collator(locale, { sensitivity:'base' });
+  let collator;
   function compare(sort, a, b) {
     const x = a.item, y = b.item;
     if (sort === 'nearest') {
@@ -401,6 +406,7 @@
           Number(y.employs === 1) - Number(x.employs === 1);
         if (priority) return priority;
       }
+      collator ??= new Intl.Collator(locale, { sensitivity:'base' });
       return collator.compare(x.name, y.name);
     }
     if (!sort || sort === 'new') {
@@ -594,8 +600,11 @@
     calendarDay = today;
     let removed = 0, removedOlder = 0;
     for (const el of all('.state[data-closes]')) {
-      if (el.dataset.state === 'closed') continue;
+      // Static badges already carry the absolute date. Only the final week needs a countdown.
+      if (el.dataset.state === 'closed' || daysLeft(el.dataset.closes) > 7) continue;
+      const wasOld = el.dataset.state === 'old';
       paintDeadline(el);
+      if (el.dataset.state === 'closed' && $('#apply')) $('#apply').hidden = true;
       const entry = el.closest('.entry');
       if (!entry || entry.hidden || daysLeft(el.dataset.closes) >= 0) continue;
       if (entry.contains(document.activeElement) && status) {
@@ -604,14 +613,13 @@
       }
       entry.hidden = true;
       if (results?.contains(entry)) {
-        if (el.dataset.state === 'old') removedOlder++;
+        if (wasOld) removedOlder++;
         else removed++;
       }
     }
     if (!removed && !removedOlder) return;
-    const [open, older = 0] = status.textContent.match(/\d+/g) || [];
-    showJobCount(Math.max(0, (status.dataset.open ?? open) - removed),
-      Math.max(0, (status.dataset.older ?? older) - removedOlder));
+    showJobCount(Math.max(0, status.dataset.open - removed),
+      Math.max(0, status.dataset.older - removedOlder));
     if (!results.querySelector('.entry:not([hidden])')) {
       results.prepend(node('p', text(savedPage ? 'missing' : 'no_vacancies')));
     }

@@ -1,44 +1,90 @@
-// Home hero entry (root page only). Small on purpose: it decides whether the 3D scene may run,
-// then loads three, gsap and lenis after first paint. Everything meaningful is already HTML.
+// Everything meaningful is HTML. Even the debug view honours motion and network preferences.
 const cine = document.querySelector('.cine');
+const params = new URLSearchParams(location.search);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const connection = navigator.connection;
+const still = params.has('still'), debug = location.hash === '#debug';
 
 function allowed() {
-  if (!cine || location.search.includes('poster')) return false;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const c = navigator.connection;
-  if (c && (c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || ''))) return false;
-  if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
-  if ((navigator.hardwareConcurrency || 0) < 4) return false;
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  if (!cine || params.has('poster') || reduced.matches || connection?.saveData ||
+      /(^|-)2g$|^3g$/.test(connection?.effectiveType)) return false;
+  if (!debug && !still && ((navigator.hardwareConcurrency || 0) < 4 ||
+      (navigator.deviceMemory ?? 4) < 4)) return false;
+  return true;
 }
 
 // First visit per session only: a split-flap "SXM -> YOUR NEXT JOB" (at most 1.2 s) while the scene downloads.
 // It covers nothing you can use (pointer-events: none) and any key, tap or wheel ends it.
-function intro() {
-  try { if (sessionStorage.getItem('sxm-intro')) return; sessionStorage.setItem('sxm-intro', '1'); } catch { return; }
-  let finished; const over = new Promise(r => (finished = r));
+function intro(signal) {
+  try {
+    if (sessionStorage.getItem('sxm-intro') || scrollY) return;
+    sessionStorage.setItem('sxm-intro', '1');
+  } catch { return; }
   const el = document.createElement('div');
-  el.className = 'intro'; el.setAttribute('aria-hidden', 'true'); el.textContent = 'SXM';
+  el.className = 'intro';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = 'SXM';
   cine.querySelector('.cine-stage').append(el);
   const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', t0 = performance.now();
   const flip = (word, k) => [...word].map((c, i) => c === ' ' || i < k ? c : glyphs[(Math.random() * 36) | 0]).join('');
-  const done = () => { clearInterval(timer); finished(); el.classList.add('out'); setTimeout(() => el.remove(), 250); for (const e of ends) removeEventListener(e, done); };
+  const inputs = new AbortController();
+  function done() {
+    clearInterval(timer);
+    inputs.abort();
+    el.remove();
+  }
   const timer = setInterval(() => {
     const t = performance.now() - t0;
     if (t < 450) el.textContent = flip('SXM', (t / 120) | 0);
-    else if (t < 1000) el.textContent = flip('YOUR NEXT JOB', ((t - 450) / 38) | 0);
-    else { el.textContent = 'YOUR NEXT JOB'; done(); }
+    else if (t < 1100) el.textContent = flip('YOUR NEXT JOB', ((t - 450) / 38) | 0);
+    else done();
   }, 40);
-  const ends = ['keydown', 'pointerdown', 'wheel']; // not 'scroll': the page fires one by itself while loading; touch and keys start with these
-  for (const e of ends) addEventListener(e, done, { once: true, passive: true });
-  return over;
+  signal.addEventListener('abort', done, { once:true });
+  for (const e of ['keydown','pointerdown','wheel','scroll','touchstart']) {
+    addEventListener(e, done, { passive:true, signal:inputs.signal });
+  }
 }
 
-const when = self.requestIdleCallback || (f => setTimeout(f, 200));
-// #debug and ?still (the poster render) skip the gate so the scene can be tuned and photographed on any machine.
-const ok = allowed();
-if (ok || location.hash === '#debug' || location.search.includes('still')) {
-  cine.classList.add('cine-on'); // room for the scroll story; it is below the fold, so nothing visible moves
-  const intro_ = ok && intro(); // the scene starts after the intro: its setup would freeze the flaps
-  addEventListener('load', () => Promise.resolve(intro_).then(() => when(() => import('./scene.js').then(m => m.start(cine)).catch(() => cine.classList.remove('live')))), { once: true });
+function mount() {
+  if (!allowed()) return;
+  const stage = cine.querySelector('.cine-stage');
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  let context;
+  try { context = canvas.getContext('webgl2', { alpha:false, preserveDrawingBuffer:still }); }
+  catch { return; }
+  if (!context) return;
+  const controller = new AbortController(), { signal } = controller;
+  function stop() {
+    if (signal.aborted) return;
+    controller.abort();
+    canvas.remove();
+    const top = cine.getBoundingClientRect().top, y = scrollY;
+    const height = cine.offsetHeight;
+    cine.classList.remove('live', 'cine-on');
+    // Keep the board in place if quality drops while the reader is already below it.
+    if (top < 0 && height > cine.offsetHeight) scrollTo(0, y + Math.max(top, cine.offsetHeight - height));
+  }
+  const recheck = () => { if (!allowed()) stop(); };
+  reduced.addEventListener('change', recheck, { signal });
+  connection?.addEventListener?.('change', recheck, { signal });
+  addEventListener('pagehide', stop, { signal });
+  canvas.addEventListener('webglcontextlost', stop, { signal });
+  if (!still && !debug) intro(signal);
+  const when = self.requestIdleCallback || (f => setTimeout(f, 100));
+  when(async () => {
+    try {
+      if (signal.aborted) return;
+      const scene = await import('./scene.js');
+      if (signal.aborted || (!still && !debug && scrollY > cine.offsetTop)) return stop();
+      stage.querySelector('.poster').after(canvas);
+      cine.classList.add('cine-on');
+      scene.start(cine, canvas, context, signal, stop);
+    } catch (e) {
+      stop();
+      if (debug || still) console.error(e);
+    }
+  }, { timeout:1200 });
 }
+
+addEventListener('pageshow', () => requestAnimationFrame(() => requestAnimationFrame(mount)));

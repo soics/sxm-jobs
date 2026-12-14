@@ -7,3 +7,4 @@ site/
 node_modules/
 audit/**/*.png
 src/hero/poster.png
+src/hero/poster-tall.png

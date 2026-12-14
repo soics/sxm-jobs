@@ -13,4 +13,4 @@ All runtime files are served locally. The site makes no font or image requests t
 | GSAP 3.15.1 with ScrollTrigger | GreenSock (Webflow), bundled into web/hero. | GSAP Standard "no charge" licence (https://gsap.com/standard-license), free for commercial use. |
 | Lenis 1.3.30 | darkroom.engineering, bundled into web/hero. | MIT. |
 | Tweakpane 4.0.5 | Hiroki Kokubun, loaded only with #debug. | MIT. |
-| Hero scene and poster | Original: built in code in src/hero/scene.js (procedural sky, sea, clouds, island, runway lights and a primitive airliner with no livery). The poster is a render of that scene (tools/hero/poster.mjs). | Original project artwork. |
+| Hero scene and poster | Original: built in code in src/hero/scene.js and src/hero/world.js (procedural sky, sea, clouds, island, runway lights and an original aircraft with no livery). The poster is a render of that scene (tools/hero/poster.mjs). | Original project artwork. |

@@ -97,4 +97,22 @@ The sky gradient (dusk → golden hour → day) is allowed and encouraged in the
 
 ## 9. Security
 Every change to the Content-Security-Policy is listed here with its page and reason.
-- Baseline (all pages): default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests. Data files load as scripts, so connect-src stays 'none'.
+- Baseline (all pages): default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests. The manifest comes from the same origin on every page. Tweakpane CSS is extracted by Vite for the debug panel. Data files load as scripts, so connect-src stays 'none'.
+
+## 10. Art direction and screenplay
+
+Instrument Serif sets the large headings. Its narrow proportions leave room for longer French headings and contrast with the square Plex digits. Body and controls stay in Atkinson Hyperlegible. The Latin WOFF2 subsets ship with their OFL notices. The first fallback widths were measured on bilingual samples against Liberation Serif, Sans and Mono.
+
+One visual rule connects the views. The break between two cloud banks narrows to the runway centreline, then becomes the seam of a split flap. Amber marks the approach lights and primary actions. Two alternatives for look development are a high, cool daylight horizon and a coral dusk with heavier cloud shadows.
+
+Every beat is silent. The search, both island sides and the direct links to vacancies and employers remain HTML. Scrolling is optional.
+
+| Progress | View and assets | Action | Static experience |
+|---|---|---|---|
+| 0–15% | A long bank of sunlit cloud frames a clear gap. The AVIF or WebP poster holds until the sky shader and first frame are ready. | Type a search, follow a link or start scrolling. | The poster and all controls appear together. |
+| 15–40% | Two depths of cloud part at different speeds. The horizon lifts as the camera descends. | Scroll through the gap. A fine pointer adjusts the view slightly. | The picture stays still. |
+| 40–72% | Ripples catch the light. Maho Beach sits between turquoise water and a line of hills. A twin-engine jet crosses overhead with wheels down. | Scroll toward the runway or reverse direction. | The board follows the search directly. |
+| 72–94% | Runway lamps stretch into amber streaks. The last light drains from the sky. | Scroll to the runway threshold. | No extra scroll space is required. |
+| 94–100% | Runway lights give way to the dark board. Its open counts flip once. | Choose a field or expand the direct employer links. | The same links and counts are plain HTML. |
+
+Each tick reads the scroll position, samples frame timing, sets quality, updates the camera and world transforms, then renders. The local clock only sets the initial light. No location permission is requested.

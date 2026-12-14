@@ -4,16 +4,18 @@
 (() => {
   'use strict';
   const box = document.querySelector('.game');
-  if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!box) return;
   const canvas = box.querySelector('canvas'), ctx = canvas.getContext('2d');
+  if (!ctx) return;
   const say = box.querySelector('[role=status]'), start = box.querySelector('[data-start]');
   const W = 640, H = 240, SEA = 200, BEACH = 330, FENCE = 352, RWY = 370, END = 630;
   const words = {
-    ready: 'Approach from Maho Beach. Land gently on the runway. / Approche par Maho Beach : posez-vous en douceur sur la piste.',
+    ready: 'Tap ▼ to descend, ▲ to level out. Use − and + for speed. / Touchez ▼ pour descendre, ▲ pour redresser et − ou + pour régler la vitesse.',
     landed: 'Landed. Welcome to SXM. / Atterrissage réussi. Bienvenue à SXM.',
     hard: 'Too hard on the runway. Try again. / Atterrissage trop dur. Réessayez.',
     fast: 'Too fast on the runway. Try again. / Trop rapide sur la piste. Réessayez.',
-    sea: 'Into the lagoon. Try again. / Dans le lagon. Réessayez.',
+    sea: 'Into the sea. Try again. / En mer. Réessayez.',
     beach: 'Too low over Maho Beach. Try again. / Trop bas au-dessus de Maho Beach. Réessayez.',
     long: 'Past the runway: go around. / Piste dépassée : remise des gaz.',
   };
@@ -27,9 +29,10 @@
     say.textContent = words.ready;
   }
   function end(key) {
-    cancelAnimationFrame(frame); frame = 0;
+    cancelAnimationFrame(frame); frame = 0; held.clear();
     say.textContent = words[key];
-    start.hidden = false; start.focus();
+    start.hidden = false;
+    if (box.contains(document.activeElement)) start.focus({preventScroll:true});
   }
   function step(t) {
     const dt = Math.min(2, (t - (last || t)) / 16.7); last = t;
@@ -39,9 +42,10 @@
     if (held.has('slower')) plane.speed = Math.max(.8, plane.speed - .02 * dt);
     plane.vy = Math.max(-1.2, Math.min(1.6, plane.vy + (1.7 - plane.speed) * .004 * dt)); // slow planes sink
     plane.x += plane.speed * dt; plane.y += plane.vy * dt;
-    if (plane.y < 8) { plane.y = 8; plane.vy = 0; }
+    if (plane.y < 25) { plane.y = 25; plane.vy = 0; }
     draw();
     if (plane.x > END) return end('long');
+    if (plane.x >= FENCE && plane.x < FENCE+4 && plane.y >= SEA-14) return end('beach');
     if (plane.y >= SEA) {
       if (plane.x < BEACH) return end('sea');
       if (plane.x < RWY) return end('beach');
@@ -49,17 +53,40 @@
     }
     frame = requestAnimationFrame(step);
   }
+  function shape(fill, points) {
+    ctx.beginPath();
+    for (const [x,y] of points) ctx.lineTo(x,y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  const sky = ctx.createLinearGradient(0,0,0,SEA);
+  sky.addColorStop(0,'#203553');
+  sky.addColorStop(.68,'#db8170');
+  sky.addColorStop(1,'#ffc474');
   function draw() {
-    ctx.fillStyle = color('--night'); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#fff1b7'; ctx.beginPath(); ctx.arc(480,118,30,0,Math.PI*2); ctx.fill();
+    shape('#865864',[[0,191],[200,179],[295,163],[332,172],[439,136],[490,155],[601,103],[640,121],[640,SEA],[0,SEA]]);
+    shape('#334257',[[0,195],[315,181],[370,160],[503,179],[610,135],[640,139],[640,SEA],[0,SEA]]);
     ctx.fillStyle = color('--lagoon'); ctx.fillRect(0, SEA, BEACH, H - SEA);
-    ctx.fillStyle = color('--sand'); ctx.fillRect(BEACH, SEA - 2, FENCE - BEACH, H - SEA + 2);
-    ctx.fillStyle = color('--board'); ctx.fillRect(FENCE, SEA - 14, 3, 14); // the airport fence behind the beach
-    ctx.fillStyle = '#3b3e44'; ctx.fillRect(RWY, SEA, W - RWY, H - SEA);
+    ctx.fillStyle = '#a2ece2';
+    for (let i=0;i<33;i++) ctx.fillRect(i*47%320,SEA+3+i*13%37,10,1);
+    ctx.fillStyle = color('--sand'); ctx.fillRect(BEACH, SEA, RWY-BEACH, H-SEA);
+    ctx.fillStyle = color('--board'); ctx.fillRect(FENCE, SEA-14, 3, 14);
+    ctx.fillRect(RWY, SEA, W-RWY, H-SEA);
     ctx.fillStyle = color('--amber');
-    for (let x = RWY + 6; x < W; x += 22) ctx.fillRect(x, SEA + 18, 12, 3);
-    ctx.save(); ctx.translate(plane.x, plane.y); ctx.rotate(Math.atan2(plane.vy, plane.speed * 2));
-    ctx.fillStyle = color('--flap-ink');
-    ctx.fillRect(-18, -3, 36, 6); ctx.fillRect(-4, -2, 10, 14); ctx.fillRect(-18, -11, 5, 9);
+    for (let x=RWY+6;x<W;x+=22) ctx.fillRect(x,SEA+2,4,3);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 19px monospace'; ctx.fillText('10',RWY+8,SEA+27);
+    for (let x=RWY+48;x<W;x+=32) ctx.fillRect(x,SEA+18,17,3);
+    ctx.save(); ctx.translate(plane.x,plane.y-9); ctx.rotate(Math.atan2(plane.vy,plane.speed*2));
+    ctx.fillStyle = '#111317';
+    for (const x of [-5,12]) { ctx.fillRect(x,2,2,6); ctx.fillRect(x-1,6,4,3); }
+    shape('#ffa800',[[-16,0],[-21,-14],[-16,-14],[-7,-2]]);
+    shape('#fff3d7',[[-20,-3],[13,-3],[21,1],[16,4],[-12,4]]);
+    shape('#172031',[[10,-2],[14,-2],[17,0],[10,0]]);
+    shape('#92bbd0',[[5,1],[-9,6],[-14,6],[-3,1]]);
     ctx.restore();
   }
   function play() {
@@ -67,15 +94,35 @@
     frame = requestAnimationFrame(step);
   }
   const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'faster', ArrowLeft: 'slower' };
-  canvas.addEventListener('keydown', e => { if (keys[e.key]) { held.add(keys[e.key]); e.preventDefault(); } });
+  function control(action,e) {
+    if (!frame) return;
+    e.preventDefault();
+    if (held.has(action)) return;
+    held.add(action);
+    // Even a quick tap between frames must change the flight path.
+    if (action === 'down') plane.vy += .16;
+    if (action === 'up') plane.vy -= .16;
+    if (action === 'faster') plane.speed = Math.min(2.4,plane.speed+.1);
+    if (action === 'slower') plane.speed = Math.max(.8,plane.speed-.1);
+  }
+  canvas.addEventListener('keydown', e => { if (keys[e.key]) control(keys[e.key],e); });
+  canvas.addEventListener('blur', () => held.clear());
+  addEventListener('blur', () => held.clear());
   canvas.addEventListener('keyup', e => held.delete(keys[e.key]));
   for (const b of box.querySelectorAll('[data-hold]')) {
-    const on = e => { held.add(b.dataset.hold); e.preventDefault(); }, off = () => held.delete(b.dataset.hold);
+    const on = e => control(b.dataset.hold,e), off = () => held.delete(b.dataset.hold);
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off);
     b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
     b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') on(e); });
-    b.addEventListener('keyup', off);
+    b.addEventListener('keyup', off); b.addEventListener('blur', off);
   }
   start.addEventListener('click', play);
-  box.hidden = false; reset(); draw();
+  function syncMotion() {
+    cancelAnimationFrame(frame); frame = 0; held.clear();
+    box.hidden = reduced.matches;
+    start.hidden = false;
+    if (!box.hidden) { reset(); draw(); }
+  }
+  reduced.addEventListener('change',syncMotion);
+  syncMotion();
 })();
