@@ -1,13 +1,13 @@
 // Packs Blender exports (art/out/*.glb) into small web models (src/hero/models/*.glb) and checks the budget.
-// Run after `blender -b art/x.blend -P tools/hero/export.py`:  node tools/hero/pack.mjs
+// Run after the Blender export:  node tools/hero/pack.mjs [input folder, default art/out/]
 // No meshopt, Draco or KTX2: their decoders need WebAssembly, which the site's CSP does not allow.
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, getBounds } from '@gltf-transform/core';
 import { KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld, quantize } from '@gltf-transform/functions';
 import { readdirSync, mkdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const IN = 'art/out/', OUT = 'src/hero/models/';
+const IN = process.argv[2] || 'art/out/', OUT = 'src/hero/models/';
 const BUDGET = { gzip: 500_000, triangles: 150_000, drawCalls: 60, texture: 2048 };
 const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS);
 mkdirSync(OUT, { recursive: true });
@@ -16,7 +16,12 @@ const total = { gzip: 0, triangles: 0, drawCalls: 0 };
 const problems = [];
 for (const name of readdirSync(IN).filter(f => f.endsWith('.glb'))) {
   const doc = await io.read(IN + name);
-  await doc.transform(dedup(), prune(), weld(), quantize());
+  // Quantized positions top out at 16 bits. Over a terrain several km wide that is ~10 cm steps, which
+  // shows as seams, so large models keep float positions and quantize only the other attributes.
+  const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
+  const large = Math.max(max[0] - min[0], max[2] - min[2]) > 500;
+  await doc.transform(dedup(), prune(), weld(),
+    quantize(large ? { pattern: /^(NORMAL|TEXCOORD|COLOR|JOINTS|WEIGHTS)/ } : { quantizePosition: 16 }));
   const root = doc.getRoot();
   let triangles = 0, drawCalls = 0;
   for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {

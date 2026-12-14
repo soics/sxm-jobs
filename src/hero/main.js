@@ -8,8 +8,9 @@ const still = params.has('still'), debug = location.hash === '#debug';
 function allowed() {
   if (!cine || params.has('poster') || reduced.matches || connection?.saveData ||
       /(^|-)2g$|^3g$/.test(connection?.effectiveType)) return false;
-  if (!debug && !still && ((navigator.hardwareConcurrency || 0) < 4 ||
-      (navigator.deviceMemory ?? 4) < 4)) return false;
+  // No core-count check: a 2-core laptop with an integrated GPU holds 60 fps. The scene's own
+  // frame-time fallback drops weak devices to the poster after a few seconds.
+  if (!debug && !still && (navigator.deviceMemory ?? 4) < 4) return false;
   return true;
 }
 
@@ -79,7 +80,7 @@ function mount() {
       if (signal.aborted || (!still && !debug && scrollY > cine.offsetTop)) return stop();
       stage.querySelector('.poster').after(canvas);
       cine.classList.add('cine-on');
-      scene.start(cine, canvas, context, signal, stop);
+      await scene.start(cine, canvas, context, signal, stop);
     } catch (e) {
       stop();
       if (debug || still) console.error(e);
