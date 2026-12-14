@@ -1,0 +1,27 @@
+/* The landing story's HUD (story.js). Uses the site palette variables from web/style.css. */
+.hud { position:absolute; inset:0; pointer-events:none; z-index:2; opacity:0; transition:opacity .4s var(--ease) }
+.hud.on { opacity:1 }
+
+/* Chapter caption: an airport sign, espresso plate with cream mono type. */
+.chapter { position:absolute; top:clamp(1rem,4svh,2.5rem); left:var(--gap); margin:0; padding:.45rem .7rem .4rem;
+  background:var(--espresso); color:var(--cream); border-left:4px solid var(--mandarin);
+  font:700 clamp(.72rem,1.6vw,.9rem)/1.2 var(--mono); letter-spacing:.14em; white-space:nowrap }
+
+/* Altimeter: a tick tape that scrolls with the altitude, and the read-out. */
+.alt { position:absolute; right:var(--gap); top:50%; transform:translateY(-50%); width:4.2rem; height:min(46svh,20rem);
+  display:grid; place-items:center; color:var(--cream); font-family:var(--mono);
+  border:2px solid rgba(245,230,200,.55); background:rgba(20,14,9,.35) }
+.alt-tape { position:absolute; inset:0; --alt:350;
+  /* One minor tick per 1rem (100 ft) and a mandarin major tick per 5rem (500 ft); the tiles repeat and slide with --alt. */
+  background:
+    linear-gradient(to bottom, transparent calc(5rem - 2px), rgba(255,143,79,.9) 0) 0 calc(var(--alt) * 1rem) / 70% 5rem repeat-y,
+    linear-gradient(to bottom, transparent calc(1rem - 1px), rgba(245,230,200,.55) 0) 0 calc(var(--alt) * 1rem) / 40% 1rem repeat-y }
+.alt-n { position:relative; white-space:nowrap; background:var(--espresso); padding:.2rem .35rem; font-size:.95rem; letter-spacing:.02em; border:2px solid var(--mandarin) }
+.alt small { position:absolute; bottom:.4rem; font-size:.62rem; letter-spacing:.2em; opacity:.8 }
+
+/* After the first beat the headline steps aside for the jet; the search stays where it was. */
+.cine-copy h1, .cine-count { transition:opacity .45s var(--ease), transform .45s var(--ease) }
+.cine.docked .cine-copy h1, .cine.docked .cine-count { opacity:0; transform:translateY(-.8rem) }
+
+@media (max-width:600px) { .alt { width:4rem; height:36svh } .alt-n { font-size:.72rem; padding:.15rem .25rem } }
+@media (prefers-reduced-motion:reduce) { .hud { display:none } }

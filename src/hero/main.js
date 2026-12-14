@@ -81,6 +81,7 @@ function mount() {
       stage.querySelector('.poster').after(canvas);
       cine.classList.add('cine-on');
       await scene.start(cine, canvas, context, signal, stop);
+      if (!still && !signal.aborted) (await import('./story.js')).start(cine, signal);
     } catch (e) {
       stop();
       if (debug || still) console.error(e);
