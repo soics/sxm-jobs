@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0b3c5d">
-<title>SVOBE – SXM Jobs</title>
-<meta name="description" content="SVOBE, Teaching &amp; school in Philipsburg.">
+<meta name="theme-color" content="#0a1222">
+<title>SVOBE · Philipsburg · Emplois SXM</title>
+<meta name="description" content="SVOBE : Enseignement et école à Philipsburg. Aucune offre publiée.">
+
 <link rel="canonical" href="https://soics.github.io/sxm-jobs/fr/business/svobe/">
 <link rel="alternate" hreflang="en" href="https://soics.github.io/sxm-jobs/en/business/svobe/">
 <link rel="alternate" hreflang="fr" href="https://soics.github.io/sxm-jobs/fr/business/svobe/">
@@ -16,8 +17,8 @@
 <link rel="icon" href="../../../icons/shore.svg" type="image/svg+xml">
 <meta property="og:site_name" content="SXM Jobs">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SVOBE">
-<meta property="og:description" content="SVOBE, Teaching &amp; school in Philipsburg.">
+<meta property="og:title" content="SVOBE · Philipsburg">
+<meta property="og:description" content="SVOBE : Enseignement et école à Philipsburg. Aucune offre publiée.">
 <meta property="og:url" content="https://soics.github.io/sxm-jobs/fr/business/svobe/">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:image" content="https://soics.github.io/sxm-jobs/og/fr-sint-maarten-home.png">
@@ -25,6 +26,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="SXM Jobs : emplois et entreprises à Saint-Martin">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../../manifest.webmanifest">
 <link rel="stylesheet" href="../../../style.css">
 <script defer src="../../../data/strings-fr.js"></script>
 <script defer src="../../../data/routes.js"></script>
@@ -36,8 +38,8 @@
 <header>
   <div class="wrap row mast">
     <a class="brand" href="../../../fr/sint-maarten/">SXM Jobs</a>
-    <a href="../../../fr/saved/"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2H16V18L9 13L2 18Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Favoris</a>
-    <nav class="lang" aria-label="Langue"><a href="../../../en/business/svobe/" lang="en" hreflang="en" aria-label="English">EN</a><a href="../../../fr/business/svobe/" aria-current="page" aria-label="Français">FR</a></nav>
+    <a href="../../../fr/saved/"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 2H16V18L9 13L2 18Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Favoris <span id="saved-n" data-js>0</span></a>
+    <nav class="lang" aria-label="Langue"><a href="../../../en/business/svobe/" lang="en" hreflang="en" aria-label="EN, English">EN</a><a href="../../../fr/business/svobe/" aria-current="page" aria-label="FR, Français">FR</a></nav>
   </div>
   <nav class="sides" aria-label="Partie de l’île">
     <div class="wrap"><a href="../../../fr/sint-maarten/" aria-current="true">Sint Maarten<small>Côté néerlandais</small></a><a href="../../../fr/saint-martin/">Saint-Martin<small>Côté français</small></a></div>
@@ -45,8 +47,8 @@
 </header>
 <main id="main" tabindex="-1">
   <article class="wrap detail">
-    <a class="back" href="../../../fr/sint-maarten/education/places/">Où postuler</a>
-    <p class="state">Vérifié par nos soins le 13 déc. 2026</p>
+    <a class="back" href="../../../fr/sint-maarten/education/places/">Employeurs à contacter</a>
+    <p class="state">Vérifié par moi le 13 déc. 2026</p>
     <h1>SVOBE</h1>
     <p class="where"><span>Enseignement et école</span>, <span>Philipsburg</span></p>
     <section>
@@ -59,6 +61,12 @@
     <section>
       <h2>Trajet</h2>
       <p class="where"><span>Philipsburg</span>, <span>Sint Maarten</span></p>
+      <div class="wide start-area" data-js>
+          <label>D’où partez-vous ?
+            <select id="origin" aria-describedby="privacy"><option value="">Aucun quartier de départ</option><optgroup label="Sint Maarten"><option value="airport">Airport (Princess Juliana)</option><option value="beacon-hill">Beacon Hill</option><option value="belair">Belair</option><option value="belvedere">Belvedere</option><option value="betty-s-estate">Betty&#x27;s Estate</option><option value="cay-bay">Cay Bay</option><option value="cay-hill">Cay Hill</option><option value="cole-bay">Cole Bay</option><option value="cul-de-sac">Cul-de-Sac</option><option value="cupecoy">Cupecoy</option><option value="dawn-beach">Dawn Beach</option><option value="defiance">Defiance</option><option value="dutch-quarter">Dutch Quarter</option><option value="ebenezer">Ebenezer</option><option value="guana-bay">Guana Bay</option><option value="little-bay">Little Bay</option><option value="lower-prince-s-quarter">Lower Prince&#x27;s Quarter</option><option value="lowlands">Lowlands</option><option value="madame-estate">Madame Estate</option><option value="maho">Maho</option><option value="mary-s-fancy">Mary&#x27;s Fancy</option><option value="middle-region">Middle Region</option><option value="mullet-bay">Mullet Bay</option><option value="oyster-pond">Oyster Pond</option><option value="pelican-key">Pelican Key</option><option value="philipsburg">Philipsburg</option><option value="point-blanche">Point Blanche</option><option value="pond-island">Pond Island</option><option value="saint-john-s-estate">Saint John&#x27;s Estate</option><option value="saint-peters">Saint Peters</option><option value="saunders">Saunders</option><option value="simpson-bay">Simpson Bay</option><option value="south-reward">South Reward</option><option value="sucker-garden">Sucker Garden</option><option value="upper-prince-s-quarter">Upper Prince&#x27;s Quarter</option><option value="vineyard">Vineyard</option></optgroup><optgroup label="Saint-Martin"><option value="agrement">Agrément</option><option value="anse-marcel">Anse Marcel</option><option value="baie-nettle">Baie Nettlé</option><option value="baie-orientale">Baie Orientale</option><option value="bellevue">Bellevue</option><option value="bienvenue">Bienvenue</option><option value="colombier">Colombier</option><option value="concordia">Concordia</option><option value="cul-de-sac-fr">Cul de Sac</option><option value="friar-s-bay">Friar&#x27;s Bay</option><option value="galisbay">Galisbay</option><option value="grand-case">Grand Case</option><option value="helligard">Helligard</option><option value="hope-estate">Hope-Estate</option><option value="la-batterie">La Batterie</option><option value="la-savane">La Savane</option><option value="les-hauts-de-concordia">Les Hauts de Concordia</option><option value="les-terres-basses">Les Terres Basses</option><option value="marigot">Marigot</option><option value="mont-vernon-1">Mont Vernon 1</option><option value="mont-vernon-2">Mont Vernon 2</option><option value="morne-valois">Morne Valois</option><option value="oyster-pond-fr">Oyster Pond</option><option value="pointe-des-fleurs">Pointe des Fleurs</option><option value="quartier-d-orleans">Quartier d&#x27;Orléans</option><option value="rambaud">Rambaud</option><option value="saint-louis">Saint-Louis</option><option value="sandy-ground">Sandy Ground</option><option value="spring">Spring</option></optgroup></select>
+          </label>
+          <small id="privacy">Enregistré uniquement sur cet appareil. Choisissez « Aucun quartier de départ » pour l’effacer.</small>
+        </div>
       <div data-journey data-district="philipsburg" data-lat="" data-lon=""></div>
     </section>
     <section><a href="https://www.sintmaartengov.org/Audience/Students/Pages/Compulsory-Education.aspx" rel="noreferrer">Voir la source</a></section>
@@ -70,9 +78,14 @@
       <h2 id="list-job">Publier une offre ?</h2>
       <a href="https://www.instagram.com/mv.lls/" rel="noreferrer"><img src="../../../icons/instagram.svg" width="24" height="24" alt="">Écrivez à @mv.lls sur Instagram</a>
     </section>
+    <p class="scam"><strong>Je ne fais jamais payer les candidats. Ne payez jamais pour postuler.</strong></p>
     <ul class="foot-links">
       <li><a href="../../../fr/guide/">Comment postuler</a></li>
+      <li><a href="../../../fr/about/">À propos de SXM Jobs</a></li>
+      <li><a href="../../../fr/privacy/">Confidentialité</a></li>
+      <li><a href="../../../fr/terms/">Conditions et avertissement</a></li>
       <li><a href="https://www.instagram.com/mv.lls/" rel="noreferrer">Corriger ou supprimer une annonce</a></li>
+      <li><a href="mailto:contact@YOUR-DOMAIN">Employeurs : écrivez à contact@YOUR-DOMAIN</a></li>
     </ul>
     <p class="privacy">Pas de compte, aucun suivi. Les offres enregistrées restent sur cet appareil.</p>
     <p class="credits"><small>Données : INSEE Sirene (Licence Ouverte) et © contributeurs OpenStreetMap (ODbL). Les fiches « Répertorié » n’ont pas encore été vérifiées.</small></p>
