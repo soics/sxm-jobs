@@ -30,6 +30,44 @@ export function chapter(p) {
   return c;
 }
 
+// Opt-in sound, synthesised with Web Audio (no files): surf, trade wind that fades as we descend, and a jet
+// rumble that swells as the jet passes low over Maho. Nothing is created until the visitor turns it on.
+function sound() {
+  const ctx = new AudioContext();
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(ctx.destination);
+  function voice(type, freq, q) {
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = noise; src.loop = true;
+    filter.type = type; filter.frequency.value = freq; filter.Q.value = q;
+    gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(master);
+    src.start(ctx.currentTime + Math.random());
+    return { filter, gain };
+  }
+  const surf = voice('lowpass', 420, .5), wind = voice('bandpass', 1100, .7), jet = voice('lowpass', 180, 1);
+  // The surf breathes on a slow LFO.
+  const lfo = ctx.createOscillator(), depth = ctx.createGain();
+  lfo.frequency.value = .09; depth.gain.value = .05;
+  lfo.connect(depth).connect(surf.gain.gain); lfo.start();
+  const set = (param, v) => param.setTargetAtTime(v, ctx.currentTime, .25);
+  return {
+    on(yes) { if (yes) ctx.resume(); set(master.gain, yes ? .9 : 0); },
+    update(p) {
+      const pass = Math.exp(-(((p - .7) / .09) ** 2));   // the low pass over Maho
+      set(surf.gain.gain, .04 + .1 * Math.min(1, Math.max(0, (p - .3) / .3)));
+      set(wind.gain.gain, .05 * Math.max(0, 1 - p / .4));
+      set(jet.gain.gain, .05 + .55 * pass);
+      set(jet.filter.frequency, 160 + 900 * pass);
+    },
+    close() { ctx.close(); },
+  };
+}
+
 export function start(cine, signal) {
   const stage = cine.querySelector('.cine-stage');
   const hud = document.createElement('div');
@@ -42,6 +80,19 @@ export function start(cine, signal) {
   stage.append(hud);
   const cap = hud.querySelector('.chapter'), tape = hud.querySelector('.alt-tape'), num = hud.querySelector('.alt-n');
   const tag = hud.querySelector('.tag'), line = hud.querySelector('.leader line');
+  // The sound toggle is a real button, outside the aria-hidden HUD.
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sound'; btn.setAttribute('aria-pressed', 'false');
+  btn.textContent = 'Sound';
+  stage.append(btn);
+  let audio = null, lastP = 0;
+  btn.addEventListener('click', () => {
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    audio ??= sound();
+    audio.update(lastP);
+    audio.on(on);
+    btn.setAttribute('aria-pressed', String(on));
+  }, { signal });
   let shown = '', flip = 0, lastAlt = -1;
 
   // Split-flap: every letter shows random glyphs, then settles left to right (about 0.4 s in all).
@@ -60,6 +111,8 @@ export function start(cine, signal) {
   }
 
   function update({ p, anchor }) {
+    lastP = p;
+    audio?.update(p);
     cine.classList.toggle('docked', p > .06);
     hud.classList.toggle('on', p > .015 && p < .985);
     setCaption(chapter(p));
@@ -90,6 +143,8 @@ export function start(cine, signal) {
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(flip);
     hud.remove();
+    btn.remove();
+    audio?.close();
     cine.classList.remove('docked');
   }, { once: true });
 }

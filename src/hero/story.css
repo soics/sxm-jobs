@@ -32,5 +32,12 @@
 .tag b { font-size:.85rem; color:#a8380c }
 .tag.on, .leader line.on { opacity:1 }
 
+/* Sound toggle: off by default, top right across from the chapter caption. */
+.sound { position:absolute; z-index:3; right:var(--gap); top:clamp(1rem,4svh,2.5rem); padding:.45rem .7rem; cursor:pointer;
+  background:var(--espresso); color:var(--cream); border:2px solid var(--cream); font:700 .72rem/1 var(--mono); letter-spacing:.14em; text-transform:uppercase }
+.sound::after { content:" · OFF"; color:var(--board-muted) }
+.sound[aria-pressed="true"]::after { content:" · ON"; color:var(--mandarin-soft) }
+.sound:focus-visible { outline:3px solid var(--mandarin); outline-offset:2px }
+
 @media (max-width:600px) { .alt { width:4rem; height:36svh } .alt-n { font-size:.72rem; padding:.15rem .25rem } }
 @media (prefers-reduced-motion:reduce) { .hud { display:none } }
