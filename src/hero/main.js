@@ -14,36 +14,33 @@ function allowed() {
   return true;
 }
 
-// First visit per session only: a split-flap "SXM -> YOUR NEXT JOB" (at most 1.2 s) while the scene downloads.
-// It covers nothing you can use (pointer-events: none) and any key, tap or wheel ends it.
-function intro(signal) {
+// First visit per session only: a pre-flight checklist (top left, aria-hidden, never blocks anything) whose
+// lines tick on real events: the job count is in the page, fonts are ready, the aircraft (scene) is loaded.
+function checklist(signal) {
   try {
-    if (sessionStorage.getItem('sxm-intro') || scrollY) return;
+    if (sessionStorage.getItem('sxm-intro') || scrollY) return null;
     sessionStorage.setItem('sxm-intro', '1');
-  } catch { return; }
-  const el = document.createElement('div');
-  el.className = 'intro';
+  } catch { return null; }
+  const el = document.createElement('ol');
+  el.className = 'preflight';
   el.setAttribute('aria-hidden', 'true');
-  el.textContent = 'SXM';
+  const items = { jobs: `${cine.dataset.open || ''} JOBS LOADED`, fonts: 'TYPE SET', aircraft: 'AIRCRAFT READY' };
+  for (const [k, text] of Object.entries(items)) {
+    const li = document.createElement('li');
+    li.dataset.k = k;
+    li.textContent = text;
+    el.append(li);
+  }
   cine.querySelector('.cine-stage').append(el);
-  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', t0 = performance.now();
-  const flip = (word, k) => [...word].map((c, i) => c === ' ' || i < k ? c : glyphs[(Math.random() * 36) | 0]).join('');
-  const inputs = new AbortController();
-  function done() {
-    clearInterval(timer);
-    inputs.abort();
-    el.remove();
-  }
-  const timer = setInterval(() => {
-    const t = performance.now() - t0;
-    if (t < 450) el.textContent = flip('SXM', (t / 120) | 0);
-    else if (t < 1100) el.textContent = flip('YOUR NEXT JOB', ((t - 450) / 38) | 0);
-    else done();
-  }, 40);
-  signal.addEventListener('abort', done, { once:true });
-  for (const e of ['keydown','pointerdown','wheel','scroll','touchstart']) {
-    addEventListener(e, done, { passive:true, signal:inputs.signal });
-  }
+  const tick = k => el.querySelector(`[data-k="${k}"]`)?.classList.add('ok');
+  let timer;
+  const close = () => { clearTimeout(timer); el.classList.add('out'); timer = setTimeout(() => el.remove(), 400); };
+  tick('jobs');
+  document.fonts.ready.then(() => tick('fonts'));
+  signal.addEventListener('abort', () => el.remove(), { once:true });
+  timer = setTimeout(close, 4000);   // never linger, even on a slow model download
+  for (const e of ['wheel', 'touchmove', 'keydown']) addEventListener(e, close, { once:true, passive:true, signal });
+  return { ready() { tick('aircraft'); clearTimeout(timer); timer = setTimeout(close, 700); } };
 }
 
 function mount() {
@@ -71,7 +68,7 @@ function mount() {
   connection?.addEventListener?.('change', recheck, { signal });
   addEventListener('pagehide', stop, { signal });
   canvas.addEventListener('webglcontextlost', stop, { signal });
-  if (!still && !debug) intro(signal);
+  const pre = !still && !debug ? checklist(signal) : null;
   const when = self.requestIdleCallback || (f => setTimeout(f, 100));
   when(async () => {
     try {
@@ -81,6 +78,7 @@ function mount() {
       stage.querySelector('.poster').after(canvas);
       cine.classList.add('cine-on');
       await scene.start(cine, canvas, context, signal, stop);
+      pre?.ready();
       if (!still && !signal.aborted) (await import('./story.js')).start(cine, signal);
     } catch (e) {
       stop();

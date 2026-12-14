@@ -351,5 +351,10 @@ h2.section { margin:clamp(2rem,5vw,3.25rem) 0 1rem; font-size:clamp(1.35rem,3vw,
   .destinations { gap:0 1.1rem }
 }
 @media (max-height:35rem) { .cine-copy { padding-bottom:2rem } }
-.intro { position:absolute; z-index:2; top:18%; left:50%; transform:translateX(-50%); pointer-events:none; white-space:pre;
-  background:var(--board); color:var(--mandarin-soft); font:600 clamp(1.4rem,5vw,3rem)/1.2 var(--mono); letter-spacing:.12em; padding:.4em .7em; transition:opacity .25s }
+.preflight { position:absolute; z-index:3; top:clamp(1rem,4svh,2.5rem); left:var(--gap); margin:0; padding:.55rem .8rem; list-style:none;
+  background:var(--espresso); color:var(--cream); border-left:4px solid var(--mandarin); pointer-events:none;
+  font:700 clamp(.7rem,1.5vw,.85rem)/1.7 var(--mono); letter-spacing:.14em; transition:opacity .4s }
+.preflight li::before { content:"·"; display:inline-block; width:1.4em; color:var(--board-muted) }
+.preflight li.ok::before { content:"✓"; color:var(--mandarin-soft) }
+.preflight.out { opacity:0 }
+@media (prefers-reduced-motion:reduce) { .preflight { display:none } }
