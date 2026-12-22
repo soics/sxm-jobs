@@ -3,6 +3,8 @@
 // Reduced motion or no JavaScript: the game never shows and the page stays a plain 404.
 (() => {
   'use strict';
+  // Papiamentu left the site on 22 December 2026: its old addresses go to the same page in English.
+  if (/\/pap(\/|$)/.test(location.pathname)) { location.replace(location.pathname.replace(/\/pap(?=\/|$)/, '/en') + location.search + location.hash); return; }
   // One page answers every wrong address: show the language of that address, or English and French.
   const asked = location.pathname.split('/').find(p => document.querySelector(`.missing[lang="${CSS.escape(p)}"]`));
   for (const part of document.querySelectorAll('.missing')) part.hidden = asked ? part.lang !== asked : !['en', 'fr'].includes(part.lang);

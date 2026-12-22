@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#12181c">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12181c">
 <title>Page not found – SXM Jobs</title>
 <meta name="description" content="This link may be old. Choose a side to see jobs and employers.">
 <meta name="robots" content="noindex,follow">
 
 
-<link rel="icon" href="icons/sxm.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/sxm-180.png">
+<link rel="icon" href="/sxm-jobs/icons/sxm.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/sxm-jobs/icons/sxm-180.png">
 <meta property="og:site_name" content="SXM Jobs">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Page not found">
@@ -26,7 +26,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="SXM Jobs: jobs and workplaces in St. Martin">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="/sxm-jobs/manifest.webmanifest">
 <script src="/sxm-jobs/theme.js"></script>
 <link rel="stylesheet" href="/sxm-jobs/style.css">
 <script defer src="/sxm-jobs/game404.js"></script><script defer src="/sxm-jobs/data/strings-en.js"></script>
@@ -34,14 +34,17 @@
 <script defer src="/sxm-jobs/travel.js"></script>
 <script defer src="/sxm-jobs/search.js"></script>
 <script defer src="/sxm-jobs/app.js"></script>
+<script defer src="/sxm-jobs/music.js"></script>
 </head>
 <body data-side="nl" data-view="error">
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="wrap row mast">
     <a class="brand" href="/sxm-jobs/en/sint-maarten/">SXM Jobs</a>
+    <button type="button" class="tune" aria-pressed="true" aria-label="Music" title="Music" data-js><i></i><i></i><i></i><i></i></button>
+    <button type="button" class="look" aria-label="Appearance" title="Appearance" data-js></button>
     <a href="/sxm-jobs/en/saved/">Saved <span id="saved-n" data-js>0</span></a>
-    <nav class="lang" aria-label="Language"><details><summary>English</summary><ul><li><a href="/sxm-jobs/en/sint-maarten/" lang="en" hreflang="en">English</a></li><li><a href="/sxm-jobs/fr/sint-maarten/" lang="fr" hreflang="fr">Français</a></li><li><a href="/sxm-jobs/es/sint-maarten/" lang="es" hreflang="es">Español</a></li><li><a href="/sxm-jobs/nl/sint-maarten/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="/sxm-jobs/ht/sint-maarten/" lang="ht" hreflang="ht">Kreyòl ayisyen</a></li><li><a href="/sxm-jobs/pap/sint-maarten/" lang="pap" hreflang="pap">Papiamentu</a></li></ul></details></nav>
+    <nav class="lang" aria-label="Language"><details><summary>English</summary><ul><li><a href="/sxm-jobs/en/sint-maarten/" lang="en" hreflang="en">English</a></li><li><a href="/sxm-jobs/fr/sint-maarten/" lang="fr" hreflang="fr">Français</a></li><li><a href="/sxm-jobs/es/sint-maarten/" lang="es" hreflang="es">Español</a></li><li><a href="/sxm-jobs/nl/sint-maarten/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="/sxm-jobs/ht/sint-maarten/" lang="ht" hreflang="ht">Kreyòl</a></li></ul></details></nav>
   </div>
   <nav class="sides" aria-label="Island side">
     <div class="wrap"><a href="/sxm-jobs/en/sint-maarten/"><img src="/sxm-jobs/icons/flag-nl.svg" alt="" width="27" height="18">Sint Maarten<small>Dutch side</small></a><a href="/sxm-jobs/en/saint-martin/"><img src="/sxm-jobs/icons/flag-fr.svg" alt="" width="27" height="18">Saint-Martin<small>French side</small></a></div>
@@ -74,11 +77,6 @@
     <p>Lyen sa a ka twò vye. Chwazi yon bò pou jwenn travay ak konpayi.</p>
     <div class="row"><a class="primary" href="/sxm-jobs/ht/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/ht/saint-martin/">Saint-Martin</a></div>
   </section>
-  <section class="missing" lang="pap">
-    <h1>Página no hañá</h1>
-    <p>E link akí por ta bieu. Skohe un banda pa mira trabou i kompania.</p>
-    <div class="row"><a class="primary" href="/sxm-jobs/pap/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/pap/saint-martin/">Saint-Martin</a></div>
-  </section>
   <section class="game" hidden data-js aria-labelledby="game-h">
     <h2 id="game-h">Land the plane <span lang="fr">/ Posez l’avion</span></h2>
     <canvas tabindex="0" width="640" height="240" aria-label="Arrow keys: up and down to pitch, left and right for speed. / Flèches : haut et bas pour l’assiette, gauche et droite pour la vitesse."></canvas>
@@ -96,7 +94,7 @@
     <dl>
       <div data-js><dt>Time in St. Martin</dt><dd id="island-time">--:--</dd></div>
       <div data-js><dt>Sunset today</dt><dd id="island-sunset">--:--</dd></div>
-      <div><dt>Jobs open on the island</dt><dd>156</dd></div>
+      <div><dt>Jobs open on the island</dt><dd>213</dd></div>
     </dl>
     <a class="foot-fly" href="/sxm-jobs/en/sint-maarten/#fly" data-js>Fly the island yourself</a>
   </div>

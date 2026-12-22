@@ -6,10 +6,10 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const all = (s) => [...document.querySelectorAll(s)];
-  const LANGS = ['en','fr','es','nl','ht','pap'];   // the order of build.py's LANGS
+  const LANGS = ['en','fr','es','nl','ht'];   // the order of build.py's LANGS
   const lang = LANGS.includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
-  // Numbers as build.py's digits() writes them. Browsers know little about Haitian Creole and Papiamentu.
-  const locale = { fr:'fr-FR', es:'es-PR', nl:'nl-NL', pap:'nl-NL' }[lang] || 'en-US';
+  // Numbers as build.py's digits() writes them. Browsers know little about Haitian Creole.
+  const locale = { fr:'fr-FR', es:'es-PR', nl:'nl-NL' }[lang] || 'en-US';
   const strings = self.SXMJ_STRINGS;
   function text(key, values = {}) {
     return strings[key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
@@ -46,6 +46,11 @@
   const local = (path) => new URL(lang + '/' + path + '/', root).href;
   const places = page.view === 'places' || !!$('.tabs a:nth-child(2)[aria-current]');
   const savedPage = page.view === 'saved';
+  // About, Privacy, Terms and the guide belong to both sides: they keep the one the visitor came from.
+  try {
+    if (['saved', 'guide', 'error'].includes(page.view)) { const last = localStorage.getItem('sxmjobs.side'); if (last) $(`.sides a[href*="/${slug(last)}/"]`)?.setAttribute('aria-current', 'true'); }
+    else localStorage.setItem('sxmjobs.side', side);
+  } catch { /* no storage: neither side is marked */ }
   const results = $('#results');
   const status = $('#status');
   const search = $('.search input');
@@ -85,44 +90,72 @@
       else localStorage.removeItem(key);
     } catch { storageFailed(); }
   }
-  const clock = $('#island-time');
-  // Started when the footer comes near, so it costs nothing while the page loads.
-  if (clock) new IntersectionObserver(([e], self) => {
-    if (!e.isIntersecting) return;
-    self.disconnect();
-    // Always 5:45 PM, never 17:45, in both languages: the owner's choice.
+  // The island's clock and its sun: on the home page and at the foot of every page.
+  const spots = [$('.now'), $('.foot-now')].filter(Boolean);
+  // Started when one of them comes near, so it costs nothing while the page loads.
+  if (spots.length) { const near = new IntersectionObserver(entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    near.disconnect();
+    // Always 5:45 PM, never 17:45, in every language: the owner's choice.
     const at = (date, zone) => new Intl.DateTimeFormat('en-US', { hour:'numeric', minute:'2-digit', timeZone:zone }).format(date);
-    const tick = () => { clock.textContent = at(new Date(), 'America/Lower_Princes'); };
-    tick(); setInterval(tick, 10000);
-    // Sunset at Princess Juliana, to about a minute: the sun's declination and the equation of time for this day.
-    const now = new Date(Date.now() - 4 * 36e5), year = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - year) / 864e5), rad = Math.PI / 180;
-    const b = 2 * Math.PI * (n - 81) / 364, lat = 18.04 * rad, tilt = 23.45 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
-    const late = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
-    const half = Math.acos((Math.sin(-.833 * rad) - Math.sin(lat) * Math.sin(tilt)) / (Math.cos(lat) * Math.cos(tilt))) / rad;
-    $('#island-sunset').textContent = at(new Date((720 + 4 * 63.11 - late + 4 * half - 240) * 6e4), 'UTC');
-  }, { rootMargin:'400px' }).observe(clock);
+    // The sun at Princess Juliana, to about a minute: its declination and the equation of time for this day. Minutes of the island's day.
+    const sun = () => {
+      const now = new Date(Date.now() - 4 * 36e5), year = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - year) / 864e5), rad = Math.PI / 180;
+      const b = 2 * Math.PI * (n - 81) / 364, lat = 18.04 * rad, tilt = 23.45 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
+      const late = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+      const half = 4 * Math.acos((Math.sin(-.833 * rad) - Math.sin(lat) * Math.sin(tilt)) / (Math.cos(lat) * Math.cos(tilt))) / rad, noon = 720 + 4 * 63.11 - late - 240;
+      return { now:now.getUTCHours() * 60 + now.getUTCMinutes(), rise:noon - half, set:noon + half };
+    };
+    const clock = $('#clock'), sky = $('.now-sun');
+    let shown = '';
+    const tick = () => {
+      const time = at(new Date(), 'America/Lower_Princes'), { now, rise, set } = sun(), day = now >= rise && now < set;
+      if (time === shown) return;
+      $('#island-time').textContent = time;
+      $('#island-sunset').textContent = at(new Date(set * 6e4), 'UTC');
+      if (clock) {
+        // Every figure on its own flap; only the ones that change turn over.
+        const old = shown.padStart(time.length);
+        if (clock.children.length !== time.length) clock.replaceChildren(...[...time].map(c => node('span', c)));
+        else [...time].forEach((c, k) => { if (c === old[k]) return; const flap = node('span', c); flap.className = 'turn'; clock.children[k].replaceWith(flap); });
+        const label = sky.querySelector('small'), gone = day ? (now - rise) / (set - rise) : ((now - set + 1440) % 1440) / (1440 - set + rise);
+        label.dataset.day ??= label.textContent;
+        label.textContent = day ? label.dataset.day : label.dataset.night;
+        sky.querySelector('b').textContent = at(new Date((day ? set : rise) * 6e4), 'UTC');
+        sky.classList.toggle('night-sky', !day);
+        sky.style.setProperty('--gone', gone.toFixed(4));
+      }
+      shown = time;
+    };
+    tick(); setInterval(tick, 1000);
+  }, { rootMargin:'400px' }); for (const spot of spots) near.observe(spot); }
   const footer = $('.foot-base');
   if (footer) {
     const label = node('label', text('appearance'));
     const picker = node('select');
     picker.id = 'appearance';
-    for (const value of ['system', 'light', 'dark']) picker.add(new Option(text(value), value));
+    for (const value of ['dark', 'light', 'system']) picker.add(new Option(text(value), value));
     const setTheme = value => {
-      picker.value = value === 'dark' || value === 'light' ? value : 'system';
+      picker.value = value === 'light' || value === 'system' ? value : 'dark';
       document.documentElement.dataset.theme = picker.value;
       self.sxmBar?.(picker.value);
     };
     try { setTheme(localStorage.getItem('sxmjobs.theme')); }
-    catch { setTheme('system'); }
+    catch { setTheme('dark'); }
     picker.addEventListener('change', () => {
       setTheme(picker.value);
-      write('sxmjobs.theme', picker.value === 'system' ? '' : picker.value);
+      write('sxmjobs.theme', picker.value === 'dark' ? '' : picker.value);
     });
     addEventListener('storage', e => {
       if (!e.key || e.key === 'sxmjobs.theme') setTheme(e.newValue);
     });
     label.append(picker);
     footer.prepend(label);
+    $('.look')?.addEventListener('click', () => {
+      const light = document.documentElement.dataset.theme === 'light' || document.documentElement.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches;
+      picker.value = light ? 'dark' : 'light';
+      picker.dispatchEvent(new Event('change'));
+    });
   }
   function stamp(el) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -288,8 +321,9 @@
       for (const biz of businesses) {
         const name = biz.name;
         if (biz.id === 'employer-behind-nesc-login') biz.name = text('nesc_employer'); else if (biz.id === 'employeur-non-nomme-france-travail') biz.name = text('ft_employer');
+        else if (biz.id === 'private-household-nl') biz.name = text('private_home');
         else if (biz.name.startsWith('via ')) biz.name = text('via_employer', { name:biz.name.slice(4) }); else if (biz.name.includes('(unnamed)')) biz.name = text('not_named');
-        biz.hidden = name !== biz.name || /^employe(r-behind|ur-non-nomme)/.test(biz.id);   // stands in for an employer the ad does not name: not a place to ask
+        biz.hidden = name !== biz.name || /^(employe(r-behind|ur-non-nomme)|private-household)/.test(biz.id);   // stands in for an employer the ad does not name: not a place to ask
       }
       const byId = new Map(businesses.map(b => [b.id, b]));
       const listings = records(data.jobs).filter(j => j.status === 'open' || j.status === 'old');
@@ -593,7 +627,10 @@
     const n = Math.min(pages || 1, Math.max(1, requested || 1));
     const output = document.createDocumentFragment();
     if (meant) output.append(node('p', text('meant', { q:meant })));
-    for (const r of matches.slice((n - 1) * 50, n * 50)) output.append(row(r));
+    const shownRows = matches.slice((n - 1) * 50, n * 50), aged = places ? -1 : shownRows.findIndex(r => r.item.status === 'old');
+    // Older ads stand under one line that says so once, unless the chosen order mixes them with the open ones.
+    const apart = aged >= 0 && shownRows.slice(aged).every(r => r.item.status === 'old');
+    shownRows.forEach((r, i) => { if (apart && i === aged) output.append(node('p', text('older_head'), 'older')); output.append(row(r)); });
     if (savedPage) {
       // A saved job that left the site is named once and then let go, so the count in the header stays true.
       const here = new Set(data.flatMap(d => d.jobs).map(r => r.item.id));
@@ -603,6 +640,7 @@
         write(savedKey, JSON.stringify([...saved]));
       }
     }
+    if (savedPage && $('#latest')) $('#latest').hidden = saved.size > 0;
     if (!matches.length && (!savedPage || !saved.size)) {
       const category = params.get('category');
       const bare = !places && !savedPage && category && [...params.keys()].every(k => k === 'category' || k === 'sort');
@@ -749,7 +787,7 @@
       if (el.dataset.state === 'closed' || daysLeft(el.dataset.closes) > 7) continue;
       const wasOld = el.dataset.state === 'old';
       paintDeadline(el);
-      if (el.dataset.state === 'closed' && $('#apply')) $('#apply').hidden = true;
+      if (el.dataset.state === 'closed' && el.closest('.front') && $('#apply')) $('#apply').hidden = true;   // this job, not one of the jobs like it
       const entry = el.closest('.entry');
       if (!entry || entry.hidden || daysLeft(el.dataset.closes) >= 0) continue;
       if (entry.contains(document.activeElement) && status) {
@@ -774,7 +812,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDeadlines(); });
   navigate(false);
   if (results && !savedPage && from && !location.hash) render();
-  document.documentElement.classList.add('js');
+  document.documentElement.classList.add('js', 'script');
 
   const compose = $('.compose');
   if (compose) {
@@ -842,6 +880,16 @@
     });
     for (const digit of digits) observer.observe(digit);
   }
+  // On a phone the night map itself can be tapped: the nearest district lights up and says its name; a second tap opens its jobs.
+  const map = $('.night-map');
+  map?.addEventListener('click', e => {
+    if (e.target.closest('a') || matchMedia('(min-width:60rem)').matches) return;
+    const box = map.getBoundingClientRect(), far = a => { const s = getComputedStyle(a); return Math.hypot(s.getPropertyValue('--x') / 100 * box.width - e.clientX + box.x, s.getPropertyValue('--y') * .0083 * box.width - e.clientY + box.y); };
+    if (e.clientY - box.y > box.width * .83) return;
+    const links = [...map.querySelectorAll('li a')].filter(a => a.offsetParent), best = links.reduce((a, b) => far(b) < far(a) ? b : a);
+    if (best.classList.contains('lit')) return best.click();
+    for (const a of links) a.classList.toggle('lit', a === best);
+  });
   // Pictures that come to life the first time they are really on screen; the movement itself is in style.css.
   const wakes = all('.night,.foot-strip,.street');
   if (wakes.length) {
@@ -856,8 +904,13 @@
     const link = all('.job h3 a').find(a => a.href === url);
     if (!link) return;
     link.classList.add('moving-title');
-    event.viewTransition.finished.finally(() => link.classList.remove('moving-title'));
+    event.viewTransition.finished.finally(() => link.classList.remove('moving-title')).catch(() => {});
   }
+  document.addEventListener('click', e => {
+    const house = e.target.closest?.('a.house'), window_ = house?.querySelector('.pane')?.getBoundingClientRect();
+    if (!window_ || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    try { sessionStorage.setItem('sxmjobs.window', JSON.stringify({ to: house.pathname, at: Date.now(), x: window_.x + window_.width / 2, y: window_.y + window_.height / 2 })); } catch { /* Storage is blocked. */ }
+  });
   addEventListener('pageswap', e => transitionTitle(e, e.activation?.entry.url));
   addEventListener('pagereveal', e => transitionTitle(e, self.navigation?.activation?.from?.url));
 })();

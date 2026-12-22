@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#12181c">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12181c">
 <title>Confidentialité – SXM Jobs</title>
-<meta name="description" content="SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées, votre quartier de départ et le choix clair ou sombre…">
+<meta name="description" content="SXM Jobs n’a ni compte, ni cookies, ni publicité, ni suivi. Ce que vous faites ici reste sur votre appareil.">
 
 <link rel="canonical" href="https://soics.github.io/sxm-jobs/fr/privacy/">
 <link rel="alternate" hreflang="en" href="https://soics.github.io/sxm-jobs/en/privacy/">
@@ -17,14 +17,13 @@
 <link rel="alternate" hreflang="es" href="https://soics.github.io/sxm-jobs/es/privacy/">
 <link rel="alternate" hreflang="nl" href="https://soics.github.io/sxm-jobs/nl/privacy/">
 <link rel="alternate" hreflang="ht" href="https://soics.github.io/sxm-jobs/ht/privacy/">
-<link rel="alternate" hreflang="pap" href="https://soics.github.io/sxm-jobs/pap/privacy/">
 <link rel="alternate" hreflang="x-default" href="https://soics.github.io/sxm-jobs/en/privacy/">
 <link rel="icon" href="../../icons/sxm.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icons/sxm-180.png">
 <meta property="og:site_name" content="SXM Jobs">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Confidentialité">
-<meta property="og:description" content="SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées, votre quartier de départ et le choix clair ou sombre…">
+<meta property="og:description" content="SXM Jobs n’a ni compte, ni cookies, ni publicité, ni suivi. Ce que vous faites ici reste sur votre appareil.">
 <meta property="og:url" content="https://soics.github.io/sxm-jobs/fr/privacy/">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:image" content="https://soics.github.io/sxm-jobs/og/fr-sint-maarten-home.jpg">
@@ -40,27 +39,46 @@
 <script defer src="../../travel.js"></script>
 <script defer src="../../search.js"></script>
 <script defer src="../../app.js"></script>
+<script defer src="../../music.js"></script>
 </head>
 <body data-side="nl" data-view="guide">
 <a class="skip" href="#main">Aller au contenu</a>
 <header>
   <div class="wrap row mast">
     <a class="brand" href="../../fr/sint-maarten/">SXM Jobs</a>
+    <button type="button" class="tune" aria-pressed="true" aria-label="Musique" title="Musique" data-js><i></i><i></i><i></i><i></i></button>
+    <button type="button" class="look" aria-label="Apparence" title="Apparence" data-js></button>
     <a href="../../fr/saved/">Favoris <span id="saved-n" data-js>0</span></a>
-    <nav class="lang" aria-label="Langue"><details><summary>Français</summary><ul><li><a href="../../en/privacy/" lang="en" hreflang="en">English</a></li><li><a href="../../fr/privacy/" lang="fr" hreflang="fr" aria-current="page">Français</a></li><li><a href="../../es/privacy/" lang="es" hreflang="es">Español</a></li><li><a href="../../nl/privacy/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../ht/privacy/" lang="ht" hreflang="ht">Kreyòl ayisyen</a></li><li><a href="../../pap/privacy/" lang="pap" hreflang="pap">Papiamentu</a></li></ul></details></nav>
+    <nav class="lang" aria-label="Langue"><details><summary>Français</summary><ul><li><a href="../../en/privacy/" lang="en" hreflang="en">English</a></li><li><a href="../../fr/privacy/" lang="fr" hreflang="fr" aria-current="page">Français</a></li><li><a href="../../es/privacy/" lang="es" hreflang="es">Español</a></li><li><a href="../../nl/privacy/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../ht/privacy/" lang="ht" hreflang="ht">Kreyòl</a></li></ul></details></nav>
   </div>
   <nav class="sides" aria-label="Partie de l’île">
     <div class="wrap"><a href="../../fr/sint-maarten/"><img src="../../icons/flag-nl.svg" alt="" width="27" height="18">Sint Maarten<small>Côté néerlandais</small></a><a href="../../fr/saint-martin/"><img src="../../icons/flag-fr.svg" alt="" width="27" height="18">Saint-Martin<small>Côté français</small></a></div>
   </nav>
 </header>
 <main id="main" tabindex="-1">
-  <article class="wrap detail">
+  <article class="wrap detail story">
     <header class="front p8">
       <div>
       <h1>Confidentialité</h1>
       </div>
     </header>
-    <p>SXM Jobs n’a ni compte, ni cookies, ni statistiques, ni scripts tiers. Les offres enregistrées, votre quartier de départ et le choix clair ou sombre restent dans le navigateur de votre appareil ; je ne les vois jamais. Les liens, les numéros de téléphone et WhatsApp ouvrent d’autres services, qui ont leurs propres règles de confidentialité. Le site est hébergé sur GitHub Pages ; GitHub enregistre l’adresse IP de chaque visiteur pour des raisons de sécurité.</p>
+    <p class="lead">SXM Jobs n’a ni compte, ni cookies, ni publicité, ni suivi. Ce que vous faites ici reste sur votre appareil.</p>
+    <section>
+      <h2>Ce qui reste sur votre appareil</h2>
+      <p>Votre navigateur retient les offres enregistrées, votre quartier de départ, le dernier côté de l’île consulté, l’apparence sombre ou claire et si la musique est activée. Tant que le site est ouvert, il garde aussi l’endroit où en était la chanson, et ce que vous avez saisi dans le formulaire pour publier une offre si vous y changez de langue, ainsi que de petits réglages pour l’île en 3D et le passage d’une page à l’autre. Je ne reçois rien de tout cela. Effacez les données de ce site dans votre navigateur et tout disparaît.</p>
+    </section>
+    <section>
+      <h2>Ce que je peux voir</h2>
+      <p>Rien sur vous. Il n’y a pas de statistiques de visite. Je ne sais pas qui vous êtes, ce que vous cherchez, quelles offres vous ouvrez ni qui vous appelez. Si vous m’écrivez sur Instagram, je vois ce message et votre profil là-bas, et je ne m’en sers que pour vous répondre ou traiter votre annonce.</p>
+    </section>
+    <section>
+      <h2>Qui d’autre voit quelque chose</h2>
+      <p>Le site est hébergé sur GitHub Pages. GitHub enregistre l’adresse IP de chaque visiteur pour des raisons de sécurité. Tout ce que contiennent les pages, l’île et la musique comprises, vient de là : aucun script, aucune carte et aucune police ne sont chargés depuis d’autres entreprises. Les liens vers les cartes, WhatsApp, Instagram et les employeurs ouvrent leurs sites, et ce sont alors leurs règles de confidentialité qui s’appliquent.</p>
+    </section>
+    <section>
+      <h2>Si votre entreprise ou votre numéro figure ici</h2>
+      <p>La liste montre des noms, adresses et contacts qui figurent dans des registres publics, sur des cartes, sur les pages de l’entreprise ou dans l’annonce elle-même. Une offre vue uniquement dans un groupe de discussion est retirée après 14 jours. Si quelque chose vous concerne et que vous voulez le modifier ou le retirer, écrivez-moi. Vous n’avez pas à donner de raison.</p>
+    </section>
     <p>Signaler ou retirer une annonce : envoyez un message à <a href="https://www.instagram.com/mv.lls/">@mv.lls</a> sur Instagram.</p>
   </article>
 </main>
@@ -69,7 +87,7 @@
     <dl>
       <div data-js><dt>Heure à Saint-Martin</dt><dd id="island-time">--:--</dd></div>
       <div data-js><dt>Coucher du soleil</dt><dd id="island-sunset">--:--</dd></div>
-      <div><dt>Offres ouvertes sur l’île</dt><dd>156</dd></div>
+      <div><dt>Offres ouvertes sur l’île</dt><dd>213</dd></div>
     </dl>
     <a class="foot-fly" href="../../fr/sint-maarten/#fly" data-js>Survolez l’île vous-même</a>
   </div>

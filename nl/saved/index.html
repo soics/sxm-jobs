@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#12181c">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12181c">
 <title>Bewaarde vacatures – SXM Jobs</title>
 <meta name="description" content="De vacatures die je op jouw apparaat bewaarde. Er wordt niets verstuurd.">
@@ -17,7 +17,6 @@
 <link rel="alternate" hreflang="es" href="https://soics.github.io/sxm-jobs/es/saved/">
 <link rel="alternate" hreflang="nl" href="https://soics.github.io/sxm-jobs/nl/saved/">
 <link rel="alternate" hreflang="ht" href="https://soics.github.io/sxm-jobs/ht/saved/">
-<link rel="alternate" hreflang="pap" href="https://soics.github.io/sxm-jobs/pap/saved/">
 <link rel="alternate" hreflang="x-default" href="https://soics.github.io/sxm-jobs/en/saved/">
 <link rel="icon" href="../../icons/sxm.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icons/sxm-180.png">
@@ -36,14 +35,17 @@
 <script defer src="../../travel.js"></script>
 <script defer src="../../search.js"></script>
 <script defer src="../../app.js"></script>
+<script defer src="../../music.js"></script>
 </head>
 <body data-side="nl" data-view="saved">
 <a class="skip" href="#main">Naar de inhoud</a>
 <header>
   <div class="wrap row mast">
     <a class="brand" href="../../nl/sint-maarten/">SXM Jobs</a>
+    <button type="button" class="tune" aria-pressed="true" aria-label="Muziek" title="Muziek" data-js><i></i><i></i><i></i><i></i></button>
+    <button type="button" class="look" aria-label="Weergave" title="Weergave" data-js></button>
     <a href="../../nl/saved/">Bewaard <span id="saved-n" data-js>0</span></a>
-    <nav class="lang" aria-label="Taal"><details><summary>Nederlands</summary><ul><li><a href="../../en/saved/" lang="en" hreflang="en">English</a></li><li><a href="../../fr/saved/" lang="fr" hreflang="fr">Français</a></li><li><a href="../../es/saved/" lang="es" hreflang="es">Español</a></li><li><a href="../../nl/saved/" lang="nl" hreflang="nl" aria-current="page">Nederlands</a></li><li><a href="../../ht/saved/" lang="ht" hreflang="ht">Kreyòl ayisyen</a></li><li><a href="../../pap/saved/" lang="pap" hreflang="pap">Papiamentu</a></li></ul></details></nav>
+    <nav class="lang" aria-label="Taal"><details><summary>Nederlands</summary><ul><li><a href="../../en/saved/" lang="en" hreflang="en">English</a></li><li><a href="../../fr/saved/" lang="fr" hreflang="fr">Français</a></li><li><a href="../../es/saved/" lang="es" hreflang="es">Español</a></li><li><a href="../../nl/saved/" lang="nl" hreflang="nl" aria-current="page">Nederlands</a></li><li><a href="../../ht/saved/" lang="ht" hreflang="ht">Kreyòl</a></li></ul></details></nav>
   </div>
   <nav class="sides" aria-label="Kant van het eiland">
     <div class="wrap"><a href="../../nl/sint-maarten/"><img src="../../icons/flag-nl.svg" alt="" width="27" height="18">Sint Maarten<small>Nederlandse kant</small></a><a href="../../nl/saint-martin/"><img src="../../icons/flag-fr.svg" alt="" width="27" height="18">Saint-Martin<small>Franse kant</small></a></div>
@@ -64,6 +66,41 @@
       <div role="status"><h2 id="status"></h2></div>
       <div id="results"><p>Nog niets bewaard. Bewaar een vacature en je vindt hem hier terug.</p></div>
     </section>
+    <section class="more" id="latest">
+      <h2>Nieuwste vacatures</h2>
+      <article class="entry job">
+        <div class="stub"><small>Geplaatst</small><time datetime="2026-12-21">21 dec. 2026</time></div>
+        <h3><a href="../../nl/job/4c9e39a7/">Domestic Worker</a></h3>
+        <p class="where"><span>Particulier huishouden</span></p>
+        <p class="pay">US$1.117 per maand</p>
+        
+        <div class="actions"><p class="state badge" data-state="hiring" data-closes="2027-01-04">Pas geplaatst, sluit op 4 jan. 2027</p><button data-save="4c9e39a7" aria-pressed="false" aria-label="Bewaren: Domestic Worker" data-js disabled>Bewaren</button></div>
+      </article>
+      <article class="entry job">
+        <div class="stub"><small>Geplaatst</small><time datetime="2026-12-21">21 dec. 2026</time></div>
+        <h3><a href="../../nl/job/c980c9e5/">Security Officer</a></h3>
+        <p class="where"><span>Valkyrie B.V.</span></p>
+        <p class="pay unknown">Salaris niet vermeld</p>
+        <ul class="facts"><li>Ploegendienst</li></ul>
+        <div class="actions"><p class="state badge" data-state="urgent" data-closes="2026-12-24">Laatste oproep, Solliciteer uiterlijk 24 dec. 2026</p><button data-save="c980c9e5" aria-pressed="false" aria-label="Bewaren: Security Officer" data-js disabled>Bewaren</button></div>
+      </article>
+      <article class="entry job">
+        <div class="stub"><small>Geplaatst</small><time datetime="2026-12-22">22 dec. 2026</time></div>
+        <h3><a href="../../nl/job/7ebd1201/">Directeur de Bureau - Saint Martin</a></h3>
+        <p class="where"><span>Winsearch (cabinet de recrutement, poste à Saint-Martin)</span></p>
+        <p class="pay">€4.167–5.000 per maand</p>
+        <ul class="facts"><li>Ervaring nodig</li></ul>
+        <div class="actions"><p class="state badge" data-state="hiring">Pas geplaatst</p><button data-save="7ebd1201" aria-pressed="false" aria-label="Bewaren: Directeur de Bureau - Saint Martin" data-js disabled>Bewaren</button></div>
+      </article>
+      <article class="entry job">
+        <div class="stub"><small>Geplaatst</small><time datetime="2026-12-22">22 dec. 2026</time></div>
+        <h3><a href="../../nl/job/234d17c4/">Menuisier Atelier</a></h3>
+        <p class="where"><span>PROMAN Saint-Martin (agence intérim)</span></p>
+        <p class="pay">€14 per uur</p>
+        <ul class="facts"><li>Voltijd</li><li>Ervaring nodig</li></ul>
+        <div class="actions"><p class="state badge" data-state="hiring">Pas geplaatst</p><button data-save="234d17c4" aria-pressed="false" aria-label="Bewaren: Menuisier Atelier" data-js disabled>Bewaren</button></div>
+      </article>
+    </section>
   </article>
 </main>
 <footer>
@@ -71,7 +108,7 @@
     <dl>
       <div data-js><dt>Tijd op Sint Maarten</dt><dd id="island-time">--:--</dd></div>
       <div data-js><dt>Zonsondergang vandaag</dt><dd id="island-sunset">--:--</dd></div>
-      <div><dt>Open vacatures op het eiland</dt><dd>156</dd></div>
+      <div><dt>Open vacatures op het eiland</dt><dd>213</dd></div>
     </dl>
     <a class="foot-fly" href="../../nl/sint-maarten/#fly" data-js>Vlieg zelf over het eiland</a>
   </div>
