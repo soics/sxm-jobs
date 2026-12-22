@@ -6,8 +6,10 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const all = (s) => [...document.querySelectorAll(s)];
-  const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
+  const LANGS = ['en','fr','es','nl','ht','pap'];   // the order of build.py's LANGS
+  const lang = LANGS.includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
+  // Numbers as build.py's digits() writes them. Browsers know little about Haitian Creole and Papiamentu.
+  const locale = { fr:'fr-FR', es:'es-PR', nl:'nl-NL', pap:'nl-NL' }[lang] || 'en-US';
   const strings = self.SXMJ_STRINGS;
   function text(key, values = {}) {
     return strings[key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
@@ -73,7 +75,7 @@
         .map(id => id.replace(/^j-/, '')).filter(id => /^[a-f0-9]{8}$/.test(id)) : []);
     } catch (e) {
       if (e instanceof SyntaxError) saved.clear();
-      else storageFailed();
+      else memoryOnly = true;   // said when something is saved, not on arrival
     }
   }
   function write(key, value) {
@@ -82,6 +84,45 @@
       if (value) localStorage.setItem(key, value);
       else localStorage.removeItem(key);
     } catch { storageFailed(); }
+  }
+  const clock = $('#island-time');
+  // Started when the footer comes near, so it costs nothing while the page loads.
+  if (clock) new IntersectionObserver(([e], self) => {
+    if (!e.isIntersecting) return;
+    self.disconnect();
+    // Always 5:45 PM, never 17:45, in both languages: the owner's choice.
+    const at = (date, zone) => new Intl.DateTimeFormat('en-US', { hour:'numeric', minute:'2-digit', timeZone:zone }).format(date);
+    const tick = () => { clock.textContent = at(new Date(), 'America/Lower_Princes'); };
+    tick(); setInterval(tick, 10000);
+    // Sunset at Princess Juliana, to about a minute: the sun's declination and the equation of time for this day.
+    const now = new Date(Date.now() - 4 * 36e5), year = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - year) / 864e5), rad = Math.PI / 180;
+    const b = 2 * Math.PI * (n - 81) / 364, lat = 18.04 * rad, tilt = 23.45 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
+    const late = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+    const half = Math.acos((Math.sin(-.833 * rad) - Math.sin(lat) * Math.sin(tilt)) / (Math.cos(lat) * Math.cos(tilt))) / rad;
+    $('#island-sunset').textContent = at(new Date((720 + 4 * 63.11 - late + 4 * half - 240) * 6e4), 'UTC');
+  }, { rootMargin:'400px' }).observe(clock);
+  const footer = $('.foot-base');
+  if (footer) {
+    const label = node('label', text('appearance'));
+    const picker = node('select');
+    picker.id = 'appearance';
+    for (const value of ['system', 'light', 'dark']) picker.add(new Option(text(value), value));
+    const setTheme = value => {
+      picker.value = value === 'dark' || value === 'light' ? value : 'system';
+      document.documentElement.dataset.theme = picker.value;
+      self.sxmBar?.(picker.value);
+    };
+    try { setTheme(localStorage.getItem('sxmjobs.theme')); }
+    catch { setTheme('system'); }
+    picker.addEventListener('change', () => {
+      setTheme(picker.value);
+      write('sxmjobs.theme', picker.value === 'system' ? '' : picker.value);
+    });
+    addEventListener('storage', e => {
+      if (!e.key || e.key === 'sxmjobs.theme') setTheme(e.newValue);
+    });
+    label.append(picker);
+    footer.prepend(label);
   }
   function stamp(el) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -145,20 +186,30 @@
     }));
     return formatter.get(currency).format(n);
   }
-  const count = (kind, n) => text(kind + (n === 1 ? '_one' : '_many'), { n: n.toLocaleString(locale) });
+  const count = (kind, n) => text(kind + (n === 1 || (!n && locale.startsWith('fr')) ? '_one' : '_many'), { n: n.toLocaleString(locale) });
   const join = (...parts) => parts.filter(Boolean).join(', ');
+  // What people type for a first job, whatever language the page is in.
+  const BEGINNER = 'no experience beginner entry level sans experience debutant accepte sin experiencia principiante geen ervaring zonder starter san eksperyans debitan sin eksperensia';
   const trips = new Map();
   function journey(district, biz) {
     if (!travel || !districts.has(from)) return null;
     if (!trips.has(district)) trips.set(district, travel.buses(from, district));
-    return { ...trips.get(district), km: travel.km(from, biz.lat, biz.lon) };
+    // Without the exact spot, the middle of its district stands in for it.
+    const exact = biz.lat != null && biz.lat !== '';
+    const [lat, lon] = exact ? [biz.lat, biz.lon] : travel.centre(district) || [];
+    const road = travel.road(from, lat, lon);
+    return { ...trips.get(district), exact, km: road ? road.km : travel.km(from, lat, lon), min: road?.min };
   }
   function tripText(trip) {
+    if (!trip.exact && trip.n === 0) return text('same');   // somewhere in that district: a distance would be made up
     const bus = trip.n == null ? text('route_unknown') : trip.n ? count('bus', trip.n) : text('same');
-    const km = trip.km == null ? text('distance_unknown') :
-      text('km', { n: trip.km.toLocaleString(locale, { maximumFractionDigits: 1 }) });
-    return join(trip.n != null && !trip.verified && text('estimate'), bus, km,
-      trip.n > 0 && trip.fare != null && text('fare', { fare: amount(trip.fare * 2, trip.currency) }));
+    const near = trip.min && trip.km <= 3 && text('walk', { min: Math.max(1, Math.round(trip.km * 13)) });
+    const n = trip.km?.toLocaleString(locale, { maximumFractionDigits: 1 });
+    // A few minutes away: nobody drives that.
+    const km = trip.km == null ? text('distance_unknown') : trip.km < .6 && near ? near : join(text(trip.min ? 'km_road' : 'km', { n, min: trip.min }), near);
+    return join(km, (!trip.exact && trip.km != null || trip.n != null && !trip.verified) && text('estimate'), bus,
+      trip.n > 0 && trip.fare != null && text('fare', { fare: amount(trip.fare * 2, trip.currency) }))
+      .replace(/, \p{Lu}(?=\p{Ll})/gu, c => c.toLowerCase());   // one line, one capital
   }
   function detailTravel() {
     const box = $('[data-journey]');
@@ -172,6 +223,12 @@
       box.append(line);
     } else box.append(node('p', text('from', { area: districts.get(from) })));
     box.append(node('p', tripText(trip)), node('small', trip.routes.map(id => routes.get(id)).join(', ')));
+    if (box.dataset.to) {
+      const start = travel.centre(from), way = node('a', text('directions'), 'map-link');
+      way.href = 'https://www.google.com/maps/dir/?api=1&origin=' + start.join(',') + '&destination=' + encodeURIComponent(box.dataset.to);
+      way.rel = 'noreferrer';
+      box.append(way);
+    }
   }
   function setOrigin() {
     trips.clear();
@@ -183,6 +240,24 @@
       if (disabled && $('#sort')?.value === 'nearest') $('#sort').selectedIndex = 0;
     }
     detailTravel();
+    roads();
+  }
+  // The road distances for this starting point; the straight line stands in until they arrive.
+  function roads() {
+    const area = from;
+    if (!travel || !districts.has(area) || self.SXMJ_ROADS?.[area]) return;
+    Promise.all(['cells', area].map(name => name in (self.SXMJ_ROADS || {}) ? 0 : fetchScript('data/roads/' + name + '.js')))
+      .then(() => { if (from !== area) return; detailTravel(); if (results) render(); }, () => {});
+  }
+  function fetchScript(path) {
+    return new Promise((resolve, reject) => {
+      const script = node('script');
+      const timeout = setTimeout(() => { script.remove(); reject(Error('Script timeout')); }, 12000);
+      script.onload = () => { clearTimeout(timeout); resolve(); };
+      script.onerror = () => { clearTimeout(timeout); reject(Error('Script unavailable')); };
+      script.src = new URL(path, root);
+      document.head.append(script);
+    });
   }
   setOrigin();
   origin?.addEventListener('change', () => {
@@ -201,60 +276,51 @@
       return item;
     });
   }
-  const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[-’']/g, ' ');
   async function load(code) {
     if (indexes.has(code)) return indexes.get(code);
     const promise = (async () => {
-      await new Promise((resolve, reject) => {
-        const script = node('script');
-        script.onload = resolve;
-        script.onerror = reject;
-        script.src = new URL('data/' + slug(code) + (places ? '-places.js' : '.js'), root);
-        document.head.append(script);
-      });
+      await fetchScript('data/' + slug(code) + (places ? '-places.js' : '.js'));
       const data = self.SXMJ_DATA[code];
       if (data.v !== 1 || data.side !== code) throw Error('Unsupported search index');
       const cats = new Map(data.cats.map(([id, ...names]) => [id, names]));
       const areas = new Map(data.districts.map(([id, name]) => [id, name]));
       const businesses = records(data.biz);
       for (const biz of businesses) {
-        if (biz.id === 'employer-behind-nesc-login') biz.name = text('nesc_employer');
+        const name = biz.name;
+        if (biz.id === 'employer-behind-nesc-login') biz.name = text('nesc_employer'); else if (biz.id === 'employeur-non-nomme-france-travail') biz.name = text('ft_employer');
+        else if (biz.name.startsWith('via ')) biz.name = text('via_employer', { name:biz.name.slice(4) }); else if (biz.name.includes('(unnamed)')) biz.name = text('not_named');
+        biz.hidden = name !== biz.name || /^employe(r-behind|ur-non-nomme)/.test(biz.id);   // stands in for an employer the ad does not name: not a place to ask
       }
       const byId = new Map(businesses.map(b => [b.id, b]));
       const listings = records(data.jobs).filter(j => j.status === 'open' || j.status === 'old');
       for (const job of listings) {
-        if (Array.isArray(job.pay_raw)) job.pay_raw = job.pay_raw[lang === 'fr' ? 1 : 0];
+        if (Array.isArray(job.pay_raw)) job.pay_raw = job.pay_raw[LANGS.indexOf(lang)];
       }
       function prepare(item, biz) {
         const district = item.district || biz.district;
         const area = areas.get(district);
         const names = cats.get(item.cat) || [];
-        return { item, biz, district, area, code, currency: data.cur, cat: names[lang === 'fr' ? 1 : 0],
-          words: fold(join(item.title, biz.name, item.ask, strings[item.hours], area, ...names, item.cat)) };
+        return { item, biz, district, area, code, currency: data.cur, cat: strings['cat_' + item.cat] || '',
+          searchRow: { title:item.title || '', ask:item.ask, cat:item.cat, names:names.concat(strings['cat_' + item.cat] || []).join(' '),
+            employer:biz.name, area, hours:join(strings[item.hours], item.first && BEGINNER) } };
       }
       return { jobs: listings.map(j => prepare(j, byId.get(j.biz) || {})),
-        places: places ? businesses.map(b => prepare(b, b)) : [] };
+        places: places ? businesses.filter(b => !b.hidden).map(b => prepare(b, b)) : [] };
     })();
     indexes.set(code, promise);
     try { return await promise; }
     catch (err) { indexes.delete(code); throw err; }
   }
-  // Most visits only read static dates. Create ICU formatters when a dynamic row needs one.
-  let date, month;
+  // Written like the built pages: '16 Dec 2026', '16 déc. 2026'.
   function posted(value) {
-    if (!value || !Number.isFinite(Date.parse(value))) return '';
-    if (/^\d{4}-\d{2}$/.test(value)) {
-      month ??= new Intl.DateTimeFormat(locale, { month:'short', year:'numeric', timeZone:'UTC' });
-      return month.format(new Date(value));
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-    date ??= new Intl.DateTimeFormat(locale, { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
-    return date.format(new Date(value));
+    const [, y, m, d] = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value) || [];
+    if (!y) return value || '';
+    return `${d ? (lang === 'fr' && d === '01' ? '1er' : +d) + ' ' : ''}${strings.months.split(' ')[m - 1]} ${y}`;
   }
-  // Compare calendar dates without counting short or long days at daylight-saving transitions.
+
+  const islandDate = new Intl.DateTimeFormat('sv-SE', { timeZone:'America/Lower_Princes' });
   function daysLeft(value) {
-    const now = new Date();
-    return (Date.parse(value) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
+    return (Date.parse(value) - Date.parse(islandDate.format(new Date()))) / 86400000;
   }
   function jobStatus(item) {
     return text(item.status === 'old' ? 'old' : item.fresh ? 'hiring' : 'open_posting');
@@ -274,13 +340,13 @@
     const base = text(prev === 'old' ? 'old' : prev === 'open' ? 'open_posting' : 'hiring');
     el.dataset.state = days < 0 ? 'closed' : prev === 'old' ? 'old' : days <= 7 ? 'urgent' : prev;
     el.textContent = days < 0 ? text('closed') : days <= 7 ?
-      (prev === 'old' ? text('old') : text('final_call')) + ' · ' + deadline(value) :
+      (prev === 'old' ? text('old') : text('final_call')) + ', ' + deadline(value) :
       join(base, text('closes_on', { date:posted(value) }));
   }
 
   function salary(j, currency) {
     const lo = Number.isFinite(j.lo), hi = Number.isFinite(j.hi);
-    if (!lo && !hi) return j.pay_raw || text('pay_unknown');
+    if (j.pay_raw || !lo && !hi) return j.pay_raw || text('pay_unknown');   // hourly pay stays hourly
     const sign = currency === 'EUR' ? '€' : 'US$';
     let range = (lo ? j.lo : j.hi).toLocaleString(locale);
     if (lo && hi && j.hi !== j.lo) range += '–' + j.hi.toLocaleString(locale);
@@ -303,6 +369,7 @@
     }
     const facts = node('ul', null, 'facts');
     const state = node('p', null, 'state');
+    let map;
     if (places) {
       article.classList.add('place');
       article.id = 'biz-' + biz.id;
@@ -313,19 +380,25 @@
       if (biz.agency) facts.append(node('li', text('agency')));
       facts.append(node('li', biz.jobs ? count('job', biz.jobs) : text('no_jobs')),
         node('li', text(biz.contact ? 'contact' : 'no_contact')));
+      if (!biz.contact) {
+        map = node('a', text('map'), 'map-link');
+        map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(biz.lat != null && biz.lat !== '' ? biz.lat + ',' + biz.lon : join(biz.name, area, code === 'nl' ? 'Sint Maarten' : 'Saint-Martin 97150'));
+        map.rel = 'noreferrer';
+      }
       state.textContent = checked && biz.checked_on ? text('checked_on', { date:posted(biz.checked_on) }) :
         text(checked ? 'checked' : 'listed');
     } else {
       article.classList.add('job');
       const button = node('button');
       button.dataset.save = item.id;
-      const stub = node('div', 'SXM', 'stub');
+      const stub = node('div', null, 'stub');
       if (item.posted?.length >= 7) {
         const time = node('time', posted(item.posted));
         time.dateTime = item.posted;
         stub.replaceChildren(node('small', text('posted_date')), time);
       }
-      article.append(stub, heading);
+      if (stub.hasChildNodes()) article.append(stub);
+      article.append(heading);
       const location = node('p', null, 'where');
       for (const part of [biz.name, area, savedPage && text(code)].filter(Boolean)) {
         if (location.childNodes.length) location.append(', ');
@@ -333,7 +406,7 @@
       }
       const pay = salary(item, currency);
       article.append(location, node('p', pay, pay === text('pay_unknown') ? 'pay unknown' : 'pay'));
-      const need = item.needs?.find(k => Object.hasOwn(strings, k));
+      const need = item.first === 'check' ? 'entry_check' : item.needs?.find(k => Object.hasOwn(strings, k));
       if (item.unverified) facts.append(node('li', text('unverified_job')));
       if (strings[item.hours]) facts.append(node('li', text(item.hours)));
       if (need) facts.append(node('li', text(need)));
@@ -349,12 +422,18 @@
       article.append(actions);
     }
     if (facts.children.length) article.append(facts);
-    if (places) article.append(state);
+    if (places) article.append(state, ...(map ? [map] : []));
     if (trip) article.append(node('p', tripText(trip), 'meta'));
     return article;
   }
 
-  const fields = ['category','district','pay','published','recent','entry','has-contact','distance','buses','unknown','sort'];
+  const fields = ['category','district','pay','published','recent','entry','entry-check','has-contact','distance','buses','unknown','sort'];
+  const sortMenu = $('#sort');
+  function rankOption(query) {
+    if (!sortMenu) return;
+    if (query && sortMenu.options[0].value) sortMenu.add(new Option(text('relevance'), ''), 0);
+    if (!query && !sortMenu.options[0].value) sortMenu.remove(0);
+  }
   const initialCategory = $('#category option[selected]')?.value ?? $('#category')?.value ?? '';
   const initialPage = Math.max(1, parseInt(location.pathname.match(/\/(\d+)\/$/)?.[1], 10) || 1);
   function state() {
@@ -371,12 +450,14 @@
   }
   function restore(params) {
     if (search) search.value = params.get('q') || '';
+    rankOption(params.get('q'));
     for (const id of fields) {
       const el = $('#' + id);
       if (!el) continue;
       if (el.type === 'checkbox') el.checked = params.get(id) === '1';
       else {
         el.value = params.get(id) ?? (id === 'category' ? initialCategory : '');
+        if (el.selectedIndex === -1) el.value = '';   // an old link with a name that no longer exists: show everything
         if (el.selectedIndex === -1 || el.selectedOptions?.[0]?.disabled) el.selectedIndex = 0;
       }
     }
@@ -390,6 +471,8 @@
         for (const key of ['district','pay','sort']) next.delete(key);
       }
       if (a.closest('.tabs')) next.delete('sort');
+      const shown = a.closest('.lang') && new URLSearchParams(location.hash.slice(1)).get('page');
+      if (shown) next.set('page', shown);   // the same page of the list in the other language
       a.hash = fragment(next);
     }
   }
@@ -420,7 +503,7 @@
     return (y.posted || '').localeCompare(x.posted || '');
   }
   function filter(rows, params, jobs) {
-    const words = fold(params.get('q') || '').split(/\s+/);
+    const query = params.get('q');
     const cat = params.get('category'), area = params.get('district');
     const pay = params.get('pay'), km = params.get('distance'), buses = params.get('buses');
     const within = (value, limit) => !limit || (value == null ? params.has('unknown') : value <= Number(limit));
@@ -428,11 +511,15 @@
       const j = r.item;
       if (savedPage && !saved.has(j.id)) return false;
       if (!jobs && params.has('has-contact') && !r.biz.contact) return false;
-      if ((cat && j.cat !== cat) || (area && r.district !== area) || !words.every(w => r.words.includes(w))) return false;
-      if (jobs && ((params.has('published') && !j.pay_raw && !Number.isFinite(j.lo) && !Number.isFinite(j.hi)) ||
+      if ((cat && j.cat !== cat && j.also !== cat) || (area && r.district !== area)) return false;
+      r.score = query ? self.SXMJ_SEARCH.score(query, r.searchRow) : 1;
+      if (!r.score) return false;
+      if (jobs && (params.has('entry') || params.has('entry-check')) &&
+          !(params.has('entry') && j.first === 'yes') &&
+          !(params.has('entry-check') && j.first === 'check')) return false;
+      if (jobs && ((params.has('published') && !Number.isFinite(j.lo) && !/\bsmic\b/i.test(j.pay_raw || '')) ||
         (pay && (!Number.isFinite(j.lo) || j.lo < Number(pay))) ||
-        (params.has('recent') && j.status === 'old') ||
-        (params.has('entry') && !j.needs?.includes('no_experience')))) return false;
+        (params.has('recent') && j.status === 'old'))) return false;
       r.trip = journey(r.district, r.biz);
       return within(r.trip?.km, km) && within(r.trip?.n, buses);
     });
@@ -442,18 +529,53 @@
     const token = ++request;
     const params = state();
     const codes = savedPage ? (saved.size ? ['nl','fr'] : []) : [side];
+    rankOption(params.get('q'));
+    if (sortMenu && !params.has('sort')) sortMenu.selectedIndex = 0;
+    results.inert = true;
+    results.setAttribute('aria-busy', 'true');
+    const delay = setTimeout(() => {
+      if (token !== request) return;
+      status.textContent = text('updating');
+      if (!results.childElementCount) results.classList.add('pending');
+    }, 300);
+    // A slow result must not take focus from someone typing the next search.
+    const moveFocus = () => focus && !(search && document.activeElement === search && search.value.trim() !== (params.get('q') || ''));
     let data;
     try {
+      if (params.has('q') && !self.SXMJ_SEARCH) throw Error('Search unavailable');
       data = await Promise.all(codes.map(load));
     } catch {
-      if (token === request) announce('unavailable');
+      if (token !== request) return;
+      status.textContent = text('unavailable');
+      const retry = node('button', text('retry'));
+      retry.addEventListener('click', () => render(true));
+      results.replaceChildren(retry);
+      for (const el of all('[data-pagination]')) el.hidden = true;
+      if (moveFocus()) queueMicrotask(() => retry.focus());
       return;
+    } finally {
+      clearTimeout(delay);
+      if (token === request) {
+        results.inert = false;
+        results.removeAttribute('aria-busy');
+        results.classList.remove('pending');
+      }
     }
     if (token !== request) return;
     active = true;
     const open = data.flatMap(d => d.jobs).filter(r => !r.item.closes || daysLeft(r.item.closes) >= 0);
-    const jobs = filter(open, params, true);
-    const businesses = filter(data.flatMap(d => d.places), params, false);
+    const spots = data.flatMap(d => d.places);
+    let jobs = filter(open, params, true), businesses = filter(spots, params, false), meant;
+    if (params.get('q') && !(places ? businesses : jobs).length) {
+      const rows = places ? spots : open, guess = self.SXMJ_SEARCH.correct(params.get('q'), rows.map(r => r.searchRow));
+      const again = new URLSearchParams(params);
+      if (guess) again.set('q', guess);
+      if (guess && filter(rows, again, !places).length) {
+        meant = guess;
+        jobs = filter(open, again, true);
+        businesses = filter(spots, again, false);
+      }
+    }
     if (places) {
       const counts = new Map();
       for (const { item } of open) counts.set(item.biz, (counts.get(item.biz) || 0) + 1);
@@ -461,21 +583,42 @@
     }
     const matches = places ? businesses : jobs;
     const sort = params.get('sort');
-    matches.sort((a, b) => compare(sort, a, b));
+    // An open job helps more than an older ad with a slightly better title.
+    matches.sort((a, b) => (!sort && ((a.item?.status === 'old') - (b.item?.status === 'old') || b.score - a.score)) || compare(sort, a, b));
+    const [jobCount, placeCount] = all('.tabs [data-count]');
+    if (jobCount) jobCount.textContent = jobs.filter(r => r.item.status !== 'old').length;
+    if (placeCount) placeCount.textContent = places ? businesses.length : '';
     const pages = Math.ceil(matches.length / 50);
     const requested = location.hash ? parseInt(new URLSearchParams(location.hash.slice(1)).get('page'), 10) : initialPage;
     const n = Math.min(pages || 1, Math.max(1, requested || 1));
     const output = document.createDocumentFragment();
+    if (meant) output.append(node('p', text('meant', { q:meant })));
     for (const r of matches.slice((n - 1) * 50, n * 50)) output.append(row(r));
-    if (savedPage && jobs.length < saved.size) output.append(node('p', text('missing')));
+    if (savedPage) {
+      // A saved job that left the site is named once and then let go, so the count in the header stays true.
+      const here = new Set(data.flatMap(d => d.jobs).map(r => r.item.id));
+      if (jobs.length < saved.size) output.append(node('p', text('missing')));
+      if ([...saved].some(id => !here.has(id))) {
+        saved = new Set([...saved].filter(id => here.has(id)));
+        write(savedKey, JSON.stringify([...saved]));
+      }
+    }
     if (!matches.length && (!savedPage || !saved.size)) {
       const category = params.get('category');
       const bare = !places && !savedPage && category && [...params.keys()].every(k => k === 'category' || k === 'sort');
-      output.append(node('p', text(savedPage ? 'saved_empty' : bare ? 'no_vacancies' : 'empty')));
-      if (bare) {
-        const a = node('a', text('places'));
-        a.href = local(slug(side) + '/' + encodeURIComponent(category) + '/places');
-        output.append(a);
+      const lone = !places && !savedPage && params.has('q') && [...params.keys()].every(k => k === 'q' || k === 'sort');
+      const first = !places && !savedPage && (params.has('entry') || params.has('entry-check'));
+      output.append(node('p', text(savedPage ? 'saved_empty' : first ? 'empty_entry' : bare ? 'no_vacancies' : lone ? 'empty_search' : 'empty')));
+      if (bare || first || lone) {
+        const base = code => slug(code) + '/' + (category ? encodeURIComponent(category) : 'jobs'), next = node('div', null, 'row');
+        const go = (key, href) => { const a = node('a', text(key)); a.href = href; next.append(a); };
+        go('places', local(base(side) + '/places'));
+        if (lone) go('empty_guide', local('guide'));
+        if (first) {
+          go('empty_entry_other', local(slug(side === 'fr' ? 'nl' : 'fr') + '/jobs') + '#entry=1&entry-check=1');
+          go('empty_guide', local('guide'));
+        }
+        output.append(next);
       }
     }
     if (pages > 1) {
@@ -509,12 +652,12 @@
       // The fixture and older static pages may lack the Places tab.
       const next = new URLSearchParams(params);
       next.set('category', params.get('category') || '');
-      for (const key of ['pay','published','recent','entry','sort']) next.delete(key);
+      for (const key of ['pay','published','recent','entry','entry-check','sort']) next.delete(key);
       const a = node('a', text('places'), 'matching');
       a.href = local(slug(side) + '/jobs/places') + fragment(next);
       results.prepend(a);
     }
-    if (focus) {
+    if (moveFocus()) {
       status.tabIndex = -1;
       status.focus();
       status.scrollIntoView({ block:'nearest' });
@@ -570,7 +713,9 @@
   });
   $('.fields .primary')?.addEventListener('click', apply);
   $('.fields button:not(.primary)')?.addEventListener('click', () => {
+    const word = search?.value;
     restore(new URLSearchParams());
+    if (word) search.value = word;   // the filters go, the word stays
     apply();
   });
   $('#sort')?.addEventListener('change', apply);
@@ -590,12 +735,12 @@
   function showJobCount(open, older) {
     status.dataset.open = open;
     status.dataset.older = older;
-    const summary = count('open', open) + (older ? ' · ' + count('older', older) : '');
-    status.textContent = join(summary, originLabel());
+    const summary = count('open', open) + (older ? ', ' + count('older', older) : '');
+    status.textContent = savedPage && !saved.size ? '' : join(summary, originLabel());   // the line below says that nothing is saved
   }
   let calendarDay;
   function refreshDeadlines() {
-    const today = new Date().toDateString();
+    const today = islandDate.format(new Date());
     if (today === calendarDay) return;
     calendarDay = today;
     let removed = 0, removedOlder = 0;
@@ -637,18 +782,55 @@
     const fill = () => {
       const name = $('#your-name').value.trim(), job = $('#your-job').value.trim();
       for (const [p, template] of messages) {
-        p.textContent = template.replace(/\[(name|nom|job|poste|field|domaine)\]/g,
-          (original, key) => (['name','nom'].includes(key) ? name : job) || original);
+        p.textContent = template.replace(/\[(name|nom|nombre|naam|non|nòmber|job|poste|puesto|baan|travay|trabou)\]/g,
+          (original, key) => (['name','nom','nombre','naam','non','nòmber'].includes(key) ? name : job) || original);
       }
     };
     compose.addEventListener('input', fill);
     addEventListener('pageshow', fill);
   }
-  $('.filters')?.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
-    e.currentTarget.open = false;
-    e.currentTarget.querySelector('summary').focus();
+  // An employer's form: write the message, copy it, and say where it goes.
+  const post = $('.post-form');
+  // Spaces are not an answer, and an ad nobody can reply to helps no one.
+  const reachable = v => /\S+@\S+\.\S{2,}|(?:https?:\/\/|www\.)\S+\.\S|\b[\w-]+\.[a-z]{2,}\b/i.test(v) || v.replace(/\D/g, '').length >= 7;
+  const checkField = el => el.setCustomValidity(el.name === 'pay' ? (!el.value.trim() || /\d|\bsmic\b/i.test(el.value) ? '' : text('post_amount')) : !el.required ? '' : !el.value.trim() ? text('post_need') : el.name === 'apply' && !reachable(el.value) ? text('post_reach') : '');
+  for (const el of post?.elements ?? []) if (el.required || el.name === 'pay') { checkField(el); el.addEventListener('input', () => checkField(el)); }
+  post?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const lines = [...post.elements].filter(el => el.name && el.value.trim())
+      .map(el => el.closest('label').firstChild.textContent.replace(/[,:(?].*/, '').trim() + ': ' + el.value.trim());
+    const message = 'SXM Jobs\n' + lines.join('\n');
+    // The message also stays on the page, so it can be read, and copied by hand where the browser refuses.
+    const box = $('#post-message'), area = box.querySelector('textarea');
+    area.value = message;
+    box.hidden = false;
+    try { await navigator.clipboard.writeText(message); announce('post_copied'); }
+    catch { area.focus(); area.select(); announce('post_by_hand'); }
   });
+  if (post) {
+    const arrived = /\/(saint-martin|sint-maarten)\//.exec(document.referrer);
+    if (arrived) post.elements.side.value = arrived[1] === 'saint-martin' ? 'Saint-Martin' : 'Sint Maarten';
+    // Changing the language opens another page: carry what is typed so far along, for that one step only.
+    const named = [...post.elements].filter(el => el.name);
+    for (const a of all('.lang a')) a.addEventListener('click', () => {
+      try { sessionStorage.setItem('sxmjobs.post', JSON.stringify(named.map(el => el.name === 'side' ? el.value : el.selectedIndex ?? el.value))); } catch { /* storage is off: the form starts empty */ }
+    });
+    try {
+      const typed = JSON.parse(sessionStorage.getItem('sxmjobs.post'));
+      sessionStorage.removeItem('sxmjobs.post');
+      if (typed?.length === named.length) named.forEach((el, i) => {
+        if (el.options && el.name !== 'side') el.selectedIndex = typed[i]; else el.value = typed[i];
+        if (el.required || el.name === 'pay') checkField(el);
+      });
+    } catch { /* nothing kept */ }
+  }
+  const languages = $('.lang details');
+  for (const box of [$('.filters'), languages]) box?.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !box.open) return;
+    box.open = false;
+    box.querySelector('summary').focus();
+  });
+  document.addEventListener('click', e => { if (languages?.open && !languages.contains(e.target)) languages.open = false; });
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const digits = all('.flap');
   if (digits.length && motion.matches && 'IntersectionObserver' in self) {
@@ -659,6 +841,14 @@
       }
     });
     for (const digit of digits) observer.observe(digit);
+  }
+  // Pictures that come to life the first time they are really on screen; the movement itself is in style.css.
+  const wakes = all('.night,.foot-strip,.street');
+  if (wakes.length) {
+    const wake = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { wake.unobserve(entry.target); entry.target.classList.add('seen'); }
+    }, { rootMargin:'0px 0px -22% 0px' });
+    for (const el of wakes) wake.observe(el);
   }
   // Only the selected card can share the detail heading's transition name.
   function transitionTitle(event, url) {

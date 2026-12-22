@@ -3,6 +3,10 @@
 // Reduced motion or no JavaScript: the game never shows and the page stays a plain 404.
 (() => {
   'use strict';
+  // One page answers every wrong address: show the language of that address, or English and French.
+  const asked = location.pathname.split('/').find(p => document.querySelector(`.missing[lang="${CSS.escape(p)}"]`));
+  for (const part of document.querySelectorAll('.missing')) part.hidden = asked ? part.lang !== asked : !['en', 'fr'].includes(part.lang);
+  if (asked) document.title = `${document.querySelector(`.missing[lang="${asked}"] h1`).textContent} – SXM Jobs`;
   const box = document.querySelector('.game');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   if (!box) return;
@@ -15,7 +19,7 @@
     landed: 'Landed. Welcome to SXM. / Atterrissage réussi. Bienvenue à SXM.',
     hard: 'Too hard on the runway. Try again. / Atterrissage trop dur. Réessayez.',
     fast: 'Too fast on the runway. Try again. / Trop rapide sur la piste. Réessayez.',
-    sea: 'Into the sea. Try again. / En mer. Réessayez.',
+    sea: 'Into the sea. Try again. / Dans la mer. Réessayez.',
     beach: 'Too low over Maho Beach. Try again. / Trop bas au-dessus de Maho Beach. Réessayez.',
     long: 'Past the runway: go around. / Piste dépassée : remise des gaz.',
   };

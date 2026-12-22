@@ -4,13 +4,19 @@
  "start_url": "/sxm-jobs/en/sint-maarten/",
  "scope": "/sxm-jobs/",
  "display": "standalone",
- "background_color": "#FBEFD6",
- "theme_color": "#24190F",
+ "background_color": "#ffffff",
+ "theme_color": "#171d21",
  "icons": [
   {
-   "src": "/sxm-jobs/icons/shore.svg",
+   "src": "/sxm-jobs/icons/sxm.svg",
    "sizes": "any",
    "type": "image/svg+xml"
+  },
+  {
+   "src": "/sxm-jobs/icons/sxm-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
   }
  ]
 }

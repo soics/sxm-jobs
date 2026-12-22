@@ -3,33 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbefd6">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c140d">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12181c">
 <title>Page not found – SXM Jobs</title>
-<meta name="description" content="This link may be out of date. Choose a side to find current vacancies and employers.">
+<meta name="description" content="This link may be old. Choose a side to see jobs and employers.">
 <meta name="robots" content="noindex,follow">
 
 
-<link rel="icon" href="icons/shore.svg" type="image/svg+xml">
+<link rel="icon" href="icons/sxm.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/sxm-180.png">
 <meta property="og:site_name" content="SXM Jobs">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Page not found">
-<meta property="og:description" content="This link may be out of date. Choose a side to find current vacancies and employers.">
+<meta property="og:description" content="This link may be old. Choose a side to see jobs and employers.">
 <meta property="og:url" content="https://soics.github.io/sxm-jobs/">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://soics.github.io/sxm-jobs/og/en-sint-maarten-home.png">
+<meta property="og:image" content="https://soics.github.io/sxm-jobs/og/en-sint-maarten-home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="SXM Jobs: jobs and workplaces in St. Martin">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="/sxm-jobs/theme.js"></script>
 <link rel="stylesheet" href="/sxm-jobs/style.css">
 <script defer src="/sxm-jobs/game404.js"></script><script defer src="/sxm-jobs/data/strings-en.js"></script>
 <script defer src="/sxm-jobs/data/routes.js"></script>
 <script defer src="/sxm-jobs/travel.js"></script>
+<script defer src="/sxm-jobs/search.js"></script>
 <script defer src="/sxm-jobs/app.js"></script>
 </head>
 <body data-side="nl" data-view="error">
@@ -38,23 +41,43 @@
   <div class="wrap row mast">
     <a class="brand" href="/sxm-jobs/en/sint-maarten/">SXM Jobs</a>
     <a href="/sxm-jobs/en/saved/">Saved <span id="saved-n" data-js>0</span></a>
-    <nav class="lang" aria-label="Language"><a href="/sxm-jobs/en/sint-maarten/" lang="en" hreflang="en" aria-label="EN, English">EN</a><a href="/sxm-jobs/fr/sint-maarten/" lang="fr" hreflang="fr" aria-label="FR, Français">FR</a></nav>
+    <nav class="lang" aria-label="Language"><details><summary>English</summary><ul><li><a href="/sxm-jobs/en/sint-maarten/" lang="en" hreflang="en">English</a></li><li><a href="/sxm-jobs/fr/sint-maarten/" lang="fr" hreflang="fr">Français</a></li><li><a href="/sxm-jobs/es/sint-maarten/" lang="es" hreflang="es">Español</a></li><li><a href="/sxm-jobs/nl/sint-maarten/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="/sxm-jobs/ht/sint-maarten/" lang="ht" hreflang="ht">Kreyòl ayisyen</a></li><li><a href="/sxm-jobs/pap/sint-maarten/" lang="pap" hreflang="pap">Papiamentu</a></li></ul></details></nav>
   </div>
   <nav class="sides" aria-label="Island side">
-    <div class="wrap"><a href="/sxm-jobs/en/sint-maarten/">Sint Maarten<small>Dutch side</small></a><a href="/sxm-jobs/en/saint-martin/">Saint-Martin<small>French side</small></a></div>
+    <div class="wrap"><a href="/sxm-jobs/en/sint-maarten/"><img src="/sxm-jobs/icons/flag-nl.svg" alt="" width="27" height="18">Sint Maarten<small>Dutch side</small></a><a href="/sxm-jobs/en/saint-martin/"><img src="/sxm-jobs/icons/flag-fr.svg" alt="" width="27" height="18">Saint-Martin<small>French side</small></a></div>
   </nav>
 </header>
 <main id="main" tabindex="-1">
   <div class="wrap detail">
-  <section lang="en">
+  <section class="missing" lang="en">
     <h1>Page not found</h1>
-    <p>This link may be out of date. Choose a side to find current vacancies and employers.</p>
+    <p>This link may be old. Choose a side to see jobs and employers.</p>
     <div class="row"><a class="primary" href="/sxm-jobs/en/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/en/saint-martin/">Saint-Martin</a></div>
   </section>
-  <section lang="fr">
-    <h2>Page introuvable</h2>
+  <section class="missing" lang="fr">
+    <h1>Page introuvable</h1>
     <p>Ce lien n’est peut-être plus à jour. Choisissez un côté de l’île pour consulter les offres et les employeurs.</p>
     <div class="row"><a class="primary" href="/sxm-jobs/fr/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/fr/saint-martin/">Saint-Martin</a></div>
+  </section>
+  <section class="missing" lang="es">
+    <h1>Página no encontrada</h1>
+    <p>Este enlace puede ser viejo. Elige un lado para ver vacantes y empresas.</p>
+    <div class="row"><a class="primary" href="/sxm-jobs/es/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/es/saint-martin/">Saint-Martin</a></div>
+  </section>
+  <section class="missing" lang="nl">
+    <h1>Pagina niet gevonden</h1>
+    <p>Deze link is misschien oud. Kies een kant voor vacatures en bedrijven.</p>
+    <div class="row"><a class="primary" href="/sxm-jobs/nl/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/nl/saint-martin/">Saint-Martin</a></div>
+  </section>
+  <section class="missing" lang="ht">
+    <h1>Mwen pa jwenn paj la</h1>
+    <p>Lyen sa a ka twò vye. Chwazi yon bò pou jwenn travay ak konpayi.</p>
+    <div class="row"><a class="primary" href="/sxm-jobs/ht/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/ht/saint-martin/">Saint-Martin</a></div>
+  </section>
+  <section class="missing" lang="pap">
+    <h1>Página no hañá</h1>
+    <p>E link akí por ta bieu. Skohe un banda pa mira trabou i kompania.</p>
+    <div class="row"><a class="primary" href="/sxm-jobs/pap/sint-maarten/">Sint Maarten</a><a class="primary" href="/sxm-jobs/pap/saint-martin/">Saint-Martin</a></div>
   </section>
   <section class="game" hidden data-js aria-labelledby="game-h">
     <h2 id="game-h">Land the plane <span lang="fr">/ Posez l’avion</span></h2>
@@ -69,11 +92,20 @@
   </div>
 </main>
 <footer>
+  <div class="wrap foot-now">
+    <dl>
+      <div data-js><dt>Time in St. Martin</dt><dd id="island-time">--:--</dd></div>
+      <div data-js><dt>Sunset today</dt><dd id="island-sunset">--:--</dd></div>
+      <div><dt>Jobs open on the island</dt><dd>156</dd></div>
+    </dl>
+    <a class="foot-fly" href="/sxm-jobs/en/sint-maarten/#fly" data-js>Fly the island yourself</a>
+  </div>
   <div class="wrap foot">
     <section class="list-job" aria-labelledby="list-job">
-      <h2 id="list-job">List a job?</h2>
+      <h2 id="list-job">Hiring?</h2>
+      <a href="/sxm-jobs/en/post/">List a job</a>
       <a href="https://www.instagram.com/mv.lls/" rel="noreferrer"><img src="/sxm-jobs/icons/instagram.svg" width="24" height="24" alt="">DM @mv.lls on Instagram</a>
-      <a href="mailto:contact@YOUR-DOMAIN">Employers: email contact@YOUR-DOMAIN</a>
+      
     </section>
     <p class="scam"><strong>I never charge job seekers. Never pay to apply.</strong></p>
     <nav aria-label="Site links">
@@ -86,11 +118,17 @@
       </ul>
     </nav>
     <div class="foot-base">
-      <p class="privacy">No accounts and no tracking. Saved jobs stay on this device.</p>
-      <p class="credits"><small>Business data: INSEE Sirene (Licence Ouverte) and © OpenStreetMap contributors (ODbL). Listings marked &quot;Listed&quot; have not been checked by me yet.</small></p>
-      <p class="made"><small>Made by Myths</small><small>SXM · TNCM · 18°02′28″N 63°06′32″W</small></p>
+      <p class="privacy">No accounts and no tracking. Saved jobs stay on your device.</p>
+      <details class="credits"><summary>Sources and credits <small>© OpenStreetMap, Overture, INSEE, IGN France, GlobalMedic, Copernicus</small></summary>
+        
+        <p>Business data: INSEE Sirene (Licence Ouverte) and © OpenStreetMap contributors (ODbL). I have not checked businesses marked “Listed, not checked yet”.</p>
+        <p>Music: "Island Meet and Greet" by <a href="https://incompetech.com/">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed to a loop.</p>
+        <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org/">Overture Maps Foundation</a> (buildings: Google Open Buildings, Microsoft; places: Meta, Microsoft, Foursquare, AllThePlaces). Aerial photos and heights: © IGN France 2024 (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>) and 2017, © GlobalMedic 2017 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Colour: modified Copernicus Sentinel data 2026. All modified.</p>
+      </details>
+      <p class="made"><small>Made by Myths</small><small>SXM 18°02′28″N 63°06′32″W</small></p>
     </div>
   </div>
+  <div class="foot-strip" aria-hidden="true"><p>SXM Jobs</p><i></i></div>
 </footer>
 </body>
 </html>

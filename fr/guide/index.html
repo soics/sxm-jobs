@@ -3,35 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbefd6">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c140d">
-<title>Votre premier emploi · Emplois SXM</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12181c">
+<title>Comment postuler – SXM Jobs</title>
 <meta name="description" content="Comment postuler à Saint-Martin : un CV court, quoi dire sur WhatsApp, par e-mail ou en personne, et quoi apporter.">
 
 <link rel="canonical" href="https://soics.github.io/sxm-jobs/fr/guide/">
 <link rel="alternate" hreflang="en" href="https://soics.github.io/sxm-jobs/en/guide/">
 <link rel="alternate" hreflang="fr" href="https://soics.github.io/sxm-jobs/fr/guide/">
+<link rel="alternate" hreflang="es" href="https://soics.github.io/sxm-jobs/es/guide/">
+<link rel="alternate" hreflang="nl" href="https://soics.github.io/sxm-jobs/nl/guide/">
+<link rel="alternate" hreflang="ht" href="https://soics.github.io/sxm-jobs/ht/guide/">
+<link rel="alternate" hreflang="pap" href="https://soics.github.io/sxm-jobs/pap/guide/">
 <link rel="alternate" hreflang="x-default" href="https://soics.github.io/sxm-jobs/en/guide/">
-<link rel="icon" href="../../icons/shore.svg" type="image/svg+xml">
+<link rel="icon" href="../../icons/sxm.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../icons/sxm-180.png">
 <meta property="og:site_name" content="SXM Jobs">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Votre premier emploi">
+<meta property="og:title" content="Comment postuler">
 <meta property="og:description" content="Comment postuler à Saint-Martin : un CV court, quoi dire sur WhatsApp, par e-mail ou en personne, et quoi apporter.">
 <meta property="og:url" content="https://soics.github.io/sxm-jobs/fr/guide/">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:image" content="https://soics.github.io/sxm-jobs/og/fr-sint-maarten-home.png">
+<meta property="og:image" content="https://soics.github.io/sxm-jobs/og/fr-sint-maarten-home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="SXM Jobs : emplois et entreprises à Saint-Martin">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="../../manifest.webmanifest">
+<script src="../../theme.js"></script>
 <link rel="stylesheet" href="../../style.css">
 <script defer src="../../data/strings-fr.js"></script>
 <script defer src="../../data/routes.js"></script>
 <script defer src="../../travel.js"></script>
+<script defer src="../../search.js"></script>
 <script defer src="../../app.js"></script>
 </head>
 <body data-side="nl" data-view="guide">
@@ -40,25 +47,30 @@
   <div class="wrap row mast">
     <a class="brand" href="../../fr/sint-maarten/">SXM Jobs</a>
     <a href="../../fr/saved/">Favoris <span id="saved-n" data-js>0</span></a>
-    <nav class="lang" aria-label="Langue"><a href="../../en/guide/" lang="en" hreflang="en" aria-label="EN, English">EN</a><a href="../../fr/guide/" aria-current="page" aria-label="FR, Français">FR</a></nav>
+    <nav class="lang" aria-label="Langue"><details><summary>Français</summary><ul><li><a href="../../en/guide/" lang="en" hreflang="en">English</a></li><li><a href="../../fr/guide/" lang="fr" hreflang="fr" aria-current="page">Français</a></li><li><a href="../../es/guide/" lang="es" hreflang="es">Español</a></li><li><a href="../../nl/guide/" lang="nl" hreflang="nl">Nederlands</a></li><li><a href="../../ht/guide/" lang="ht" hreflang="ht">Kreyòl ayisyen</a></li><li><a href="../../pap/guide/" lang="pap" hreflang="pap">Papiamentu</a></li></ul></details></nav>
   </div>
   <nav class="sides" aria-label="Partie de l’île">
-    <div class="wrap"><a href="../../fr/sint-maarten/">Sint Maarten<small>Côté néerlandais</small></a><a href="../../fr/saint-martin/">Saint-Martin<small>Côté français</small></a></div>
+    <div class="wrap"><a href="../../fr/sint-maarten/"><img src="../../icons/flag-nl.svg" alt="" width="27" height="18">Sint Maarten<small>Côté néerlandais</small></a><a href="../../fr/saint-martin/"><img src="../../icons/flag-fr.svg" alt="" width="27" height="18">Saint-Martin<small>Côté français</small></a></div>
   </nav>
 </header>
 <main id="main" tabindex="-1">
   <article class="wrap detail">
-    <a class="back" href="../../fr/sint-maarten/jobs/">Toutes les offres</a>
-    <h1>Votre premier emploi</h1>
-    <p>Choisissez un poste qui vous intéresse. Lisez l’annonce et suivez les consignes de candidature de l’employeur.</p>
+    <header class="front p3">
+      <div>
+      <a class="back" href="../../fr/sint-maarten/jobs/">Toutes les offres</a>
+      <h1>Comment postuler</h1>
+      <p>Choisissez une offre et lisez toute l’annonce. Postulez ensuite comme elle le demande : par WhatsApp, e-mail, téléphone, en ligne ou sur place.</p>
+      </div>
+    </header>
     <section>
       <h2>Rédigez un CV d’une page</h2>
+      <p>Un CV est une page sur vous : votre nom, vos coordonnées, votre scolarité, ce que vous avez fait et ce que vous savez faire. Vous pouvez l’écrire dans Google Docs ou Word sur votre téléphone.</p>
       <ul>
         <li>Indiquez votre nom, votre téléphone, votre adresse e-mail et le poste recherché.</li>
-        <li>Précisez votre formation, les langues que vous parlez et vos disponibilités. Donnez un exemple de ce que vous avez fait à l’école, chez vous ou comme bénévole.</li>
+        <li>Ajoutez votre scolarité, les langues que vous parlez, et les jours et heures où vous pouvez travailler. Donnez un exemple de ce que vous avez bien fait à l’école, chez vous ou comme bénévole.</li>
         <li>Vérifiez vos coordonnées, puis enregistrez le CV au format PDF avec votre nom dans le nom du fichier.</li>
       </ul>
-      <p>Par exemple, « J’ai suivi les ventes et compté la recette après la collecte de fonds de mon école. » Choisissez un exemple tiré de votre expérience.</p>
+      <p>Exemple de compétence : « J’ai tenu la caisse et compté la recette à la fête de mon école. » Écrivez ce que vous avez vraiment fait.</p>
     </section>
     <section>
       <h2>Comment vous présenter</h2>
@@ -70,36 +82,46 @@
       </div>
       <details open>
         <summary>WhatsApp</summary>
-        <p>Bonjour, je m’appelle [nom]. J’ai vu votre offre pour le poste de [poste]. Je suis disponible [jours et horaires]. Puis-je vous envoyer mon CV ici ?</p>
+        <p>Bonjour, je m’appelle [nom]. J’ai vu votre annonce pour le poste de [poste]. J’habite à [quartier] et je peux travailler [jours et horaires]. Puis-je vous envoyer mon CV ici ?</p>
         <button data-copy data-js>Copier le message</button>
       </details>
       <details>
         <summary>Par e-mail</summary>
-        <p><strong>Objet — Candidature au poste de [poste] — [nom]</strong></p>
+        <p><strong>Objet : Candidature au poste de [poste], [nom]</strong></p>
         <p>Bonjour, je souhaite postuler au poste de [poste]. J’ai de l’expérience en [compétence ou activité] et je suis disponible à partir du [date]. Vous trouverez mon CV en pièce jointe. Vous pouvez me joindre au [téléphone]. Cordialement, [nom].</p>
         <button data-copy data-js>Copier le message</button>
       </details>
       <details>
         <summary>Sur place</summary>
-        <p>Bonjour, je m’appelle [nom]. Je cherche un emploi dans le secteur [domaine]. Est-ce que vous recrutez ? À qui puis-je m’adresser pour postuler ?</p>
+        <p>Bonjour, je m’appelle [nom]. Je cherche un poste de [poste]. Est-ce que vous recrutez ? À qui puis-je m’adresser ?</p>
         <button data-copy data-js>Copier le message</button>
       </details>
       </div>
     </section>
     <section>
-      <h2>Que faut-il apporter ?</h2>
-      <p>Apportez un CV imprimé, un stylo et les certificats demandés. Vérifiez l’adresse et le trajet en bus avant de partir.</p>
-      <p>Gardez vos documents originaux. Ne mettez ni numéro de pièce d’identité ni coordonnées bancaires sur votre CV.</p>
+      <h2 id="bring">Que faut-il apporter ?</h2>
+      <ul><li>Votre CV, imprimé et en PDF sur votre téléphone</li><li>Une courte lettre de motivation, si l’annonce en demande une</li><li>Votre pièce d’identité ou passeport, et votre titre de séjour ou autorisation de travail si vous en avez besoin</li><li>Des copies des diplômes, certificats et permis demandés pour le poste</li><li>Le nom et le téléphone d’un ancien employeur, ou d’un professeur qui vous connaît</li></ul>
+      <p>Vérifiez l’adresse et le bus avant de partir, et prenez un stylo. Passez à une heure calme ; pour un restaurant, entre le déjeuner et le dîner. Si la personne qui recrute est absente, demandez son nom et quand revenir.</p>
+      <p>Montrez vos papiers originaux, mais repartez avec. Ne mettez ni numéro de pièce d’identité ni coordonnées bancaires sur votre CV ou dans un premier message.</p></section><section><h2>Reconnaître une arnaque</h2><p>Arrêtez si on vous demande de l’argent, si on veut une photo de votre pièce d’identité ou vos coordonnées bancaires avant de vous avoir rencontré, ou si on refuse de vous donner le nom de l’entreprise.</p><p>Attention aux arnaques : un vrai employeur ne vous demande jamais de payer une candidature, une formation, un uniforme ou un permis de travail avant l’embauche. Si quelqu’un le fait, arrêtez tout et signalez l’annonce.</p>
     </section>
     <div class="row section"><a class="primary" href="../../fr/sint-maarten/jobs/">Sint Maarten</a><a class="primary" href="../../fr/saint-martin/jobs/">Saint-Martin</a></div>
   </article>
 </main>
 <footer>
+  <div class="wrap foot-now">
+    <dl>
+      <div data-js><dt>Heure à Saint-Martin</dt><dd id="island-time">--:--</dd></div>
+      <div data-js><dt>Coucher du soleil</dt><dd id="island-sunset">--:--</dd></div>
+      <div><dt>Offres ouvertes sur l’île</dt><dd>156</dd></div>
+    </dl>
+    <a class="foot-fly" href="../../fr/sint-maarten/#fly" data-js>Survolez l’île vous-même</a>
+  </div>
   <div class="wrap foot">
     <section class="list-job" aria-labelledby="list-job">
-      <h2 id="list-job">Publier une offre ?</h2>
+      <h2 id="list-job">Vous recrutez ?</h2>
+      <a href="../../fr/post/">Publier une offre</a>
       <a href="https://www.instagram.com/mv.lls/" rel="noreferrer"><img src="../../icons/instagram.svg" width="24" height="24" alt="">Écrivez à @mv.lls sur Instagram</a>
-      <a href="mailto:contact@YOUR-DOMAIN">Employeurs : écrivez à contact@YOUR-DOMAIN</a>
+      
     </section>
     <p class="scam"><strong>Je ne fais jamais payer les candidats. Ne payez jamais pour postuler.</strong></p>
     <nav aria-label="Liens du site">
@@ -112,11 +134,17 @@
       </ul>
     </nav>
     <div class="foot-base">
-      <p class="privacy">Pas de compte, aucun suivi. Les offres enregistrées restent sur cet appareil.</p>
-      <p class="credits"><small>Données : INSEE Sirene (Licence Ouverte) et © contributeurs OpenStreetMap (ODbL). Les fiches « Répertorié » n’ont pas encore été vérifiées.</small></p>
-      <p class="made"><small>Créé par Myths</small><small>SXM · TNCM · 18°02′28″N 63°06′32″W</small></p>
+      <p class="privacy">Pas de compte, aucun suivi. Les offres enregistrées restent sur votre appareil.</p>
+      <details class="credits"><summary>Sources et crédits <small>© OpenStreetMap, Overture, INSEE, IGN France, GlobalMedic, Copernicus</small></summary>
+        
+        <p>Données : INSEE Sirene (Licence Ouverte) et © contributeurs OpenStreetMap (ODbL). Les fiches « Répertorié » n’ont pas encore été vérifiées.</p>
+        <p>Musique : « Island Meet and Greet » de <a href="https://incompetech.com/">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, raccourcie en boucle.</p>
+        <p>Données cartographiques © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>, <a href="https://overturemaps.org/">Overture Maps Foundation</a> (bâtiments : Google Open Buildings, Microsoft; lieux : Meta, Microsoft, Foursquare, AllThePlaces). Photos aériennes et hauteurs : © IGN France 2024 (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>) et 2017, © GlobalMedic 2017 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Couleur : données Copernicus Sentinel 2026 modifiées. Le tout modifié.</p>
+      </details>
+      <p class="made"><small>Créé par Myths</small><small>SXM 18°02′28″N 63°06′32″W</small></p>
     </div>
   </div>
+  <div class="foot-strip" aria-hidden="true"><p>SXM Jobs</p><i></i></div>
 </footer>
 </body>
 </html>

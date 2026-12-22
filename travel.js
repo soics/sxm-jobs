@@ -42,5 +42,26 @@
     return two.length ? cheapest(two) : { n: null, routes: [], fare: null, currency: null, verified: false };
   }
 
-  self.SXMJ_TRAVEL = { km, buses };
+  // Real road distance: data/roads/cells.js names the bits of the island a road reaches, data/roads/<district>.js gives
+  // tenths of a km and minutes to each of them. Null until both are loaded, or when no road comes near.
+  let index;
+  function road(from, lat, lon) {
+    const G = self.SXMJ_ROADS, values = G?.[from];
+    if (!values || !G.cells || lat == null || lat === '' || lon == null || lon === '') return null;
+    index ||= new Map(G.cells.at.map(([x, y], i) => [x + ',' + y, i]));
+    const x = Math.round(lon / G.cells.step), y = Math.round(lat / G.cells.step);
+    for (let r = 0; r <= 6; r++) {
+      let best = null;
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const i = index.get((x + dx) + ',' + (y + dy)), d = Math.hypot(dx, dy);
+        if (i != null && (!best || d < best.d)) best = { d, i };
+      }
+      if (best) return { km: values[best.i * 2] / 10 + best.d * G.cells.step * 111, min: values[best.i * 2 + 1] };
+    }
+    return null;
+  }
+  const centre = (id) => { const d = where.get(id); return d && d[3] != null ? [d[3], d[4]] : null; };
+
+  self.SXMJ_TRAVEL = { km, buses, road, centre };
 })();
