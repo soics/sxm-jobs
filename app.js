@@ -208,10 +208,9 @@
   const formatter = new Map();
   function amount(n, currency) {
     if (!currency) return String(n);
-    if (!formatter.has(currency)) formatter.set(currency, new Intl.NumberFormat(locale, {
-      style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: 0
-    }));
-    return formatter.get(currency).format(n);
+    const cents = n % 1 ? 2 : 0, key = currency + cents;
+    if (!formatter.has(key)) formatter.set(key, new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: cents, maximumFractionDigits: cents }));
+    return formatter.get(key).format(n).replace(/^USD\s/, 'US$').replace('USD', 'US$').replace(/^EUR\s/, '€').replace('EUR', '€');
   }
   const count = (kind, n) => text(kind + (n === 1 || (!n && locale.startsWith('fr')) ? '_one' : '_many'), { n: n.toLocaleString(locale) });
   const join = (...parts) => parts.filter(Boolean).join(', ');
@@ -247,7 +246,17 @@
       line.append(node('span', '', 'track'), districts.get(box.dataset.district));
       box.append(line);
     } else box.append(node('p', text('from', { area: districts.get(from) })));
-    box.append(node('p', tripText(trip)), node('small', trip.routes.map(id => routes.get(id)).join(', ')));
+    box.append(node('p', tripText({ ...trip, fare: null })));
+    if (trip.n > 0) {   // each bus with its fare and where to change, then what a working day costs
+      const list = node('ol', '', 'legs'), stop = id => id === 'cul-de-sac' ? 'Bush Road' : districts.get(id), sums = new Map();
+      for (const [route, a, b, fare, currency] of trip.legs) {
+        list.append(node('li', join(text('leg', { route: routes.get(route).match(/^Route \d+/)?.[0] ?? 'Bus', from: stop(a), to: stop(b) }), fare == null ? text('fare_unknown') : amount(fare, currency))));
+        sums.set(currency, fare == null ? NaN : (sums.get(currency) ?? 0) + fare * 2);
+      }
+      box.append(list);
+      if (trip.known) box.append(node('p', text('fare_day', { fare: [...sums].map(([c, n]) => amount(n, c)).join(' + ') }), 'day'));
+      if (sums.has('USD')) box.append(node('p', text('bus_late'), 'meta'));
+    }
     if (box.dataset.to) {
       const start = travel.centre(from), way = node('a', text('directions'), 'map-link');
       way.href = 'https://www.google.com/maps/dir/?api=1&origin=' + start.join(',') + '&destination=' + encodeURIComponent(box.dataset.to);

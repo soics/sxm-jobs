@@ -22,24 +22,31 @@
   const better = (x, y) => { const a = rank(x), b = rank(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
   const cheapest = (list) => list.reduce((best, x) => (best && !better(x, best) ? best : x), null);
 
-  // Buses each way between two districts: n 0 (same district), 1, 2, or null (unknown).
-  function buses(from, to) {
-    if (!from || !to || !where.has(from) || !where.has(to)) return { n: null, routes: [], fare: null, currency: null, verified: false };
-    if (from === to) return { n: 0, routes: [], fare: 0, currency: null, verified: true };
-    const direct = R.routes.filter((r) => on(r, from) && on(r, to))
-      .map((r) => ({ n: 1, routes: [r[0]], fare: r[3], currency: r[4] || null, verified: Boolean(r[5]) }));
-    if (direct.length) return cheapest(direct);
-    const two = [];
-    for (const a of R.routes) {
-      if (!on(a, from)) continue;
-      for (const b of R.routes) {
-        if (a === b || !on(b, to) || !a[2].some((s) => on(b, s))) continue;
-        // never add fares in different currencies
-        const same = a[3] != null && b[3] != null && a[4] === b[4];
-        two.push({ n: 2, routes: [a[0], b[0]], fare: same ? a[3] + b[3] : null, currency: same ? a[4] : null, verified: Boolean(a[5] && b[5]), known: a[3] != null && b[3] != null, cost: (a[3] || 0) + (b[3] || 0) });
-      }
+  // Buses each way between two districts: n 0 (same district), 1 to 3, or null (unknown). Three only when two do not get there.
+  // legs: [route, from, to, fare, currency] each, so the page can say where to change. fare is null when a leg has none or the currencies differ.
+  const none = { n: null, routes: [], legs: [], fare: null, currency: null, verified: false };
+  function trip(from, path, to) {
+    const legs = []; let at = from;
+    for (let i = 0; i < path.length; i++) {
+      const stops = path[i][2], here = stops.indexOf(at), next = path[i + 1];
+      // Change at the first stop on the way that both buses pass.
+      const off = next ? stops.filter((s) => s !== at && on(next, s)).sort((a, b) => Math.abs(stops.indexOf(a) - here) - Math.abs(stops.indexOf(b) - here))[0] : to;
+      if (!off || (next && off === to)) return null;
+      legs.push([path[i][0], at, off, path[i][3], path[i][4] || null]); at = off;
     }
-    return two.length ? cheapest(two) : { n: null, routes: [], fare: null, currency: null, verified: false };
+    const known = path.every((r) => r[3] != null), same = known && path.every((r) => r[4] === path[0][4]), cost = path.reduce((sum, r) => sum + (r[3] || 0), 0);
+    return { n: path.length, routes: path.map((r) => r[0]), legs, fare: same ? cost : null, currency: same ? path[0][4] : null, verified: path.every((r) => r[5]), known, cost };
+  }
+  function buses(from, to) {
+    if (!from || !to || !where.has(from) || !where.has(to)) return none;
+    if (from === to) return { ...none, n: 0, fare: 0, verified: true };
+    let paths = R.routes.filter((r) => on(r, from)).map((r) => [r]);
+    for (let n = 1; n <= 3; n++) {
+      const found = paths.filter((p) => on(p[n - 1], to)).map((p) => trip(from, p, to)).filter(Boolean);
+      if (found.length) return cheapest(found);
+      if (n < 3) paths = paths.flatMap((p) => R.routes.filter((r) => !p.includes(r) && r[2].some((s) => on(p[n - 1], s))).map((r) => [...p, r]));
+    }
+    return none;
   }
 
   // Real road distance: data/roads/cells.js names the bits of the island a road reaches, data/roads/<district>.js gives

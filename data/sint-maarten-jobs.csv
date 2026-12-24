@@ -1,15 +1,15 @@
 title,employer,category,district,pay_per_month_low,pay_per_month_high,currency,pay_as_written,status,posted,apply,source
-Red Coat (passenger service),Delta Air Lines,airport,simpson-bay,,,USD,,open,2026-12-11,linkedin.com/jobs (Delta careers),https://www.linkedin.com/jobs/view/4489817748
-"Agent, Passenger Service",Signature Aviation,airport,simpson-bay,,,USD,,open,2026-12-11,linkedin.com/jobs,https://www.linkedin.com/jobs/view/4496110987
-Ramp Agent,Princess Juliana International Airport (via Placement Network),airport,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/ramp-agent-,https://www.sxm-placement.com/jobs/ramp-agent-
-Aircraft Cleaner,via Placement Network,airport,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/aircraft-cleaner,https://www.sxm-placement.com/jobs/aircraft-cleaner
-Airport Dining Assistant Manager,GCG (airport catering),airport,simpson-bay,,,USD,,old,2025-08,goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Concessions-Manager_JR102095,https://goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Concessions-Manager_JR102095
-Greeter / Customer Agent,via St. Maarten Placement Network,airport,simpson-bay,1500,1500,USD,$1500/mo,closed,2026-12,"St. Maarten Placement Network, +1 721 542 0120 · sxm-placement.com/jobs",sxm-placement.com
-Finance Officer,GCG (via Placement Network),office,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/finance-officer,https://www.sxm-placement.com/jobs/finance-officer
-HR Officer,GCG (via Placement Network),office,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/hr-officer,https://www.sxm-placement.com/jobs/hr-officer
+Red Coat (passenger service),Delta Air Lines,airport,airport,,,USD,,open,2026-12-11,linkedin.com/jobs (Delta careers),https://www.linkedin.com/jobs/view/4489817748
+"Agent, Passenger Service",Signature Aviation,airport,airport,,,USD,,open,2026-12-11,linkedin.com/jobs,https://www.linkedin.com/jobs/view/4496110987
+Ramp Agent,Princess Juliana International Airport (via Placement Network),airport,airport,,,USD,,open,2026,sxm-placement.com/jobs/ramp-agent-,https://www.sxm-placement.com/jobs/ramp-agent-
+Aircraft Cleaner,via Placement Network,airport,airport,,,USD,,open,2026,sxm-placement.com/jobs/aircraft-cleaner,https://www.sxm-placement.com/jobs/aircraft-cleaner
+Airport Dining Assistant Manager,GCG (airport catering),airport,airport,,,USD,,old,2025-08,goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Concessions-Manager_JR102095,https://goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Concessions-Manager_JR102095
+Greeter / Customer Agent,via St. Maarten Placement Network,airport,airport,1500,1500,USD,$1500/mo,closed,2026-12,"St. Maarten Placement Network, +1 721 542 0120 · sxm-placement.com/jobs",sxm-placement.com
+Finance Officer,GCG (via Placement Network),office,airport,,,USD,,open,2026,sxm-placement.com/jobs/finance-officer,https://www.sxm-placement.com/jobs/finance-officer
+HR Officer,GCG (via Placement Network),office,airport,,,USD,,open,2026,sxm-placement.com/jobs/hr-officer,https://www.sxm-placement.com/jobs/hr-officer
 Human Resources Lead,GCG,office,philipsburg,,,USD,,old,2026-01,goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Human-Resources-Lead_JR106059,https://goddardenterprisesltd.wd5.myworkdayjobs.com/GCGGroup/job/GCG_Sint-Maarten_Philipsburg/Human-Resources-Lead_JR106059
-Quality Coordinator,GCG (via Placement Network),office,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/quality-coordinator,https://www.sxm-placement.com/jobs/quality-coordinator
-Collection Officer,via Placement Network,office,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/collection-officer,https://www.sxm-placement.com/jobs/collection-officer
+Quality Coordinator,GCG (via Placement Network),office,airport,,,USD,,open,2026,sxm-placement.com/jobs/quality-coordinator,https://www.sxm-placement.com/jobs/quality-coordinator
+Collection Officer,via Placement Network,office,airport,,,USD,,open,2026,sxm-placement.com/jobs/collection-officer,https://www.sxm-placement.com/jobs/collection-officer
 Financial Assistant,ACQ Caribbean,office,simpson-bay,2500,2500,USD,$2500/mo,open,2026-10,worksxm.com,https://worksxm.com/job/dc953517-9ed4-4d6a-a154-5e156d1dd91e
 Tax Advisor,Taxxa Group,office,philipsburg,,,USD,,open,2026-12-01,linkedin.com/jobs,https://www.linkedin.com/jobs/view/4496726644
 "Manager, AML Compliance and MLRO",RBC,office,philipsburg,,,USD,,closed,2026-12-07,linkedin.com/jobs,https://www.linkedin.com/jobs/view/4499424916
@@ -55,16 +55,16 @@ Server,Pelican Social by JAX,food,pelican-key,,,USD,$7/hr + tips,closed,2026-12,
 Dishwasher,Pelican Social by JAX,food,pelican-key,,,USD,$7/hr,closed,2026-12,worksxm.com,workSXM
 Kitchen Steward / Dishwasher,Smoke BBQ,food,cole-bay,,,USD,$7/hr,closed,2026-12,worksxm.com,workSXM
 Sous chef,Pardon My French @ Hotel de Ville,food,philipsburg,,,USD,to be discussed,closed,2026-12,worksxm.com,workSXM
-Chef de cuisine / commis / chef de partie,The Black Pearl,food,,,,USD,,open,2026-12,worksxm.com,https://worksxm.com/job/1d2a6cf0-f50f-414a-a82c-3463f7fe76e7
+Chef de cuisine / commis / chef de partie,The Black Pearl,food,cole-bay,,,USD,,open,2026-12,worksxm.com,https://worksxm.com/job/1d2a6cf0-f50f-414a-a82c-3463f7fe76e7
 Waiter,Alina,food,maho,,,USD,,open,2026-11,jobs-sxm.com,https://www.jobs-sxm.com/jobs/0ffab228-1e2f-4a4d-be7b-5b0942b118de
-Waitress,via Placement Network,food,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/waitress,https://www.sxm-placement.com/jobs/waitress
-Kitchen Helper,via Placement Network,food,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/kitchen-helper,https://www.sxm-placement.com/jobs/kitchen-helper
-Sushi Chef,via Placement Network,food,simpson-bay,,,USD,,open,2026,sxm-placement.com/jobs/sushi-chef,https://www.sxm-placement.com/jobs/sushi-chef
-Cook,The Boon Beach Bar & Restaurant,food,simpson-bay,,,USD,,open,2026-12-11,theboonbeach@gmail.com,a WhatsApp job group
+Waitress,via Placement Network,food,airport,,,USD,,open,2026,sxm-placement.com/jobs/waitress,https://www.sxm-placement.com/jobs/waitress
+Kitchen Helper,via Placement Network,food,airport,,,USD,,open,2026,sxm-placement.com/jobs/kitchen-helper,https://www.sxm-placement.com/jobs/kitchen-helper
+Sushi Chef,via Placement Network,food,airport,,,USD,,open,2026,sxm-placement.com/jobs/sushi-chef,https://www.sxm-placement.com/jobs/sushi-chef
+Cook,The Boon Beach Bar & Restaurant,food,airport,,,USD,,open,2026-12-11,theboonbeach@gmail.com,a WhatsApp job group
 "Chef/Sous-chef x2, Bartender x2, Waitress x2, Beach boy x2",beach bar (unnamed),food,,,,USD,,open,2026-12-11,WhatsApp +1 721 580-7977,a WhatsApp job group
-Sandwich Artist,Subway,food,,,,USD,,open,2026-12-11,'+1 721 559-1633,a WhatsApp job group
+Sandwich Artist,Subway,food,cul-de-sac,,,USD,,open,2026-12-11,'+1 721 559-1633,a WhatsApp job group
 "Kitchen helper 8am-4pm, 6 days",restaurant in town (unnamed),food,philipsburg,,,USD,,open,2026-12-11,text 588-2509,a WhatsApp job group
-Dishwasher / Waitress,Perle Bleu,food,,,,USD,,open,2026-12-11,laperlebleurestaurant@gmail.com,a WhatsApp job group
+Dishwasher / Waitress,Perle Bleu,food,cole-bay,,,USD,,open,2026-12-11,laperlebleurestaurant@gmail.com,a WhatsApp job group
 Corporate Sales Executive,The Boolchand Group,retail,philipsburg,,,USD,,closed,2026-12,worksxm.com,workSXM
 Supervisor Pandora,The Boolchand Group,retail,philipsburg,,,USD,,closed,2026-12,worksxm.com,workSXM
 Supervisor Crocs,The Boolchand Group,retail,philipsburg,,,USD,,closed,2026-12,worksxm.com,workSXM
@@ -78,7 +78,7 @@ Ranch hand / guest guide,Seaside Ranch,tourism,cay-bay,,,USD,,open,2026-12-12,in
 Tax Manager,Grant Thornton,office,philipsburg,,,USD,,closed,2026-10,grantthornton.sx/careers/vacancies-listing/,grantthornton.sx
 Project Coordinator – Future Roots,St. Maarten Development Fund (SMDF),office,cul-de-sac,,,USD,,closed,2026,smdf.sx/vacancies/ · info@smdf.sx,smdf.sx
 Senior Bookkeeper / Finance Manager,Anykey Sales N.V.,office,philipsburg,,,USD,,open,2026-12,stmaartennews.com/vacancies/,https://stmaartennews.com/vacancies/
-Executive Director,Centrale Bank van Curaçao & Sint Maarten,office,,,,USD,,open,2026-12,CBCS recruitment page,https://stmaartennews.com/vacancies/
+Executive Director,Centrale Bank van Curaçao & Sint Maarten,office,philipsburg,,,USD,,open,2026-12,CBCS recruitment page,https://stmaartennews.com/vacancies/
 Automotive Controller,Trading International Group,office,,,,USD,negotiable,closed,2026-11-16,caribbeanjobs.com,https://www.caribbeanjobs.com/AUTOMOTIVE-CONTROLLER-Job-241832.aspx
 Automotive Aftersales Service Manager,Trading International Group,trades,,,,USD,negotiable,closed,2026-11-17,caribbeanjobs.com,https://www.caribbeanjobs.com/AUTOMOTIVE-AFTERSERVICE-MANAGER-Job-241893.aspx
 Certified Welder / Marine Electrician / Metal Fabricator,FKG Marine Rigging & Fabricating,marine,cole-bay,,,USD,,closed,2026-10-28,caribbeanjobs.com,caribbeanjobs.com
@@ -94,8 +94,8 @@ Bartenders / Servers / Cooks,Seaview Beach Hotel,food,philipsburg,,,USD,,open,20
 Non-Aeronautical Business Manager,Princess Juliana Intl Airport (PJIAE),airport,simpson-bay,,,USD,,closed,2026,sxmairport.com/careers,https://www.sxmairport.com/careers/non-aeronautical-business-manager
 Air Traffic Controller (recruitment drive),Juliana Air Traffic Services,airport,simpson-bay,,,USD,,open,2026,sxmairport.com/careers,https://www.sxmairport.com/careers/ats-recruitment-drive
 Security Officer (next intake),Princess Juliana Intl Airport (PJIAE),airport,simpson-bay,,,USD,,closed,2026-03,career@sxmairport.com,sxmairport.com
-Customer Service Agent,Swissport Sint Maarten,airport,simpson-bay,,,USD,,closed,2026-11,linkedin.com/jobs,LinkedIn
-Cargo Agent,Swissport Sint Maarten,airport,simpson-bay,,,USD,,closed,2026,linkedin.com/jobs,LinkedIn
+Customer Service Agent,Swissport Sint Maarten,airport,airport,,,USD,,closed,2026-11,linkedin.com/jobs,LinkedIn
+Cargo Agent,Swissport Sint Maarten,airport,airport,,,USD,,closed,2026,linkedin.com/jobs,LinkedIn
 Marketing Representative OPC,Hilton Grand Vacations,sales,philipsburg,,,USD,,closed,2026-02,careers.hgv.com,careers.hgv.com
 Senior Marketing Manager,Liberty Caribbean,sales,philipsburg,,,USD,,closed,2026-11,linkedin.com/jobs,LinkedIn
 Assistant Manager Housekeeping,Hilton Grand Vacations – Flamingo Beach Resort,hotel,simpson-bay,,,USD,,closed,2026,careers.hgv.com,jobs.appcast.io
@@ -129,17 +129,17 @@ Data Entry Clerks,Employer not named (NESC job portal),office,,,,USD,,old,2026-0
 Delivery Driver (x2),Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/delivery-driver/
 Delivery Person,Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/delivery-person/
 Destination Coordinator,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/destination-coordinator/
-Diesel Generator Mechanic,Electec N.V.,trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/diesel-generator-mechanic/
+Diesel Generator Mechanic,Electec N.V.,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/diesel-generator-mechanic/
 Dishwasher,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/dishwasher/
 Dishwasher Cleaner,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/dishwasher-cleaner/
 Driver (x3),Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/driver/
-Electrical Product Manager,Electec N.V.,trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/electrical-product-manager/
+Electrical Product Manager,Electec N.V.,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/electrical-product-manager/
 Finance Assistant,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/finance-assistant/
 Finance Officer,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/finance-officer/
 Financial Assistant,Employer not named (NESC job portal),office,,,,USD,,open,2026-10,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/financial-assistant/
 Floor Supervisor,Employer not named (NESC job portal),retail,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/floor-supervisor/
 Front Desk Agent,Employer not named (NESC job portal),hotel,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/front-desk-agent/
-General Mechanic Technician,Island Water World,trades,vineyard,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/general-mechanic-technician-island-water-world/
+General Mechanic Technician,Island Water World,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/general-mechanic-technician-island-water-world/
 Grill Cook,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/grill-cook/
 Head Mechanic,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/head-mechanic/
 Heavy Equipment Operator,Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/heavy-equipment-operator/
@@ -149,7 +149,7 @@ Hotel Maintenance Personnel,Employer not named (NESC job portal),hotel,,,,USD,,o
 Housekeeping Supervisor,Employer not named (NESC job portal),hotel,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/housekeeping-supervisor/
 HR Officer,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/hr-officer/
 HSE/QA/QC Supervisor,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/hse-qa-qc-supervisor/
-Human Resource Assistant,Island Water World,office,vineyard,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/human-resource-assistant-island-water-world/
+Human Resource Assistant,Island Water World,office,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/human-resource-assistant-island-water-world/
 Inventory Control Clerk,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/inventory-control-clerk/
 IT Field Support Technician,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/it-field-support-technician/
 IT Specialist,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/it-specialist/
@@ -161,13 +161,13 @@ Kitchen Helper,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"ap
 Lease Clerks,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/lease-clerks/
 Line Cook (x2),Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/line-cook/
 Maintenance Assistant (x2),Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/maintenance-assistant/
-Maintenance Manager,Boomerang Boat Charters,trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/maintenance-manager/
-Marketing Social Media Assistant,Island Water World,sales,vineyard,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/marketing-social-media-assistant-island-water-world/
+Maintenance Manager,Boomerang Boat Charters,trades,simpson-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/maintenance-manager/
+Marketing Social Media Assistant,Island Water World,sales,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/marketing-social-media-assistant-island-water-world/
 "Construction trades (masons, carpenters, electricians, HVAC, plumbers…)",Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/masons-carpenters-steel-fixers-rebar-workers-concrete-workers-tile-setters-plasterers-painters-drywall-installers-electricians-electrician-assistants-hvac-technicians-hvac-assistants-plumb/
 Office Manager,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/office-manager/
 Operations Coordinator,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/operations-coordinator/
 Operations Officer,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/operations-officer/
-Outboard Mechanic,Island Water World,trades,vineyard,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/outboard-mechanic/
+Outboard Mechanic,Island Water World,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/outboard-mechanic/
 Parts Sales Representative,Employer not named (NESC job portal),sales,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/parts-sales-representative/
 Parts Supervisor,Outdoor World,retail,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/parts-supervisor-for-outdoor-world/
 Payroll Clerk,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/payroll-clerk/
@@ -175,7 +175,7 @@ Prep Cook,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.n
 Production Supervisor,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/production-supervisor/
 Property Caretaker,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/property-caretaker/
 Pump Attendant,Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/pump-attendant/
-Qualified Sail Maker,Ullman Sails St. Maarten,marine,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/qualified-sail-maker-ullmans-sails-st-maarten/
+Qualified Sail Maker,Ullman Sails St. Maarten,marine,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/qualified-sail-maker-ullmans-sails-st-maarten/
 Quality Food Safety Coordinator,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/quality-food-safety-coordinator/
 Receiving Department Off Loader,Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/receiving-department-off-loader/
 Restaurant Cleaner,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/restaurant-cleaner/
@@ -186,8 +186,8 @@ Sales Consultant,Employer not named (NESC job portal),sales,,,,USD,,old,2026-09,
 Sales Rep,Employer not named (NESC job portal),sales,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/sales-rep/
 Sales Representative Shipping Company,Employer not named (NESC job portal),sales,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/sales-representative-shipping-company/
 Senior Finance Officer,Employer not named (NESC job portal),office,,,,USD,,open,2026-11,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/senior-finance-officer/
-Senior Marine Electrician,Electec N.V.,trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/senior-marine-electrician/
-Senior Sales Associate,Island Water World,retail,vineyard,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/senior-sales-associate-island-water-world/
+Senior Marine Electrician,Electec N.V.,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/senior-marine-electrician/
+Senior Sales Associate,Island Water World,retail,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/senior-sales-associate-island-water-world/
 Service Advisor,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/service-advisor/
 Service Technician,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/service-technician/
 Service Technicians,Employer not named (NESC job portal),trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/service-technicians/
@@ -203,7 +203,7 @@ Warehouse Cargo Agent,Employer not named (NESC job portal),transport,,,,USD,,ope
 Warehouse Picker,Employer not named (NESC job portal),transport,,,,USD,,open,2026-11,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/warehouse-picker/
 Warranty Clerks,Employer not named (NESC job portal),office,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/warranty-clerks/
 Wash Bay Attendants,Employer not named (NESC job portal),transport,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/wash-bay-attendants/
-Water Maker Technician,Electec N.V.,trades,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/water-maker-technician/
+Water Maker Technician,Electec N.V.,trades,cole-bay,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/water-maker-technician/
 Youth Leader,Employer not named (NESC job portal),tourism,,,,USD,,open,2026-10,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/youth-leader/
 Clinical Child Psychologist,Mental Health Foundation Sint Maarten,health,cay-hill,,,USD,,open,2026-12-13,www.mhf.sx/vacancies · +1 721 542-1677 · extension 516,https://www.mhf.sx/vacancies
 Kitchen Supervisor,Divi Little Bay Beach Resort,food,little-bay,,,USD,,open,,dlb.jobs@diviresorts.com · +1 721 542 3333 ext. 2300 · walk-ins weekdays,https://www.diviresorts.com/careers.htm
@@ -218,12 +218,12 @@ Receptionist / medical secretary,Zamora Perez Medical Clinic N.V.,health,cole-ba
 "Domestic Worker, nursing home",White & Yellow Cross Care Foundation,cleaning,saint-john-s-estate,1308,1657,USD,"Cg 2,342 to 2,966 gross per month (FWG 15)",closed,2026,wyccf.org/vacancies,https://www.wyccf.org/vacancies/domestic-worker-smh
 "Movement Therapist, Sister Basilia Center",White & Yellow Cross Care Foundation,health,saint-john-s-estate,1017,1265,USD,"Cg 1,821 to 2,264 gross per month (level 3, FWG 35) or Cg 2,029 to 3,004 gross per month (level 4, FWG 40)",open,2026,wyccf.org/vacancies,https://www.wyccf.org/vacancies/movement-therapist-sbc
 "On-call Nursing Aide (LNA), District Nursing",White & Yellow Cross Care Foundation,health,saint-john-s-estate,,,USD,Cg 18.60 to 23.11 gross per hour (FWG 30),closed,2026,wyccf.org/vacancies,https://www.wyccf.org/vacancies/on-call-lna-district-nursing
-IT Application Systems Administrator,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-application-systems-administrator
-IT Application Systems Technician,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-application-systems-technician
-IT Security Compliance Administrator,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-security-compliance-administrator
-IT Network Infrastructure Administrator,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-network-infrastructure-administrator
-IT Network Infrastructure Technician,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-network-infrastructure-technician
-IT Security Compliance Technician,Princess Juliana Intl Airport (PJIAE),it,simpson-bay,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-security-compliance-technician
+IT Application Systems Administrator,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-application-systems-administrator
+IT Application Systems Technician,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-application-systems-technician
+IT Security Compliance Administrator,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-security-compliance-administrator
+IT Network Infrastructure Administrator,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-network-infrastructure-administrator
+IT Network Infrastructure Technician,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-network-infrastructure-technician
+IT Security Compliance Technician,Princess Juliana Intl Airport (PJIAE),it,airport,,,USD,,open,2026-12,sxmairport.com/careers,https://www.sxmairport.com/careers/it-security-compliance-technician
 Bartender,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/bartender-2/
 Waiter / Waitress,Employer not named (NESC job portal),food,,,,USD,,old,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/waiter-waitress-2/
 Busboy,Employer not named (NESC job portal),food,,,,USD,,closed,2026-09,"apply.nesc@sintmaartengov.org · 542-0640 · or visit the Government Administration Building, Pond Island",https://nesc.sx/job/busboy-2/
@@ -236,13 +236,13 @@ Customer Service Agent,Employer not named (NESC job portal),office,,,,USD,,open,
 Body Shop Manager,Real Auto SXM,trades,philipsburg,,,USD,,open,,realautosxm.com/about-us/careers/,https://realautosxm.com/about-us/careers/
 Project Admin Assistant,BOSS Recruitment SXM,office,,,,USD,,open,2026-12-13,https://www.facebook.com/share/1AiFPG4cEy/,a WhatsApp job group
 Chef,restaurant in Cole Bay (unnamed),food,cole-bay,1600,1600,USD,$1600/mo,open,2026-12-14,text +1 721 526-2463,a WhatsApp job group
-Delivery Driver,La Sucriere,transport,pelican-key,,,USD,,open,2026-12-11,recruitment@la-sucriere.com,a WhatsApp job group
+Delivery Driver,La Sucriere,transport,cole-bay,,,USD,,open,2026-12-11,recruitment@la-sucriere.com,a WhatsApp job group
 Technical Specialist (Audi and VW),Motorworld Group,trades,cole-bay,1955,2514,USD,XCG 3500-4500/mo,open,2026-12-16,hr@motorworldgroupsxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-1_OK_BW.jpg
 Electrical Technician,Motorworld Group,trades,cole-bay,2235,3352,USD,XCG 4000-6000/mo,open,2026-12-16,hr@motorworldgroupsxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-2_OK_BW.jpg
 Paint Technician,Motorworld Group,trades,cole-bay,1397,1955,USD,XCG 2500-3500/mo,open,2026-12-16,hr@motorworldgroupsxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-3_OK_BW.jpg
 "Caretaker (housekeeping, cooking and childcare)",Private household,cleaning,,1229,1341,USD,XCG 2200-2400/mo,open,2026-12-16,hr@motorworldgroupsxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-4_OK_BW.jpg
 Domestic Worker,Private household,cleaning,,1117,1117,USD,XCG 2000/mo,open,2026-12-21,labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
-Auto Body Repair Technician (2 positions),Dollar Thrifty St. Maarten,trades,,1676,2235,USD,ANG 3000-4000/mo,open,2026-12-16,hr@dollarthriftysxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-5_OK_BW.jpg
+Auto Body Repair Technician (2 positions),Dollar Thrifty St. Maarten,trades,airport,1676,2235,USD,ANG 3000-4000/mo,open,2026-12-16,hr@dollarthriftysxm.com · labor-affairs@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-22-1-190-5_OK_BW.jpg
 Handyman (2 positions),A & V System,trades,cay-bay,1117,1117,USD,XCG 2000/mo,open,2026-12-18,abelvilorio@gmail.com · +1 721 581-3228 · labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
 "Security Officer, Night Watch",Mark's Place,security,cul-de-sac,1117,1117,USD,XCG 2000/mo,open,2026-12-18,markofier4@gmail.com · +1 721 543-2625 · labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
 Security Officer,Valkyrie B.V.,security,,,,USD,negotiable,open,2026-12-21,apply.nesc@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
@@ -269,14 +269,14 @@ Customer Service Agent,car rental company (unnamed),office,,,,USD,,open,2026-12-
 Admin Assistant with bookkeeping experience,car rental company (unnamed),office,,,,USD,,open,2026-12-21,islandwheelz@gmail.com · WhatsApp +1 721 523-2407,"job ad in The Daily Herald, December 2026"
 Site Supervisor,Liccom Construction Company,construction,,5000,7000,USD,$5000-7000/mo,open,2026-12-17,administration@liccom.net,"job ad in The Daily Herald, December 2026"
 Site Engineer,Liccom Construction Company,construction,,5000,5000,USD,$5000/mo,open,2026-12-17,administration@liccom.net,"job ad in The Daily Herald, December 2026"
-Welder,ICC Cargo (Nichirei Carib Corporation),trades,,,,USD,,open,2026-12-21,robert.heyer@icc-sxm.com · labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
+Welder,ICC Cargo (Nichirei Carib Corporation),trades,point-blanche,,,USD,,open,2026-12-21,robert.heyer@icc-sxm.com · labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
 Grill Chef,Salty Jack,food,,2500,2750,USD,$2500-2750/mo,open,2026-12-15,ronverhaar@hotmail.com · labor-affairs@sintmaartengov.org,"job ad in The Daily Herald, December 2026"
 Architectural Draftsman,Geotec Development,construction,cole-bay,,,USD,,open,2026-12-15,operations@geotec.sx · +1 721 587-2202,"job ad in The Daily Herald, December 2026"
 Security Officers,Hawkeye Security Force,security,,,,USD,,open,2026-12-16,Hawkeyesolutionsxm@gmail.com · +1 721 553-3718,"job ad in The Daily Herald, December 2026"
-Sales Clerk,MNA Auto Parts,sales,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,sales@mnadistributor.com · apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac1_OK_BW.jpg
-Parts Attendant,MNA Auto Parts,retail,cole-bay,1508,2067,USD,XCG 2700-3700/mo,open,2026-12-16,sales@mnadistributor.com · apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac3_OK_BW.jpg
-Office Clerk,MNA Auto Parts,office,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,sales@mnadistributor.com · apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac5_OK_BW.jpg
-Warehouse Attendant,MNA Auto Parts,transport,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,sales@mnadistributor.com · apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac6_OK_BW.jpg
+Sales Clerk,MNA Auto Parts,sales,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac1_OK_BW.jpg
+Parts Attendant,MNA Auto Parts,retail,cole-bay,1508,2067,USD,XCG 2700-3700/mo,open,2026-12-16,apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac3_OK_BW.jpg
+Office Clerk,MNA Auto Parts,office,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac5_OK_BW.jpg
+Warehouse Attendant,MNA Auto Parts,transport,cole-bay,1117,1508,USD,XCG 2000-2700/mo,open,2026-12-16,apply.nesc@sintmaartengov.org,https://www.thedailyherald.sx/images/vacancies/12-23-1-MNA-vac6_OK_BW.jpg
 Runner,West Tech Shipping,transport,philipsburg,,,USD,,open,2026-12-16,careers.westtechshipping.com/runner-5,https://careers.westtechshipping.com/runner-5
 Chef de cuisine (grill),Babacool Beach Restaurant,food,simpson-bay,,,USD,,open,2026-11-28,www.lhotellerie-restauration.fr/emploi/623c3c23/recrutement-cuisine-saint-martin-caraibe/971688ba,https://www.lhotellerie-restauration.fr/emploi/623c3c23/recrutement-cuisine-saint-martin-caraibe/971688ba
 Chef tournant,Babacool Beach Restaurant,food,simpson-bay,,,USD,,open,2026-11-28,www.lhotellerie-restauration.fr/emploi/623c3c23/recrutement-cuisine-saint-martin-caraibe/971688ba,https://www.lhotellerie-restauration.fr/emploi/623c3c23/recrutement-cuisine-saint-martin-caraibe/971688ba
