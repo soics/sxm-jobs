@@ -1,0 +1,4 @@
+tools/.venv/
+tools/visits/
+visits/
+__pycache__/
