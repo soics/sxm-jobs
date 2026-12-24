@@ -994,25 +994,25 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
 [data-view="saved"] #results [data-save][aria-pressed="true"]::before { display:none }
 [data-view="saved"]:has(#results > p:only-child) .saved-hint { display:none }
 .jobs-here .job .where { display:none }   /* the page's own name */
-.at-simpson-bay { --x:39.85; --y:68.86; --when:0.28s }
-.at-airport { --x:32.10; --y:67.78; --when:0.15s }
 .at-marigot { --x:47.93; --y:46.35; --when:0.58s }
-.at-cole-bay { --x:50.62; --y:69.10; --when:0.45s }
+.at-simpson-bay { --x:39.85; --y:68.86; --when:0.28s }
 .at-philipsburg { --x:71.97; --y:80.93; --when:0.83s }
+.at-airport { --x:32.10; --y:67.78; --when:0.15s }
+.at-cole-bay { --x:50.62; --y:69.10; --when:0.45s }
 .at-saint-john-s-estate { --x:60.08; --y:64.64; --when:0.61s }
 .at-little-bay { --x:64.94; --y:81.43; --when:0.72s }
+.at-cay-hill { --x:57.72; --y:77.71; --when:0.59s }
 .at-les-terres-basses { --x:11.54; --y:47.93; --when:0.61s }
 .at-grand-case { --x:65.86; --y:18.56; --when:1.12s }
 .at-baie-nettle { --x:30.53; --y:51.65; --when:0.41s }
-.at-cay-hill { --x:57.72; --y:77.71; --when:0.59s }
+.at-bellevue { --x:46.75; --y:52.97; --when:0.49s }
 .at-cul-de-sac { --x:61.59; --y:74.15; --when:0.64s }
 .at-cupecoy { --x:15.35; --y:58.93; --when:0.46s }
-.at-bellevue { --x:46.75; --y:52.97; --when:0.49s }
 .at-cay-bay { --x:49.38; --y:79.28; --when:0.48s }
 .at-galisbay { --x:49.90; --y:42.05; --when:0.66s }
 .at-hope-estate { --x:77.69; --y:21.87; --when:1.20s }
-.at-concordia { --x:51.35; --y:46.60; --when:0.62s }
 .at-la-savane { --x:60.41; --y:23.19; --when:1.01s }
+.at-concordia { --x:51.35; --y:46.60; --when:0.62s }
 .at-maho { --x:22.05; --y:62.65; --when:0.33s }
 .at-point-blanche { --x:80.71; --y:87.64; --when:1.00s }
 .at-quartier-d-orleans { --x:80.77; --y:43.38; --when:1.03s }
