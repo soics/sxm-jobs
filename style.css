@@ -12,23 +12,21 @@
   --paper:#ffffff; --ink:var(--coal); --muted:#55616a;
   --card:#ffffff; --tint:#f3f5f6; --line:#e2e6e9; --edge:#7b8790;
   --display:Unbounded,DisplayFallback,sans-serif; --body:Geist,BodyFallback,sans-serif;
-  --gap:clamp(1rem,4vw,3rem); --ease:cubic-bezier(.2,.7,.1,1);
+  --wash:.13; --gap:clamp(1rem,4vw,3rem); --ease:cubic-bezier(.2,.7,.1,1);
 }
 [data-side="nl"] { --side:#f26a1b; --link:#b03f05 }
 [data-side="fr"] { --side:#e0256c; --link:#b01350 }
 @media (prefers-color-scheme:dark) {
   :root:not([data-theme="light"]) {
     --paper:#12181c; --ink:var(--white); --muted:#b4bfc6; --palm:#6ad3b0;
-    --card:#1b2328; --tint:#232d33; --line:#2f3a41; --edge:#7f8c95; --board:#1b2328;
-    [data-side="nl"] { --link:#ffab70 }
-    [data-side="fr"] { --link:#ff9dbf }
+    --card:#1b2328; --tint:#232d33; --line:#2f3a41; --edge:#7f8c95; --board:#1b2328; --wash:.3;
+    [data-side] { --link:var(--sun-soft) }
   }
 }
 :root[data-theme="dark"] { color-scheme:dark;
     --paper:#12181c; --ink:var(--white); --muted:#b4bfc6; --palm:#6ad3b0;
-    --card:#1b2328; --tint:#232d33; --line:#2f3a41; --edge:#7f8c95; --board:#1b2328;
-    [data-side="nl"] { --link:#ffab70 }
-    [data-side="fr"] { --link:#ff9dbf }
+    --card:#1b2328; --tint:#232d33; --line:#2f3a41; --edge:#7f8c95; --board:#1b2328; --wash:.3;
+    [data-side] { --link:var(--sun-soft) }
   }
 :root[data-theme="light"] { color-scheme:light }
 * { box-sizing:border-box }
@@ -49,7 +47,7 @@ button:disabled { cursor:default }
 .skip { position:absolute; left:1rem; top:-10rem; background:var(--paper); padding:.5rem }
 .skip:focus { position:fixed; top:1rem; z-index:20 }
 h1,h2,h3,p { margin:0 }
-#status:empty { display:none }
+#status:empty { display:none } #status:focus { outline:0; box-shadow:none }   /* it is read out, not used */
 h1,h2,h3 { text-wrap:balance; line-height:1.1 }
 h1 { font:800 clamp(2.35rem,9.6vw,6.6rem)/.96 var(--display); letter-spacing:-.05em }
 h1 em,.foot h2 em { font-style:normal; color:var(--link) }
@@ -65,11 +63,19 @@ small,.meta,footer { color:var(--muted); font-size:.9375rem }
 .search .primary::after,.destinations a::after { content:""; width:.7em; height:.7em; flex:none; background:currentColor; mask:url(icons/arrow.svg) center/contain no-repeat }
 
 /* Header: the wordmark, and a switch between the two sides under their own flags. */
-header { border-bottom:1px solid var(--line) }
+header { position:relative; border-bottom:1px solid var(--line) }
+/* The runway lights of the footer begin here: a row along the edge, and one flash that runs in towards the page as it opens. */
+header:not(.front)::before,header:not(.front)::after { content:""; position:absolute; z-index:1; inset:auto 0 -4px; height:7px; pointer-events:none; background:radial-gradient(circle,var(--sun) 0 1.2px,transparent 3.2px) center/44px 7px repeat-x }
+header:not(.front)::before { opacity:.55 }
+header:not(.front)::after { background-image:radial-gradient(circle,#fff 0 1.6px,var(--sun) 2px,transparent 3.5px); mask:linear-gradient(90deg,transparent,#000 45%,#000 55%,transparent) 130% 0/22% 100% no-repeat }
+@media (prefers-reduced-motion:no-preference) { header:not(.front)::after { animation:lamps 1.5s .3s cubic-bezier(.3,0,.5,1) both } }
+@keyframes lamps { from { mask-position:-40% 0 } to { mask-position:140% 0 } }
 header a,.tabs a { text-decoration:none; color:inherit; font-weight:650; justify-content:center }
 .mast { min-height:68px; gap:1.4rem }
-/* The music switch: four bars that dance while the steel pan plays and lie flat when it is off. */
-.tune { flex:none; display:flex; align-items:center; justify-content:center; gap:3px; padding:0; border:0; border-radius:999px; background:none; color:inherit; cursor:pointer }
+/* The sound switch of the landing (src/hero/sound.js): four bars, flat when it is off. */
+.tune { flex:none; display:none; align-items:center; justify-content:center; gap:3px; padding:0; border:0; border-radius:999px; background:none; color:inherit; cursor:pointer }
+.flight .tune { display:flex }   /* only where the landing plays */
+.tune,.look { min-width:1.5rem }   /* .row lets its children shrink to nothing */
 .tune i { width:3px; height:18px; border-radius:2px; background:currentColor; transform:scaleY(.3); transition:transform 300ms var(--ease) }
 .tune[aria-pressed="true"] i { background:var(--sun) }
 .tune[aria-pressed="true"] i:nth-child(1) { transform:scaleY(.45) }
@@ -94,7 +100,7 @@ header a,.tabs a { text-decoration:none; color:inherit; font-weight:650; justify
 .lang [aria-current]::after { content:""; width:.38rem; height:.75rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
 #saved-n { color:var(--coal); background:var(--sun); min-width:1.6rem; text-align:center; border-radius:999px; font:600 .875rem/1.65 var(--body) }
 .sides .wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:.25rem; padding:.25rem; background:var(--tint); border-radius:14px }
-.sides a { display:grid; grid-template-columns:auto auto; justify-content:center; align-items:center; column-gap:.65rem; line-height:1.15; padding:.3rem .5rem; border-radius:11px; font-weight:600; color:var(--muted) }
+.sides a { display:grid; grid-template-columns:auto auto; place-content:center; align-items:center; gap:.1rem .65rem; line-height:1.15; padding:.3rem .5rem; border-radius:11px; font-weight:600; color:var(--muted) }
 .sides img { grid-row:1 / span 2; width:1.75rem; height:auto; border-radius:3px; box-shadow:0 0 0 1px rgb(0 0 0 / .14); opacity:.75 }
 .sides small { color:var(--muted); font-size:.75rem; font-weight:500; line-height:1.2 }
 .sides a:hover { color:var(--ink) }
@@ -102,7 +108,6 @@ header a,.tabs a { text-decoration:none; color:inherit; font-weight:650; justify
 .sides [aria-current] img,.sides .wrap:not(:has([aria-current])) img { opacity:1 }
 .sides .wrap:not(:has([aria-current])) a { color:var(--ink) }
 @media (min-width:68.75em) {
-  header { position:relative }
   .sides { position:absolute; left:50%; top:0; bottom:0; transform:translateX(-50%); width:25rem; display:flex; align-items:center }
   .sides .wrap { width:100% }
 }
@@ -112,7 +117,7 @@ header a,.tabs a { text-decoration:none; color:inherit; font-weight:650; justify
   .sides { padding-bottom:.6rem }
 }
 @media (max-width:440px) {
-  .mast { font-size:.875rem; gap:.5rem }
+  .mast { font-size:.875rem; gap:.4rem }
   .mast .brand { flex:none; font-size:1.05rem }
   .mast > a:not(.brand) { flex:none; gap:.25rem }
   .lang summary { gap:.3rem }
@@ -138,7 +143,7 @@ header a,.tabs a { text-decoration:none; color:inherit; font-weight:650; justify
 .search button { flex:none; min-height:48px }
 @media (max-width:440px) {
   .search input::placeholder { font-size:.9375rem }
-  :lang(ht) .search button { padding-inline:.75rem }
+  :lang(ht) .search button,:lang(fr) .search button { padding-inline:.75rem }
 }
 summary { padding:.8rem 0; font-weight:700 }
 .filters { border-bottom:1px solid var(--line) }
@@ -152,7 +157,7 @@ label select,label input { font-weight:400 }
 .toolbar { margin:1.1rem 0 .6rem }
 .toolbar select { width:auto; max-width:100% }
 .toolbar #status { font:700 1.05rem/1.3 var(--body) }
-#results:focus,#status:focus { scroll-margin-top:4rem }
+#results,#status { scroll-margin-top:5rem }
 .applied { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.65rem }
 .applied > span { display:flex; align-items:center; gap:.4rem; max-width:100%; padding-left:.85rem; background:var(--tint); border-radius:999px; font-weight:600 }
 .applied button { color:var(--link); font-size:1.3rem; justify-content:center; padding:0; background:transparent; border:0 }
@@ -216,10 +221,12 @@ label select,label input { font-weight:400 }
 [data-save][aria-pressed="true"]::before { mask-image:url(icons/check.svg) }
 button:not(.primary,.fly-open,.sound,[aria-pressed="true"]):hover { background:var(--tint) }
 @media (max-width:760px) {
-  .job { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"title title save" "where where save" "facts facts facts" "pay pay pay" "travel travel travel" "badge date date"; gap:.15rem .9rem; padding:.95rem 0 }
+  .job { grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"title title save" "where where save" "facts facts facts" "pay pay pay" "travel travel travel" "badge date date"; gap:.15rem .9rem; padding:.95rem 0 }
   .job .pay { text-align:left }
+  .stub { flex-wrap:nowrap }   /* a long badge takes a second line, the date never */
   .job .facts { gap:.1rem 1rem }
   .actions .badge { justify-self:start }
+  .job .badge { white-space:nowrap }
   body:not([data-view="saved"]) .actions [data-save] { padding:0; width:2.9rem; height:2.9rem; justify-content:center; font-size:0; align-self:start }
 }
 
@@ -291,8 +298,20 @@ button:not(.primary,.fly-open,.sound,[aria-pressed="true"]):hover { background:v
   html:has(.gate:not([hidden])) { scroll-padding-top:5rem }
 }
 
+/* The light over St. Martin at this hour (theme.js), thin enough for every word on it: over the top of the page, from where the sun stands,
+   and in the footer above the far end of the runway. Without a script the page keeps its plain dark. */
+@media screen and (forced-colors:none) {
+  .script body::before { content:""; position:absolute; z-index:-1; inset:0 0 auto; height:clamp(14rem,40vw,24rem); pointer-events:none;
+    background:linear-gradient(rgb(var(--day) / calc(var(--wash) * .5)),transparent),radial-gradient(80% 100% at var(--sun-x) 0,rgb(var(--low) / calc(var(--wash) * .5)),transparent) }
+  .script header:not(.front)::before { opacity:calc(.35 + .5 * var(--dark)) }   /* the runway lights come up as it gets dark */
+}
+
 /* Footer: the island right now, the ways out, and the runway with the name on it. */
-footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); overflow:hidden; --muted:var(--board-muted); --link:var(--white); --ink:var(--white) }
+footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); overflow:hidden; --muted:var(--board-muted); --link:var(--white); --ink:var(--white); --strip:clamp(9rem,31vw,29rem) }
+.script footer { background:   /* dark ground under the horizon, the sun's own place on it, the sky */
+  linear-gradient(transparent calc(100% - var(--strip) - 1.4rem),var(--night) calc(100% - var(--strip) * .97)),
+  radial-gradient(60% 16rem at var(--sun-x) calc(100% - var(--strip) - 1rem),rgb(var(--low) / .14),transparent),
+  linear-gradient(rgb(var(--day) / .2),rgb(var(--day) / .1) calc(100% - var(--strip) - 16rem),rgb(var(--low) / .15) calc(100% - var(--strip) - 1rem)),var(--night) }
 /* The island right now: its clock, tonight's sunset, and how many jobs are open. */
 .foot-now { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem 2rem; padding-block:1.1rem; border-bottom:1px solid var(--board-line) }
 .foot-now dl { display:flex; flex-wrap:wrap; gap:.75rem clamp(1.5rem,5vw,4rem); margin:0 }
@@ -301,7 +320,7 @@ footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); o
 .foot-fly { display:inline-flex; align-items:center; min-height:3rem; padding:.7rem 1.4rem; border-radius:999px; background:var(--sun); color:var(--coal); font-weight:700; text-decoration:none; transition:background .2s }
 .foot-fly:hover { background:var(--sun-soft); color:var(--coal) }
 /* The name painted on the threshold, seen from short final. */
-.foot-strip { position:relative; height:clamp(9rem,31vw,29rem); margin-top:1.5rem; perspective:clamp(18rem,52vw,48rem); perspective-origin:50% -20%; overflow:hidden; user-select:none; content-visibility:auto }
+.foot-strip { position:relative; height:var(--strip); margin-top:1.5rem; perspective:clamp(18rem,52vw,48rem); perspective-origin:50% -20%; overflow:hidden; user-select:none; content-visibility:auto }
 .foot-strip p { position:relative; height:100%; margin:0; display:grid; place-items:start center; transform:rotateX(38deg); transform-origin:50% 100%;
   color:#e9efec; font:800 clamp(2.7rem,14vw,14rem)/1.4 var(--display); letter-spacing:-.022em; white-space:nowrap;
   background:linear-gradient(var(--night),transparent 43%),
@@ -359,8 +378,8 @@ html:not(.script) [data-js] { visibility:hidden }
     .primary:hover { background-position:-60% 0; transform:translateY(-2px); box-shadow:0 10px 18px -10px rgb(0 0 0 / .45) }
     .search .primary::after,.entry h3 a svg,.destinations a::after { transition:transform 200ms var(--ease) }
     .search .primary:hover::after,.destinations a:hover::after { transform:translate(2px,-2px) }
-    .entry { background:linear-gradient(90deg,var(--tint),transparent 85%) no-repeat 0 0 / 0 100%; transition:background-size 320ms var(--ease),padding-left 240ms var(--ease) }
-    .entry:hover { background-size:100% 100%; padding-left:.9rem }
+    .entry { background:linear-gradient(90deg,var(--tint),transparent 85%) no-repeat 0 0 / 0 100%; transition:background-size 320ms var(--ease),border-color 200ms,box-shadow 200ms var(--ease),translate 200ms var(--ease) }
+    .entry:hover { background-size:100% 100% }
   }
   .primary:active,button:active { transform:translateY(1px) scale(.985) }
   .mast a:not(.lang a,.brand) { position:relative }
@@ -379,13 +398,67 @@ table { font-variant-numeric:tabular-nums }
 @media (prefers-reduced-motion:no-preference) {
   .board a { transition:translate 180ms var(--ease) }
   .board a:is(:hover,:focus-visible) { translate:8px 0 }
-  .board a:is(:hover,:focus-visible) img { transform:perspective(200px) rotateY(-22deg) scale(1.12) }
-  .board img { transition:transform 220ms var(--ease) }
   @supports (animation-timeline:view()) {
     .board a { animation:swing linear both; animation-timeline:view(); animation-range:entry 0% entry 100%; transform-origin:50% 0 }
   }
 }
+/* Every kind of work moves in its own way, once, when it is pointed at, reached by key or pressed. */
+@media (prefers-reduced-motion:no-preference) {
+  :is(.board a,.house):is(:hover,:focus-visible,:active) img { animation:var(--act,nod) 640ms var(--ease) }
+  img[src$="/plane.svg"] { --act:take-off } img[src$="/truck.svg"] { --act:drive } img[src$="/waves.svg"] { --act:swell }
+  img[src$="/scissors.svg"] { --act:snip } img[src$="/wrench.svg"] { --act:tighten } img[src$="/heart-pulse.svg"] { --act:beat }
+  img[src$="/megaphone.svg"] { --act:shout } img[src$="/hard-hat.svg"] { --act:tip } img[src$="/graduation-cap.svg"] { --act:toss }
+  img[src$="/shopping-bag.svg"] { --act:dangle; transform-origin:50% 12% } img[src$="/spray-can.svg"] { --act:shake } img[src$="/utensils.svg"] { --act:clink }
+  img[src$="/bed-double.svg"] { --act:lie-down; transform-origin:50% 85% } img[src$="/landmark.svg"] { --act:rise; transform-origin:50% 88% } img[src$="/shield.svg"] { --act:block }
+  img[src$="/ticket.svg"] { --act:turn-over } img[src$="/monitor.svg"] { --act:switch-on } img[src$="/briefcase.svg"] { --act:pick-up; transform-origin:50% 20% } img[src$="/circle-ellipsis.svg"] { --act:roll }
+}
+@keyframes nod { 40% { transform:scale(1.12) } }
+@keyframes take-off { 45% { transform:translate(38%,-38%) scale(.8); opacity:0 } 46% { transform:translate(-34%,34%) scale(.8); opacity:0 } }
+@keyframes drive { 35% { transform:translateX(-7%) rotate(-3deg) } 65% { transform:translateX(16%) } }
+@keyframes swell { 25% { transform:translate(-7%,-6%) } 50% { transform:translate(0,5%) } 75% { transform:translate(7%,-4%) } }
+@keyframes snip { 20%,60% { transform:scaleY(.62) } 40%,80% { transform:scaleY(1.06) } }
+@keyframes tighten { 30% { transform:rotate(-28deg) } 70% { transform:rotate(24deg) } }
+@keyframes beat { 15%,50% { transform:scale(1.2) } 32% { transform:scale(.96) } }
+@keyframes shout { 20%,60% { transform:rotate(-12deg) scale(1.12) } 40%,80% { transform:rotate(-4deg) } }
+@keyframes tip { 45% { transform:translateY(-14%) rotate(-14deg) } }
+@keyframes toss { 45% { transform:translateY(-26%) rotate(16deg) } 80% { transform:translateY(4%) } }
+@keyframes dangle { 25% { transform:rotate(14deg) } 55% { transform:rotate(-10deg) } 80% { transform:rotate(5deg) } }
+@keyframes shake { 15%,45%,75% { transform:rotate(-10deg) translateY(-5%) } 30%,60%,90% { transform:rotate(8deg) } }
+@keyframes clink { 30% { transform:rotate(-16deg) } 50% { transform:rotate(9deg) } 65% { transform:rotate(-5deg) } }
+@keyframes lie-down { 45% { transform:scale(1.07,.76) } }
+@keyframes rise { from { transform:scaleY(.35) } 60% { transform:scaleY(1.08) } }
+@keyframes block { 30% { transform:scale(1.2) } 50%,70% { transform:scale(1.2) translateX(3%) } 60% { transform:scale(1.2) translateX(-3%) } }
+@keyframes turn-over { from { transform:perspective(8rem) rotateY(-180deg) } }
+@keyframes switch-on { from { transform:scale(1,.06) } 40% { transform:scale(1.06,.06) } }
+@keyframes pick-up { 40% { transform:translateY(-14%) rotate(-7deg) } 70% { transform:translateY(-8%) rotate(5deg) } }
+@keyframes roll { from { transform:rotate(-180deg) } }
 @keyframes swing { from { transform:perspective(800px) rotateX(-50deg) translateY(18px) } }
+/* The frame of the page answers too: by moving what is already there, never the words around it. */
+@media (prefers-reduced-motion:no-preference) {
+  header::before,.look::before,.lang summary::before,.lang summary::after,.back::before,[data-save]::before,.applied button,.credits summary::before,.foot-fly,.search,select,.tabs a { transition:transform 320ms var(--ease),opacity 320ms,border-color 200ms,background-color 200ms }
+  header:has(.brand:is(:hover,:focus-visible))::before { opacity:1 !important }   /* the runway lights come up for the way home */
+  .look:is(:hover,:focus-visible)::before { transform:rotate(60deg) }
+  :root[data-theme="light"] .look:is(:hover,:focus-visible)::before { transform:rotate(-22deg) }
+  .lang summary:is(:hover,:focus-visible)::before,.lang [open] summary::before { transform:rotateY(180deg) }   /* half a turn of the globe */
+  .lang summary:hover::after { transform:translateY(2px) rotate(45deg) } .lang [open] summary:hover::after { transform:rotate(225deg) }
+  .lang [open] ul { animation:lower 200ms var(--ease); transform-origin:50% 0 }
+  .sides a:is(:hover,:focus-visible) img { animation:flutter 700ms ease-in-out; transform-origin:0 50% }
+  :is(.search,select):hover { border-color:var(--side) } .tabs a:not([aria-current]):is(:hover,:focus-visible) { border-color:var(--edge) }
+  .mini[open] .board { animation:unfold 180ms var(--ease) }
+  .back:is(:hover,:focus-visible)::before { transform:translateX(-4px) rotate(45deg) }
+  [data-save]:is(:hover,:focus-visible)::before { transform:translateY(3px) }   /* the ribbon slips into the page */
+  .applied button:is(:hover,:focus-visible) { transform:rotate(90deg) }
+  .credits summary:is(:hover,:focus-visible)::before { transform:rotate(90deg) } .credits[open] summary:is(:hover,:focus-visible)::before { transform:rotate(180deg) }
+  .foot-fly:is(:hover,:focus-visible) { transform:translate(3px,-4px) rotate(-3deg) }   /* nose up */
+  .foot a:is(:hover,:focus-visible) img { animation:focus 520ms var(--ease) }
+  .foot-links a { background:repeating-linear-gradient(90deg,var(--sun) 0 1.1rem,transparent 1.1rem 1.7rem) 0 100% / 0 2px no-repeat; transition:background-size 420ms var(--ease),color 200ms }
+  .foot-links a:is(:hover,:focus-visible) { background-size:100% 2px }   /* the centreline, painted as you go */
+  #results .entry:has(h3 a:active) { translate:0 2px; box-shadow:0 1px 0 var(--line) }
+  @media (hover:hover) { #results .entry:hover { translate:0 -2px; box-shadow:0 5px 0 var(--line),0 14px 22px -16px rgb(0 0 0 / .55) } #results .entry:hover::after { content:""; position:absolute; inset:100% 0 -4px } }   /* the gap it leaves still counts as the card */
+}
+@keyframes lower { from { transform:perspective(40rem) rotateX(-55deg); opacity:.2 } }
+@keyframes flutter { 25% { transform:perspective(6rem) rotateY(24deg) skewY(-3deg) } 50% { transform:perspective(6rem) rotateY(-16deg) skewY(3deg) } 75% { transform:perspective(6rem) rotateY(9deg) } }
+@keyframes focus { 30% { transform:scale(.82) } 60% { transform:scale(1.14) } }
 /* Reserve the static list during expiry checks. Reveal it even if the script fails. */
 @media (scripting:enabled) {
   html:not(.js) #results .entry:has([data-closes]),
@@ -399,6 +472,7 @@ table { font-variant-numeric:tabular-nums }
 /* The 404 game sits below the helpful links. */
 .game { margin-top:3rem; border-top:2px solid var(--ink); padding-top:1.5rem }
 .game canvas { display:block; width:100%; height:auto; margin-block:.85rem }
+.game .row .row { margin:0 }
 .game [data-hold] { min-width:44px; min-height:44px; padding-inline:.7rem; font:600 1.1rem/1 var(--body); touch-action:none }
 
 /* Home: the poster headline, a departure-board count, the pill search. */
@@ -427,6 +501,7 @@ h2.section { margin:clamp(2rem,5vw,3.25rem) 0 1rem; font-size:clamp(1.35rem,3vw,
 .cine.cine-on .cine-stage, .flight .cine-stage { position:sticky; top:0 }
 .poster, .cine canvas { position:absolute; inset:0; width:100%; height:100% }
 .poster img { width:100%; height:100%; object-fit:cover }
+html:not(.dusk) .by-night, .dusk .by-day { display:none }
 /* On a phone the address bar slides away while scrolling. The stage is as tall as the window without it, so no strip opens below. */
 @media (pointer:coarse) {
   .cine.cine-on .cine-stage { min-height:max(24rem,100lvh) }
@@ -437,33 +512,52 @@ h2.section { margin:clamp(2rem,5vw,3.25rem) 0 1rem; font-size:clamp(1.35rem,3vw,
 }
 .cine canvas { opacity:0; transition:opacity .35s var(--ease) }
 .cine.live canvas { opacity:1 }
-.flight .cine canvas { transition:none }   /* the window already shows this very picture */
 .cine-stage.bare::after { display:none }
 .cine-stage::after { content:""; position:absolute; inset:0; background:linear-gradient(to top, rgb(8 22 30 / .88), rgb(8 22 30 / .52) 32%, transparent 63%); pointer-events:none; transition:opacity .5s var(--ease) }
-/* While the island loads, the visitor sits at a cabin window of the aircraft and sees its wing (a still of the scene, made by
-   tools/hero/window.mjs). The headline and the search lie on the cabin wall and work from the start. src/hero/main.js lifts the
-   blind; once the scene is live the camera glides out through the window (leaveCabin in scene.js) and turns to that aircraft. */
-.shade { --at-x:82%; --at-y:43%; --u:.8vmax; position:absolute; inset:0; z-index:1; display:none; overflow:hidden; pointer-events:none }
-.flight .shade { display:block; animation:shade-late .5s 25s forwards }  /* never in the way for good, whatever fails */
-.shade > * { position:absolute; left:var(--at-x); top:var(--at-y) }
-.shade img { width:calc(200 * var(--u)); max-width:none; height:calc(200 * var(--u)); margin:calc(-100 * var(--u)); box-shadow:0 0 0 100vmax #0f1519; will-change:transform,opacity }
-/* The pane carries the wall as a shadow, so the window is there before the picture of the cabin has arrived. */
-.shade-pane { width:calc(27 * var(--u)); height:calc(35.4 * var(--u)); margin:calc(-17.7 * var(--u)) calc(-13.5 * var(--u)); border-radius:calc(10 * var(--u)); overflow:hidden; box-shadow:0 0 0 200vmax #0f1519; background:#8fb4cd url(poster/window-sxm.webp) center/cover }
-[data-airport="sfg"] .shade-pane { background-image:url(poster/window-sfg.webp) }
-.shade-blind { display:block; height:100%; border-bottom:calc(.9 * var(--u)) solid #aeb6ba; transition:transform .7s cubic-bezier(.3,0,.3,1); will-change:transform;
-  background:linear-gradient(90deg,rgb(0 0 0 / .22),transparent 22% 78%,rgb(0 0 0 / .22)),repeating-linear-gradient(#0000 0 1.2vmax,rgb(0 0 0 / .13) 1.2vmax 1.3vmax,rgb(255 255 255 / .2) 1.3vmax 1.4vmax),#c9cfd2 }
-.shade p { width:20rem; margin:calc(24.5 * var(--u)) 0 0 -10rem; color:var(--white); font-weight:600; text-align:center }
-.shade b { display:inline-block; min-width:3.2ch; color:var(--sun); font-variant-numeric:tabular-nums }
-.shade.gone { visibility:hidden; opacity:0; transition:opacity .5s,visibility 0s .5s }
-.live .shade { animation:shade-off 1.3s forwards }
-.live .shade-pane { visibility:hidden }
-.live .shade img { animation:fly-out 1.25s cubic-bezier(.6,0,.75,.5) forwards }
-.live .shade p { opacity:0; transition:opacity .2s }
-@keyframes shade-late { to { visibility:hidden; opacity:0 } }
-@keyframes shade-off { 99% { visibility:visible } to { visibility:hidden } }
-@keyframes fly-out { 55% { opacity:1 } to { transform:scale(7.5); opacity:0 } }
-@media (min-width:1200px) { .shade { --at-x:86.5%; --u:.66vmax } }   /* clear of the headline */
-@media (orientation:portrait) { .shade { --at-x:50%; --at-y:17svh; --u:.68svh } }
+/* While the island loads: a sea chart at night, seen from the approach (loading() in build.py, src/hero/main.js). Only transform and opacity
+   move: those run beside the page's own thread, which is busy building the island. */
+.loader { position:fixed; inset:0; z-index:90; display:none; overflow:hidden; background:var(--night); color:var(--white) }
+.loading .loader, .arrived .loader { display:block }
+.loader-copy { transition:opacity .16s } .arrived .loader-copy { opacity:0 }
+.arrived .loader { opacity:0; visibility:hidden; transition:opacity .55s .2s ease-in,visibility 0s .75s }
+.loading { overflow:hidden; scrollbar-gutter:stable }
+.loader::before { content:""; position:absolute; z-index:1; inset:0; background:linear-gradient(to top,var(--night) 14%,transparent 50%),linear-gradient(to bottom,var(--night),transparent 26%) }   /* the chart fades into haze at the top and under the words */
+/* The far end of the runway (--to, on the chart) stands at --at of the screen, whatever its size; everything turns and grows round it.
+   --from and --on: where the approach begins and the near end of the runway (data/outline.json; the page allows no style attributes). */
+.loader { --at-x:37%; --at-y:49%; --to-x:30.6%; --to-y:68.3%; --from:1.4cqw,74.6cqh; --on:19.2cqw,70.7cqh }
+.loader.sfg { --at-x:63%; --at-y:25%; --to-x:60.8%; --to-y:23.3%; --from:35.3cqw,12cqh; --on:55cqw,20.7cqh }
+.loader-map { position:absolute; left:var(--at-x); top:var(--at-y); width:max(112vh,min(92vw,84rem)); aspect-ratio:496/344; translate:calc(-1 * var(--to-x)) calc(-1 * var(--to-y)); transform:perspective(70rem) rotateX(46deg); transform-origin:var(--to-x) var(--to-y); animation:chart 1.1s var(--ease) backwards }
+/* What moves lies on a sheet of its own, in small pieces: the chart below is then one flat picture that the graphics chip need not mix again for every frame. */
+.loader-air { container-type:size; transform-style:preserve-3d }
+.arrived .loader-map { transform:perspective(70rem) rotateX(24deg) scale(3.2); transition:transform .8s cubic-bezier(.55,0,.8,.4) }
+@keyframes chart { from { opacity:0; transform:perspective(70rem) rotateX(58deg) scale(.9) } }
+.loader-map > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:none; stroke-linejoin:round; stroke-linecap:round }
+.loader .line { stroke:#1f2d34 } .loader .sea { stroke:var(--night) }
+.loader .land { fill:url(#land); stroke:#8b9aa1; stroke-width:1 }
+.loader .town { stroke:#ffd98a; stroke-width:1.5; opacity:0; will-change:opacity; transition:opacity .7s linear }
+.loader .town.lit { opacity:1 } .loader .halo { stroke-width:4.6; stroke-opacity:.12 }
+.loader .way { stroke:#71808a; stroke-width:.9; stroke-dasharray:.1 6 }
+.loader .strip { stroke:var(--white); stroke-width:2.6; stroke-linecap:butt }
+/* The lights that flash one after the other toward the runway, as they do there. */
+.loader-lead { position:absolute; left:0; top:0; width:.42rem; aspect-ratio:1; margin:-.21rem; border-radius:50%; background:var(--sun); animation:lead .9s steps(9) infinite }
+@keyframes lead { from { transform:translate(var(--from)) } to { transform:translate(var(--on)) } }
+.loader-jet { position:absolute; left:0; top:0; transform-style:preserve-3d; transition:transform .7s linear; will-change:transform }
+.loader-jet:not([style]) { visibility:hidden }   /* until src/hero/main.js puts it out over the sea */
+.loader-jet svg { position:absolute; left:0; top:0; width:clamp(2.6rem,7.4vmin,4.6rem); height:auto; translate:-50% -50%; transform:translateZ(2.2rem) }
+.loader-jet i { position:absolute; left:0; top:0; width:clamp(1.9rem,5.4vmin,3.4rem); aspect-ratio:1; translate:-50% -50%; background:radial-gradient(closest-side,rgb(0 0 0 / .62),transparent) }   /* its shadow on the sea */
+.loader .wing { fill:#cfd6da } .loader .body { fill:#fff } .loader .tail { fill:#e2512b }
+.loader-copy { position:absolute; z-index:2; inset:auto 0 0; display:grid; grid-template-columns:1fr auto; align-items:end; gap:.9rem 1.5rem; padding-bottom:max(clamp(1.6rem,6svh,4rem),env(safe-area-inset-bottom)) }
+.loader-copy p { margin:0 }
+.loader-copy p:first-child { font:800 clamp(1.7rem,min(6.6vw,8svh),4rem)/1.08 var(--display); letter-spacing:-.045em; max-width:13ch; text-wrap:balance }
+.loader-copy b { font:800 clamp(1.7rem,min(6.6vw,8svh),4rem)/1.02 var(--display); letter-spacing:-.045em; color:var(--sun); font-variant-numeric:tabular-nums; justify-self:end }
+.loader-bar { grid-column:1/-1; height:3px; border-radius:3px; background:#2b363c; overflow:hidden }
+.loader-bar i { display:block; height:100%; border-radius:3px; background:var(--sun); transform:translateX(-100%); transition:transform .7s linear }
+.loader-jobs { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1.1rem; color:#b4bfc6 } .loader-jobs a { display:inline-flex; align-items:center; min-height:48px }
+.loader-copy .late { grid-column:1/-1; min-height:3em; max-width:46ch; color:#b4bfc6; visibility:hidden; animation:late 0s 9s forwards }   /* its place is kept, so nothing jumps */
+@keyframes late { to { visibility:visible } }
+@media (min-width:52rem) { .loader-copy .late { grid-column:2; grid-row:3; text-align:right; min-height:0 } }
+@media (max-width:42rem) { .loader-jobs { grid-column:1/-1; flex-direction:column-reverse; align-items:stretch } .loader { --at-x:77%; --at-y:42% } .loader.sfg { --at-x:72%; --at-y:26% } }
+@media (prefers-reduced-motion:reduce) { .loader-map, .loader-lead { animation:none } .arrived .loader-map { transform:perspective(70rem) rotateX(46deg) } }
 .cine.docked .cine-stage::after { opacity:.6 }  /* the headline is gone: let the island through */
 .cine-copy { position:relative; z-index:1; padding-block:1rem clamp(6rem,14svh,10rem); color:var(--white); --link:var(--white); --ink:var(--coal) }
 .cine-copy h1 em { color:inherit }
@@ -493,6 +587,20 @@ h2.section { margin:clamp(2rem,5vw,3.25rem) 0 1rem; font-size:clamp(1.35rem,3vw,
   .cine-stage { padding-top:10rem }
   .cine-copy h1 { font-size:2rem }
 }
+/* A phone held sideways: all of it fits below the header, on a shade that also comes from the left, because an aircraft may stand behind the words. */
+@media (max-height:30rem) {
+  .cine-stage { min-height:100svh; padding-top:0 }
+  .cine.cine-on .cine-stage { min-height:100lvh }
+  .cine-stage::after { background:linear-gradient(90deg,rgb(8 22 30 / .8),rgb(8 22 30 / .62) 62%,transparent),linear-gradient(to top,rgb(8 22 30 / .7),transparent 63%) }
+  .cine-copy { --below:4.6rem; display:grid; grid-template-columns:auto 1fr; align-items:center; gap:0 1.2rem; padding-block:0 var(--below); transition:transform .45s var(--ease) }
+  .cine-copy > :not(.destinations,.fly-open) { grid-column:1/-1 }
+  .cine-copy h1,.cine-copy h1:lang(fr) { max-width:none; margin-bottom:.35rem; font-size:min(2rem,4.6vw) }
+  .cine-count { margin-bottom:.5rem }
+  .cine-copy :is(.destinations,.fly-open) { margin-top:.4rem }
+  .fly-open { justify-self:start }
+  .cine.docked .cine-copy { transform:translateY(calc(var(--below) - 1rem)) }   /* the header is gone: down, out of the aircraft's way */
+}
+@media (max-height:30rem) and (max-width:51.99rem) { .cine-copy { --below:8.5rem } }   /* the header has two rows here */
 
 /* Keep the role and its actions together on a narrow screen. */
 .wrap.listing > .mini { margin:0 }
@@ -505,9 +613,14 @@ h2.section { margin:clamp(2rem,5vw,3.25rem) 0 1rem; font-size:clamp(1.35rem,3vw,
 .toolbar [role=status] { flex:1 1 8rem }
 .toolbar select { padding-inline:.4rem }
 .filters summary { padding:.65rem 0 }
+/* The same small arrow as the language menu, in place of the browser's triangle. */
+:is(.mini,.filters) > summary { display:flex; align-items:center; gap:.65rem; list-style:none } :is(.mini,.filters) > summary::-webkit-details-marker { display:none }
+:is(.mini,.filters) > summary::after { content:""; width:.45rem; height:.45rem; margin-top:-.25rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
+:is(.mini,.filters)[open] > summary::after { margin-top:.2rem; transform:rotate(225deg) }
+@media (prefers-reduced-motion:no-preference) { :is(.mini,.filters) > summary::after { transition:transform 180ms var(--ease) } }
+.applied { scroll-margin-top:5rem }
 .detail .where a { display:inline }
 .detail .gate .row { justify-content:flex-start; color:var(--muted); overflow-wrap:anywhere }
-.detail .gate .primary { border-radius:.65rem }
 .foot-base label { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; color:white }
 #appearance { width:auto; max-width:100%; color:white; background:var(--board); color-scheme:dark }
 .wrap.listing { display:grid; grid-template-columns:1fr 1fr; column-gap:1rem; align-items:center }
@@ -559,7 +672,8 @@ main { overflow-x:clip }
 .front { --roof-h:3.1rem; --out:min(1.25rem,var(--gap) - .5rem); position:relative; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin:1rem calc(-1 * var(--out)) 1.4rem; padding:calc(var(--roof-h) + 1.5rem) var(--out) 1.7rem; color:var(--coal);
   background:linear-gradient(rgb(0 0 0 / .2),transparent) 0 var(--roof-h) / 100% 1.6rem no-repeat,
     linear-gradient(#59646b,#59646b) 0 100% / 100% .3rem no-repeat,linear-gradient(rgb(0 0 0 / .16) 0 0) 0 calc(100% - .3rem) / 100% .45rem no-repeat,
-    repeating-linear-gradient(#ffffff4d 0 1px,transparent 2px .74rem,#0000000d .82rem,#0000001f .88rem) 0 100% / 100% calc(100% - var(--roof-h)) no-repeat,
+    repeating-linear-gradient(#ffffff2e 0 1px,transparent 2px .74rem,#00000008 .82rem,#00000012 .88rem) 0 100% / 100% calc(100% - var(--roof-h)) no-repeat,
+    linear-gradient(rgb(12 20 40 / calc(var(--dark,0) * .14)) 0 0) 0 100% / 100% calc(100% - var(--roof-h)) no-repeat,   /* evening on the wall */
     linear-gradient(var(--wall) 0 0) 0 100% / 100% calc(100% - var(--roof-h)) no-repeat }
 .front::before { content:""; position:absolute; inset:0 -.5rem auto; height:var(--roof-h); clip-path:polygon(calc(var(--roof-h) * 1.15) 0,calc(100% - var(--roof-h) * 1.15) 0,100% 100%,0 100%);
   background:repeating-linear-gradient(90deg,rgb(0 0 0 / .2) 0 1px,rgb(255 255 255 / .1) 1px 3px,transparent 3px 10px),linear-gradient(rgb(255 255 255 / .16),rgb(0 0 0 / .2)),var(--roof) }
@@ -603,6 +717,11 @@ main { overflow-x:clip }
   :root:not([data-theme="light"]) .house:not(:hover,:focus-visible,:active) .pane { background:linear-gradient(90deg,transparent 48%,rgb(30 18 0 / .35) 48% 52%,transparent 52%),radial-gradient(circle at 50% 40%,#c99a4a,#7a5522 80%) }
   :root:not([data-theme="light"]) .pane img { filter:brightness(0) opacity(.8) }
 }
+/* No house alone at the end of the street: a row of four instead of five or three, or three instead of four. */
+@media (min-width:71rem) { .street:has(> :nth-child(5n+1):last-child) { grid-template-columns:repeat(4,1fr) } }
+@media (min-width:56.9rem) and (max-width:70.99rem) { .street:has(> :nth-child(4n+1):last-child) { grid-template-columns:repeat(3,1fr) } }
+@media (min-width:42.7rem) and (max-width:56.89rem) { .street:has(> :nth-child(3n+1):last-child) { grid-template-columns:repeat(4,1fr) } }
+@media (max-width:30rem) { .house:last-child:nth-child(odd) { grid-column:1/-1 } }
 @media (max-width:600px) {
   /* On a phone the street goes down the hill: two houses to a row, scrolled like the rest of the page. */
   .street { grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr)); gap:1.6rem 1.35rem; padding:.5rem .5rem 0 }
@@ -625,9 +744,10 @@ main { overflow-x:clip }
 .latest { display:grid; column-gap:clamp(2rem,5vw,4rem) }
 @media (min-width:1000px) {
   .latest { grid-template-columns:1fr 1fr }
-  .latest .job { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title save" "where save" "facts save" "pay date"; align-content:start }
+  .latest .job { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title save" "where save" "facts save" "pay pay" "badge date"; align-content:start }
   .latest .job .pay { text-align:left }
-  .latest .badge { display:none }  /* everything here is recent; the date says how recent */
+  .latest .actions .badge { justify-self:start }
+  .latest .job [data-save] { align-self:start }
 }
 .hire { display:grid; gap:1rem 2rem; align-items:center; margin-top:clamp(2.5rem,6vw,4.5rem); padding:clamp(1.4rem,4vw,2.6rem); border-radius:18px; background:var(--sun); color:var(--coal) }
 .hire h2 { font-size:clamp(1.5rem,3.6vw,2.4rem); margin-bottom:.5rem }
@@ -639,12 +759,13 @@ main { overflow-x:clip }
 .post-form label { display:grid; gap:.35rem; font-weight:700 }
 .post-form textarea { font:inherit; color:inherit; background:var(--card); border:2px solid var(--edge); border-radius:6px; padding:.55rem .8rem; min-height:7.5rem; resize:vertical; width:100% }
 .post-form :is(small,textarea) { font-weight:400 }
-.post-form :user-invalid { border-color:var(--side) }
+.post-form :user-invalid,.post-form [aria-invalid="true"] { border-color:var(--side) }
+.post-form .wrong { color:var(--link); font-size:.9375rem; font-weight:600 }
 
 /* The end of the home page: the island after dark (tools/hero/nightmap.py), one light for every building. It fades into the
    footer, which has the same colour. .at-<district> at the end of the built stylesheet says where each district lies. */
 .night { margin-top:clamp(3rem,7vw,5.5rem); padding-top:clamp(2.5rem,6vw,4.5rem); background:var(--night); color:var(--board-muted); overflow:hidden }
-main:has(.night) + footer { margin-top:0 }
+footer.flush { margin-top:0 }   /* not main:has(.night): the browser would check that again at every change on the page, all through the scroll */
 .night-text { position:relative; z-index:1 }
 .night h2 { color:var(--white); text-wrap:balance; font:800 clamp(2rem,5vw,3.6rem)/1 var(--display); letter-spacing:-.05em; margin-bottom:.8rem }
 .night p { max-width:30ch; font-size:1.0625rem; margin:0 0 1.2rem }
@@ -725,7 +846,7 @@ main:has(.night) + footer { margin-top:0 }
   display:inline-flex; align-items:center; justify-self:start; min-height:44px; padding:.55rem .9rem;
   background:var(--tint); border:1px solid var(--edge); border-radius:.5rem; font-weight:650; overflow-wrap:anywhere
 }
-ul.contacts { list-style:none; display:flex; flex-wrap:wrap; gap:.6rem; padding:0 }
+.detail ul.contacts { list-style:none; display:flex; flex-wrap:wrap; gap:.6rem; padding:0 }
 ul.contacts li { min-width:0 }
 .gate h3 { margin:1.4rem 0 .6rem }
 #post-message textarea { display:block; width:100%; margin-top:.5rem; padding:.8rem; color:var(--ink); background:var(--tint); font:400 1rem/1.5 var(--body) }
@@ -765,7 +886,10 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
 .look::before { content:""; width:1.25rem; height:1.25rem; background:currentColor; mask:url(icons/sun.svg) center/contain no-repeat }
 :root[data-theme="light"] .look::before { mask-image:url(icons/moon.svg) }
 @media (prefers-color-scheme:light) { :root[data-theme="system"] .look::before { mask-image:url(icons/moon.svg) } }
-@media (max-width:24rem) { .look { display:none } }  /* no room beside the name; the choice is at the foot of the page too */
+@media (max-width:20.5rem) { .mast { gap:.2rem } }
+/* A small phone has no room for the language's name: the globe stands for it, and the name stays for a screen reader. */
+@media (max-width:24rem) { .lang summary span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) } }
+@media (max-width:26rem) { .flight:has(.cine) .lang summary:is(:lang(es),:lang(nl)) span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) } }  /* longer words, and the sound switch beside them */
 
 /* St. Martin right now: the clock on its flaps, the sun on its way down, the open jobs of both sides. */
 .now { display:grid; grid-template-columns:auto auto 1fr; align-items:end; gap:1.2rem clamp(1.5rem,4vw,3.4rem); padding-block:1.6rem 1.5rem; border-bottom:1px solid var(--line) }
@@ -788,7 +912,7 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
 .now-sides a { display:flex; align-items:center; gap:.7rem; padding:.55rem .95rem .55rem .7rem; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); text-decoration:none; font-weight:650; line-height:1.25; transition:border-color .2s,background .2s }
 .now-sides a:is(:hover,:focus-visible) { background:var(--tint); border-color:var(--sun) }
 .now-sides img { border-radius:3px }
-.now-sides .flap { min-width:2.1em }
+.now-sides .flap { min-width:2.1em; white-space:nowrap }
 @media (max-width:1000px) { .now { grid-template-columns:auto 1fr } .now-sides { grid-column:1/-1; justify-self:stretch } }
 @media (max-width:600px) { .now { gap:1.1rem 1.2rem; padding-block:1.2rem } .now-sun { padding-left:5.1rem } .sky { width:4.2rem; height:2.1rem } .orb { height:calc(2.1rem - 1px) } .now-sides img { display:none } .now-sides a { padding-inline:.6rem; gap:.55rem } }
 @media (max-width:23rem) { .now-sun { padding-left:0 } .sky { display:none } }
@@ -811,12 +935,18 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
 .older ~ .job .badge[data-state="old"],.older ~ .job .pay.unknown { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 #results .older ~ .entry { padding-block:.7rem; margin-block:.55rem }
 @media (max-width:42rem) {
+  /* The first job shows without scrolling: a lower house, its way back beside the name. */
+  .wrap.listing > .front { --roof-h:1.4rem; margin-top:.4rem; margin-bottom:.6rem; padding-top:calc(var(--roof-h) + .75rem); padding-bottom:.6rem }
+  .wrap.listing > .front .pane { display:none }
+  .wrap.listing > .front > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 1rem }
+  .wrap.listing > .front .back { order:1; font-size:.9375rem }
+  .wrap.listing > .tabs { margin-bottom:.5rem } .wrap.listing > .toolbar { margin-block:0 .35rem }
   /* The search stays within reach while the list goes by. */
   .wrap.listing { display:flex; flex-wrap:wrap }
   .wrap.listing > * { flex:0 0 100% }
   .wrap.listing > .front { flex-basis:calc(100% + 2 * var(--out)) }
   .wrap.listing > :is(.mini,.filters):not([open]) { flex-basis:calc(50% - .5rem) }
-  .wrap.listing > .search { position:sticky; top:.5rem; z-index:6; box-shadow:0 0 0 .5rem var(--paper) }
+  .wrap.listing > .search { position:sticky; top:.5rem; z-index:6; box-shadow:0 0 0 .5rem var(--paper) } .wrap.listing:has(.filters[open]) > .search { position:static }
 }
 @media (max-width:59.99rem) {
   .night-map picture { cursor:pointer }
@@ -833,10 +963,32 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
   .sides small { display:none } .sides img { grid-row:auto } .sides a { padding-block:.45rem }
 }
 @media (max-height:30rem) and (min-width:52rem) and (max-width:68.7em) {
-  header:has(> .sides) { position:relative }
   header > .sides { position:absolute; inset:0 23.2rem 0 10.6rem; padding:0; display:flex; align-items:center }
   .sides .wrap { width:100% } .sides a { column-gap:.4rem; padding:.5rem .2rem; font-size:.9rem; white-space:nowrap }
 }
+/* The street on a phone: two houses side by side, six to begin with. */
+.street-all { display:none; margin:1.6rem auto 0; padding:.6rem 1.3rem }
+@media (max-width:42rem) {
+  .street { grid-template-columns:1fr 1fr; gap:1.5rem .9rem; padding-inline:.35rem }
+  .street .house { min-height:13.5rem; padding-inline:.4rem; font-size:1rem }
+  .street:has(+ .street-all:not([hidden])):not(.all) .house:nth-child(n+7) { display:none }
+  html:not(.js) .street:not(.all) .house:nth-child(n+7) { display:flex }
+  .js .street-all { display:flex }
+}
+.cine-count { text-wrap:balance }
+@media (max-width:600px) { .toolbar #sort { max-width:11.5rem } }
+.detail .row,.detail .source { overflow-wrap:anywhere } .detail .row a { min-width:2.75rem }
+@media (max-width:600px) { .job .badge[data-state="old"] { white-space:normal; border-radius:1rem } }
+.look,.tune { position:relative } .look::after,.tune::after { content:""; position:absolute; inset:0 0 0 -1.25rem }   /* 44 px to tap, the header stays as it is */
+.flight .look::after { inset-inline:-.35rem }   /* beside the sound switch, which stands only on the landing: neither takes the other's tap */
+/* A small phone: the deadline and the date each have their own line, whatever the language. */
+@media (max-width:440px) { .job { grid-template-areas:"title title save" "where where save" "facts facts facts" "pay pay pay" "travel travel travel" "badge badge badge" "date date date" } .stub { justify-content:start } }
+@media (max-height:30rem) and (max-width:26rem) { .cine-stage { padding-top:.8rem } }
+/* On Saved the button takes a job away: quiet, and no tick. */
+[data-view="saved"] #results [data-save][aria-pressed="true"] { background:transparent; color:var(--ink); border-color:var(--line) }
+[data-view="saved"] #results [data-save][aria-pressed="true"]::before { display:none }
+[data-view="saved"]:has(#results > p:only-child) .saved-hint { display:none }
+.jobs-here .job .where { display:none }   /* the page's own name */
 .at-simpson-bay { --x:39.85; --y:68.86; --when:0.28s }
 .at-marigot { --x:47.93; --y:46.35; --when:0.58s }
 .at-philipsburg { --x:71.97; --y:80.93; --when:0.83s }
@@ -856,5 +1008,6 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
 .at-la-savane { --x:60.41; --y:23.19; --when:1.01s }
 .at-maho { --x:22.05; --y:62.65; --when:0.33s }
 .at-pelican-key { --x:43.14; --y:78.12; --when:0.39s }
+.at-quartier-d-orleans { --x:80.77; --y:43.38; --when:1.03s }
 .at-sandy-ground { --x:38.01; --y:53.63; --when:0.40s }
 .at-sucker-garden { --x:79.07; --y:68.36; --when:0.91s }

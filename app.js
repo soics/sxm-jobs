@@ -48,7 +48,9 @@
   const savedPage = page.view === 'saved';
   // About, Privacy, Terms and the guide belong to both sides: they keep the one the visitor came from.
   try {
-    if (['saved', 'guide', 'error'].includes(page.view)) { const last = localStorage.getItem('sxmjobs.side'); if (last) $(`.sides a[href*="/${slug(last)}/"]`)?.setAttribute('aria-current', 'true'); }
+    if (['saved', 'guide', 'error'].includes(page.view)) { const last = localStorage.getItem('sxmjobs.side'); if (last) $(`.sides a[href*="/${slug(last)}/"]`)?.setAttribute('aria-current', 'true');
+      if (last === 'fr') for (const a of all('.brand,.back,.foot-fly')) a.href = a.href.replace('/sint-maarten/', '/saint-martin/');   // these pages are built once, for the Dutch side
+    }
     else localStorage.setItem('sxmjobs.side', side);
   } catch { /* no storage: neither side is marked */ }
   const results = $('#results');
@@ -96,20 +98,12 @@
   if (spots.length) { const near = new IntersectionObserver(entries => {
     if (!entries.some(e => e.isIntersecting)) return;
     near.disconnect();
-    // Always 5:45 PM, never 17:45, in every language: the owner's choice.
+    // Always 5:45 PM, never 17:45, in every language.
     const at = (date, zone) => new Intl.DateTimeFormat('en-US', { hour:'numeric', minute:'2-digit', timeZone:zone }).format(date);
-    // The sun at Princess Juliana, to about a minute: its declination and the equation of time for this day. Minutes of the island's day.
-    const sun = () => {
-      const now = new Date(Date.now() - 4 * 36e5), year = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - year) / 864e5), rad = Math.PI / 180;
-      const b = 2 * Math.PI * (n - 81) / 364, lat = 18.04 * rad, tilt = 23.45 * rad * Math.sin(2 * Math.PI * (284 + n) / 365);
-      const late = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
-      const half = 4 * Math.acos((Math.sin(-.833 * rad) - Math.sin(lat) * Math.sin(tilt)) / (Math.cos(lat) * Math.cos(tilt))) / rad, noon = 720 + 4 * 63.11 - late - 240;
-      return { now:now.getUTCHours() * 60 + now.getUTCMinutes(), rise:noon - half, set:noon + half };
-    };
     const clock = $('#clock'), sky = $('.now-sun');
     let shown = '';
     const tick = () => {
-      const time = at(new Date(), 'America/Lower_Princes'), { now, rise, set } = sun(), day = now >= rise && now < set;
+      const time = at(new Date(), 'America/Lower_Princes'), { now, rise, set } = self.sxmSun(), day = now >= rise && now < set;
       if (time === shown) return;
       $('#island-time').textContent = time;
       $('#island-sunset').textContent = at(new Date(set * 6e4), 'UTC');
@@ -167,7 +161,7 @@
       const on = saved.has(button.dataset.save);
       const title = button.closest('article')?.querySelector('h3,h1')?.textContent;
       button.disabled = false;
-      button.textContent = text(on ? 'remove' : 'save');
+      button.textContent = text(!on ? 'save' : savedPage ? 'remove' : 'saved');
       button.setAttribute('aria-pressed', String(on));
       button.setAttribute('aria-label', [button.textContent, title].filter(Boolean).join(' '));
     }
@@ -221,8 +215,6 @@
   }
   const count = (kind, n) => text(kind + (n === 1 || (!n && locale.startsWith('fr')) ? '_one' : '_many'), { n: n.toLocaleString(locale) });
   const join = (...parts) => parts.filter(Boolean).join(', ');
-  // What people type for a first job, whatever language the page is in.
-  const BEGINNER = 'no experience beginner entry level sans experience debutant accepte sin experiencia principiante geen ervaring zonder starter san eksperyans debitan sin eksperensia';
   const trips = new Map();
   function journey(district, biz) {
     if (!travel || !districts.has(from)) return null;
@@ -331,14 +323,14 @@
         if (Array.isArray(job.pay_raw)) job.pay_raw = job.pay_raw[LANGS.indexOf(lang)];
       }
       function prepare(item, biz) {
-        const district = item.district || biz.district;
+        const district = item.district;
         const area = areas.get(district);
         const names = cats.get(item.cat) || [];
         return { item, biz, district, area, code, currency: data.cur, cat: strings['cat_' + item.cat] || '',
           searchRow: { title:item.title || '', ask:item.ask, cat:item.cat, names:names.concat(strings['cat_' + item.cat] || []).join(' '),
-            employer:biz.name, area, hours:join(strings[item.hours], item.first && BEGINNER) } };
+            employer:biz.name, area, hours:strings[item.hours], first:item.first } };
       }
-      return { jobs: listings.map(j => prepare(j, byId.get(j.biz) || {})),
+      return { areas: [...areas.values()], jobs: listings.map(j => prepare(j, byId.get(j.biz) || {})),
         places: places ? businesses.filter(b => !b.hidden).map(b => prepare(b, b)) : [] };
     })();
     indexes.set(code, promise);
@@ -352,6 +344,14 @@
     return `${d ? (lang === 'fr' && d === '01' ? '1er' : +d) + ' ' : ''}${strings.months.split(' ')[m - 1]} ${y}`;
   }
 
+  // Said as people say it: 'yesterday', '5 days ago', then '3 Dec'. Haitian Creole has no such words in the browser and keeps the date.
+  const nearDay = lang === 'ht' ? null : new Intl.RelativeTimeFormat(locale, { numeric:'auto' });
+  function ago(value) {
+    const days = value.length === 10 ? -daysLeft(value) : NaN, full = posted(value);
+    if (nearDay && days >= 0 && days <= 14) return nearDay.format(-days, 'day');
+    return days >= 0 && days < 180 ? full.replace(/ \d{4}$/, '') : full;
+  }
+  const upper = s => s[0].toUpperCase() + s.slice(1);
   const islandDate = new Intl.DateTimeFormat('sv-SE', { timeZone:'America/Lower_Princes' });
   function daysLeft(value) {
     return (Date.parse(value) - Date.parse(islandDate.format(new Date()))) / 86400000;
@@ -368,12 +368,13 @@
     if (n <= 7) return text('closes_in', { n });
     return join(label, text('closes_on', { date:posted(value) }));
   }
-  function paintDeadline(el) {
+  function paintDeadline(el, listed = !!el.closest('.entry')) {
     // Static pages carry data-state hiring, open or old; within 7 days of the deadline the badge becomes a final call.
     const value = el.dataset.closes, days = daysLeft(value), prev = el.dataset.state;
     const base = text(prev === 'old' ? 'old' : prev === 'open' ? 'open_posting' : 'hiring');
     el.dataset.state = days < 0 ? 'closed' : prev === 'old' ? 'old' : days <= 7 ? 'urgent' : prev;
-    el.textContent = days < 0 ? text('closed') : days <= 7 ?
+    // In a list only what is out of the ordinary is said: the deadline, not that the ad is a recent one.
+    el.textContent = days < 0 ? text('closed') : listed && prev !== 'old' ? upper(days <= 7 ? deadline(value).split('. ')[0] : text('closes_on', { date:posted(value) })) : days <= 7 ?
       (prev === 'old' ? text('old') : text('final_call')) + ', ' + deadline(value) :
       join(base, text('closes_on', { date:posted(value) }));
   }
@@ -427,8 +428,9 @@
       button.dataset.save = item.id;
       const stub = node('div', null, 'stub');
       if (item.posted?.length >= 7) {
-        const time = node('time', posted(item.posted));
+        const time = node('time', ago(item.posted));
         time.dateTime = item.posted;
+        time.title = posted(item.posted);
         stub.replaceChildren(node('small', text('posted_date')), time);
       }
       if (stub.hasChildNodes()) article.append(stub);
@@ -450,14 +452,15 @@
       state.textContent = jobStatus(item);
       if (item.closes) {
         state.dataset.closes = item.closes;
-        paintDeadline(state);
+        paintDeadline(state, true);
       }
-      actions.append(state, button);
+      if (item.closes || item.status !== 'open') actions.append(state);
+      actions.append(button);
       article.append(actions);
     }
     if (facts.children.length) article.append(facts);
     if (places) article.append(state, ...(map ? [map] : []));
-    if (trip) article.append(node('p', tripText(trip), 'meta'));
+    if (trip && (trip.km != null || trip.n != null)) article.append(node('p', tripText(trip), 'meta'));   // nothing known: nothing said
     return article;
   }
 
@@ -558,8 +561,10 @@
       return within(r.trip?.km, km) && within(r.trip?.n, buses);
     });
   }
-  let request = 0, active = false;
-  async function render(focus = false) {
+  let request = 0, active = false, pause;
+  // typing: the word may not be finished, so a word without results keeps the last list a moment longer before anything is corrected.
+  async function render(focus = false, typing = false) {
+    clearTimeout(pause);
     const token = ++request;
     const params = state();
     const codes = savedPage ? (saved.size ? ['nl','fr'] : []) : [side];
@@ -567,6 +572,7 @@
     if (sortMenu && !params.has('sort')) sortMenu.selectedIndex = 0;
     results.inert = true;
     results.setAttribute('aria-busy', 'true');
+    const before = status.textContent;
     const delay = setTimeout(() => {
       if (token !== request) return;
       status.textContent = text('updating');
@@ -580,6 +586,7 @@
       data = await Promise.all(codes.map(load));
     } catch {
       if (token !== request) return;
+      if (!active && !savedPage && !location.hash) { status.textContent = before; return; }   // nobody asked for anything: the built list stands
       status.textContent = text('unavailable');
       const retry = node('button', text('retry'));
       retry.addEventListener('click', () => render(true));
@@ -600,12 +607,16 @@
     const open = data.flatMap(d => d.jobs).filter(r => !r.item.closes || daysLeft(r.item.closes) >= 0);
     const spots = data.flatMap(d => d.places);
     let jobs = filter(open, params, true), businesses = filter(spots, params, false), meant;
+    if (typing && !(places ? businesses : jobs).length) { pause = setTimeout(render, 600); return; }
     if (params.get('q') && !(places ? businesses : jobs).length) {
       const rows = places ? spots : open, guess = self.SXMJ_SEARCH.correct(params.get('q'), rows.map(r => r.searchRow));
-      const again = new URLSearchParams(params);
-      if (guess) again.set('q', guess);
-      if (guess && filter(rows, again, !places).length) {
-        meant = guess;
+      const again = new URLSearchParams(params), said = guess || params.get('q');
+      // Then without the town: better the same work next door than nothing.
+      for (const q of [guess, self.SXMJ_SEARCH.anywhere(said, data.flatMap(d => d.areas))]) {
+        if (meant || !q || q === params.get('q')) continue;
+        again.set('q', q);
+        if (!filter(rows, again, !places).length) continue;
+        meant = q;
         jobs = filter(open, again, true);
         businesses = filter(spots, again, false);
       }
@@ -620,8 +631,9 @@
     // An open job helps more than an older ad with a slightly better title.
     matches.sort((a, b) => (!sort && ((a.item?.status === 'old') - (b.item?.status === 'old') || b.score - a.score)) || compare(sort, a, b));
     const [jobCount, placeCount] = all('.tabs [data-count]');
-    if (jobCount) jobCount.textContent = jobs.filter(r => r.item.status !== 'old').length;
-    if (placeCount) placeCount.textContent = places ? businesses.length : '';
+    if (jobCount) jobCount.textContent = jobs.filter(r => r.item.status !== 'old').length.toLocaleString(locale);
+    // The places are only loaded on their own list: here the page's own number, and none while something is searched or filtered.
+    if (placeCount) { placeCount.dataset.count ||= placeCount.textContent; placeCount.textContent = places ? businesses.length.toLocaleString(locale) : [...params].every(([k, v]) => k === 'sort' || (k === 'category' && v === initialCategory)) ? placeCount.dataset.count : ''; }
     const pages = Math.ceil(matches.length / 50);
     const requested = location.hash ? parseInt(new URLSearchParams(location.hash.slice(1)).get('page'), 10) : initialPage;
     const n = Math.min(pages || 1, Math.max(1, requested || 1));
@@ -643,19 +655,23 @@
     if (savedPage && $('#latest')) $('#latest').hidden = saved.size > 0;
     if (!matches.length && (!savedPage || !saved.size)) {
       const category = params.get('category');
-      const bare = !places && !savedPage && category && [...params.keys()].every(k => k === 'category' || k === 'sort');
-      const lone = !places && !savedPage && params.has('q') && [...params.keys()].every(k => k === 'q' || k === 'sort');
-      const first = !places && !savedPage && (params.has('entry') || params.has('entry-check'));
+      const only = (...keys) => !places && !savedPage && keys.some(k => params.has(k)) && [...params.keys()].every(k => k === 'sort' || keys.includes(k));
+      const bare = category && only('category'), lone = only('q');
+      // Said only when nothing else narrows the list: another filter may be what hides those jobs.
+      const first = only('entry', 'entry-check') || lone && self.SXMJ_SEARCH.beginner(params.get('q'));
       output.append(node('p', text(savedPage ? 'saved_empty' : first ? 'empty_entry' : bare ? 'no_vacancies' : lone ? 'empty_search' : 'empty')));
-      if (bare || first || lone) {
+      if (!savedPage && !bare && !first && !lone) {
+        const button = node('button', text('clear'), 'primary');
+        // With no filter set it is the words that find nothing: then they go too.
+        button.addEventListener('click', () => { if (search && ![...params.keys()].some(k => !['q','sort','category'].includes(k))) search.value = ''; clearFilters(); });
+        output.append(button);
+      }
+      if (!savedPage) {
         const base = code => slug(code) + '/' + (category ? encodeURIComponent(category) : 'jobs'), next = node('div', null, 'row');
         const go = (key, href) => { const a = node('a', text(key)); a.href = href; next.append(a); };
         go('places', local(base(side) + '/places'));
-        if (lone) go('empty_guide', local('guide'));
-        if (first) {
-          go('empty_entry_other', local(slug(side === 'fr' ? 'nl' : 'fr') + '/jobs') + '#entry=1&entry-check=1');
-          go('empty_guide', local('guide'));
-        }
+        if (first) go('empty_entry_other', local(slug(side === 'fr' ? 'nl' : 'fr') + '/jobs') + '#entry=1&entry-check=1');
+        if (!bare) go('empty_guide', local('guide'));
         output.append(next);
       }
     }
@@ -710,8 +726,8 @@
     for (const id of fields) {
       if (!params.has(id) || ['category','sort'].includes(id)) continue;
       const el = $('#' + id);
-      const label = el.selectedOptions?.[0]?.textContent || el.labels[0].textContent.trim();
-      const value = id === 'pay' ? label + ' ' + el.value : label;
+      const value = id === 'pay' ? el.labels[0].firstChild.textContent.trim() + ' ' + el.value   // without the note under it
+        : el.selectedOptions?.[0]?.textContent || el.labels[0].textContent.trim();
       const filter = node('span');
       const button = node('button', '×');
       button.setAttribute('aria-label', text('remove') + ' ' + value);
@@ -725,7 +741,7 @@
     }
     if (group.childElementCount) panel.after(group);
   }
-  function apply() {
+  function apply(focus = true) {
     if ($('#pay') && !$('#pay').reportValidity()) return;
     const params = state();
     if (!results) {
@@ -734,8 +750,17 @@
     }
     if ($('.filters')) $('.filters').open = false;
     const hash = fragment(params) || '#page=1';
-    if (location.hash !== hash) history.pushState(null, '', hash);
-    render(true);
+    if (location.hash !== hash) {
+      status.scrollIntoView({ block:'nearest', behavior:'instant' });   // Back returns to this place, which moved up as the filters closed
+      history.pushState(null, '', hash);
+    }
+    render(focus);
+  }
+  function clearFilters() {
+    const word = search?.value;
+    restore(new URLSearchParams());
+    if (word) search.value = word;   // the filters go, the word stays
+    apply();
   }
   function navigate(focus) {
     if (!results) return;
@@ -745,19 +770,46 @@
     render(focus);
   }
   for (const el of all('.search button,.fields button')) el.disabled = false;
-  $('.search button')?.addEventListener('click', apply);
+  $('.search button')?.addEventListener('click', () => apply());
   search?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); apply(); }
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); clearTimeout(key);
+    apply(!results);
+    if (results && matchMedia('(pointer:coarse)').matches) search.blur();   // the keyboard makes way for the results
   });
-  $('.fields .primary')?.addEventListener('click', apply);
-  $('.fields button:not(.primary)')?.addEventListener('click', () => {
-    const word = search?.value;
-    restore(new URLSearchParams());
-    if (word) search.value = word;   // the filters go, the word stays
-    apply();
+  // On a list page the results follow the typing. One search is one step back, however many letters it took.
+  let key, begun = false;
+  search?.addEventListener('focus', () => { if (results && !savedPage) load(side).catch(() => {}); });
+  search?.addEventListener('blur', () => { begun = false; });
+  function follow(typing) {
+    const hash = fragment(state()) || '#page=1';
+    if (location.hash === hash) return;
+    history[begun ? 'replaceState' : 'pushState'](null, '', hash);
+    begun = true;
+    render(false, typing);
+  }
+  if (results && !savedPage) search?.addEventListener('input', e => {
+    clearTimeout(key);
+    if (!e.isComposing) key = setTimeout(() => { if (search.value.trim().length !== 1) follow(true); }, 150);
   });
-  $('#sort')?.addEventListener('change', apply);
-  addEventListener('popstate', () => navigate(true));
+  // The button says how many there are before it is pressed. Where the list stands beside the filters it changes at once.
+  const panel = $('.filters'), showButton = $('.fields .primary');
+  async function tally() {
+    const data = await load(side), rows = places ? data.places : data.jobs.filter(r => !r.item.closes || daysLeft(r.item.closes) >= 0);
+    showButton.textContent = text('show') + ' (' + filter(rows, state(), !places).length.toLocaleString(locale) + ')';
+  }
+  if (panel && results && !savedPage) {
+    panel.addEventListener('toggle', () => { if (panel.open) tally().catch(() => {}); else begun = false; });
+    panel.addEventListener('input', () => {
+      if ($('#pay') && !$('#pay').checkValidity()) return;
+      if (matchMedia('(min-width:60rem)').matches) follow(false);
+      tally().catch(() => {});
+    });
+  }
+  $('.fields .primary')?.addEventListener('click', () => apply());
+  $('.fields button:not(.primary)')?.addEventListener('click', clearFilters);
+  $('#sort')?.addEventListener('change', () => apply());
+  addEventListener('popstate', () => { begun = false; navigate(true); });
   function sync() {
     readStorage();
     setOrigin();
@@ -768,7 +820,7 @@
     if (!e.key || e.key === savedKey || e.key === originKey) sync();
   });
   function originLabel() {
-    return active && districts.has(from) && text('from', { area: districts.get(from) });
+    return active && districts.has(from) && text('from', { area: districts.get(from) }).replace(/^./, c => c.toLowerCase());
   }
   function showJobCount(open, older) {
     status.dataset.open = open;
@@ -803,10 +855,17 @@
     if (!removed && !removedOlder) return;
     showJobCount(Math.max(0, status.dataset.open - removed),
       Math.max(0, status.dataset.older - removedOlder));
+    if (!savedPage) {
+      const jobCount = $('.tabs [data-count]');
+      if (jobCount) jobCount.textContent = status.dataset.open;
+      // This page only knows its own closed ads. The index knows them all; without it the list stays as it is.
+      if (!active) load(side).then(() => { if (!active) render(); }, () => {});
+    }
     if (!results.querySelector('.entry:not([hidden])')) {
       results.prepend(node('p', text(savedPage ? 'missing' : 'no_vacancies')));
     }
   }
+  for (const time of all('.stub time')) { time.title = time.textContent; time.textContent = ago(time.dateTime); }
   refreshDeadlines();
   addEventListener('pageshow', e => { if (e.persisted) { sync(); refreshDeadlines(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDeadlines(); });
@@ -833,11 +892,32 @@
   const reachable = v => /\S+@\S+\.\S{2,}|(?:https?:\/\/|www\.)\S+\.\S|\b[\w-]+\.[a-z]{2,}\b/i.test(v) || v.replace(/\D/g, '').length >= 7;
   const checkField = el => el.setCustomValidity(el.name === 'pay' ? (!el.value.trim() || /\d|\bsmic\b/i.test(el.value) ? '' : text('post_amount')) : !el.required ? '' : !el.value.trim() ? text('post_need') : el.name === 'apply' && !reachable(el.value) ? text('post_reach') : '');
   for (const el of post?.elements ?? []) if (el.required || el.name === 'pay') { checkField(el); el.addEventListener('input', () => checkField(el)); }
-  post?.addEventListener('submit', async e => {
-    e.preventDefault();
+  const written = () => {
     const lines = [...post.elements].filter(el => el.name && el.value.trim())
       .map(el => el.closest('label').firstChild.textContent.replace(/[,:(?].*/, '').trim() + ': ' + el.value.trim());
-    const message = 'SXM Jobs\n' + lines.join('\n');
+    return 'SXM Jobs\n' + lines.join('\n');
+  };
+  // The browser's own bubble covers the next question and goes away by itself: the same words stand under the field instead.
+  const complaint = el => { const at = el.closest('label').querySelector('.wrong') ?? node('small', null, 'wrong'); at.id = 'wrong-' + el.name; at.setAttribute('role', 'alert'); return at; };
+  const checked = el => {
+    const at = complaint(el);
+    at.textContent = el.validationMessage;
+    el.setAttribute('aria-invalid', String(!el.validity.valid));
+    if (el.validity.valid) { at.remove(); el.removeAttribute('aria-describedby'); } else { el.closest('label').append(at); el.setAttribute('aria-describedby', at.id); }
+    return el.validity.valid;
+  };
+  const complete = () => { const wrong = [...post.elements].filter(el => el.name && !checked(el)); wrong[0]?.focus(); return !wrong.length; };
+  if (post) { post.noValidate = true; post.addEventListener('input', e => { if (e.target.hasAttribute('aria-invalid')) checked(e.target); }); }
+  // What stands in the form at this moment, whether it was copied first or not.
+  $('#post-mail')?.addEventListener('click', e => {
+    if (!complete()) return e.preventDefault();
+    const mail = e.currentTarget;
+    mail.href = mail.href.split('?')[0] + '?subject=' + encodeURIComponent('SXM Jobs: ' + post.elements.job.value.trim()) + '&body=' + encodeURIComponent(written().replace(/\n/g, '\r\n'));
+  });
+  post?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!complete()) return;
+    const message = written();
     // The message also stays on the page, so it can be read, and copied by hand where the browser refuses.
     const box = $('#post-message'), area = box.querySelector('textarea');
     area.value = message;
@@ -870,6 +950,11 @@
   });
   document.addEventListener('click', e => { if (languages?.open && !languages.contains(e.target)) languages.open = false; });
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  // On a phone the street shows its first houses; the rest come when asked for.
+  $('.street-all')?.addEventListener('click', e => {
+    const street = $('.street'), next = [...street.children].find(a => !a.offsetParent);
+    street.classList.add('all', 'seen'); e.currentTarget.remove(); next?.focus({ preventScroll:true });
+  });
   const digits = all('.flap');
   if (digits.length && motion.matches && 'IntersectionObserver' in self) {
     const observer = new IntersectionObserver(entries => {
