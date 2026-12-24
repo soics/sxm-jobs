@@ -80,9 +80,7 @@ if (document.currentScript?.dataset.landing != null && self.sxmFlight()) {
   addEventListener('error', e => { if (/\/hero\/assets\/main-/.test(e.target.src)) leave(); }, true);
   // The loading screen covers a fresh landing. Back and Forward return to the place on the page, and #fly has a screen of its own.
   if (!/^#(?!debug)./.test(location.hash) && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') {
-    // Once a session: after that the opening picture stands there at once while the island loads behind it.
-    let seen = null;
-    try { seen = sessionStorage.getItem('sxmjobs.landed'); sessionStorage.setItem('sxmjobs.landed', '1'); } catch { /* Storage is blocked: it shows again. */ }
-    if (!seen) root.add('loading');
+    // Every time, also from one side of the island to the other: nobody scrolls a flight that is still being built.
+    root.add('loading');
   }
 }

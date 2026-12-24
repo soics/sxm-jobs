@@ -335,7 +335,6 @@ footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); o
 .foot h2 { color:var(--white); font:800 clamp(2rem,5vw,3.6rem)/1 var(--display); letter-spacing:-.05em; margin-bottom:1rem }
 .list-job { display:grid; justify-items:start; gap:.15rem }
 .list-job a { font-weight:700; font-size:1.15rem; color:var(--sun-soft) }
-.list-job a + a { color:var(--white); font-weight:500; font-size:1rem }
 .scam { color:var(--white); font-size:1.05rem; border-left:6px solid var(--sun); padding:.3rem 0 .3rem 1rem; max-width:34rem }
 .foot-links { border-top:2px solid var(--white) }
 .foot-links li { border-bottom:1px solid var(--board-line) }
@@ -344,6 +343,7 @@ footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); o
 .foot-base { display:grid; gap:.6rem; border-top:1px solid var(--board-line); padding-top:1.2rem; font-size:.875rem }
 .made { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem 1.5rem }
 .made small { color:var(--board-muted); font-size:.8125rem }
+.made a { display:inline; color:inherit }
 .credits summary { min-height:2.75rem; display:flex; flex-wrap:wrap; align-items:center; gap:.1rem .75rem; color:var(--white); font-weight:600; cursor:pointer }
 .credits summary::before { content:"+"; font:600 1.1rem/1 var(--body); color:var(--sun-soft) }
 .credits[open] summary::before { content:"−" }
@@ -556,7 +556,14 @@ html:not(.dusk) .by-night, .dusk .by-day { display:none }
 .loader-copy .late { grid-column:1/-1; min-height:3em; max-width:46ch; color:#b4bfc6; visibility:hidden; animation:late 0s 9s forwards }   /* its place is kept, so nothing jumps */
 @keyframes late { to { visibility:visible } }
 @media (min-width:52rem) { .loader-copy .late { grid-column:2; grid-row:3; text-align:right; min-height:0 } }
-@media (max-width:42rem) { .loader-jobs { grid-column:1/-1; flex-direction:column-reverse; align-items:stretch } .loader { --at-x:77%; --at-y:42% } .loader.sfg { --at-x:72%; --at-y:26% } }
+@media (max-width:42rem) { .loader-jobs { grid-column:1/-1; flex-direction:column-reverse; align-items:stretch } }
+/* An upright screen: the whole island from edge to edge, seen from higher up, in the free part above the words. */
+@media (max-aspect-ratio:1/1) {
+  .loader { --at-x:38%; --at-y:calc(36svh + 13vw) } .loader.sfg { --at-x:74.5%; --at-y:calc(36svh - 25vw) }
+  .loader-map { width:118vw; transform:perspective(70rem) rotateX(24deg) } .loader-copy p:first-child { max-width:none }
+}
+@media (max-height:30rem) and (min-aspect-ratio:1/1) { .loader-map { width:min(92vw,172vh) } }   /* a phone on its side */
+.loader-sound { position:absolute; z-index:2; right:var(--gap); top:max(1.1rem,env(safe-area-inset-top)); margin:0; color:#b4bfc6 }
 @media (prefers-reduced-motion:reduce) { .loader-map, .loader-lead { animation:none } .arrived .loader-map { transform:perspective(70rem) rotateX(46deg) } }
 .cine.docked .cine-stage::after { opacity:.6 }  /* the headline is gone: let the island through */
 .cine-copy { position:relative; z-index:1; padding-block:1rem clamp(6rem,14svh,10rem); color:var(--white); --link:var(--white); --ink:var(--coal) }
@@ -772,22 +779,25 @@ footer.flush { margin-top:0 }   /* not main:has(.night): the browser would check
 .night-map { position:relative; isolation:isolate; container-type:inline-size; margin-inline:calc(var(--gap) * -1) }
 .night-map img { display:block; width:100%; height:auto }
 .night-map picture { position:relative; z-index:-1; display:block }   /* its mask must not cover the names */
-.night ul { display:flex; flex-wrap:wrap; gap:.5rem; margin:0; padding:0 var(--gap); list-style:none }
-.night li a { gap:.55rem; padding:.3rem .95rem .3rem .4rem; border:1px solid var(--board-line); border-radius:999px; color:var(--white); font-weight:600; text-decoration:none; transition:background-color .2s,border-color .2s }
-.night b { display:grid; place-items:center; min-width:2.1rem; height:2.1rem; padding:0 .4rem; border-radius:999px; background:var(--sun); color:var(--coal); font-variant-numeric:tabular-nums }
-.night li a:is(:hover,:focus-visible) { background:var(--board); border-color:var(--sun) }
-/* On a phone the names stand below the picture; the glow of each area stays on it. */
-.night li a::before { content:""; position:absolute; left:calc(var(--x) * 1cqw); top:calc(var(--y) * .83cqw); width:1.1rem; height:1.1rem; margin:-.55rem; border-radius:50%; background:radial-gradient(circle,#fff3c4 12%,var(--sun) 30%,rgb(255 199 44 / .28) 46%,transparent 70%); pointer-events:none }
-.night li a:is(:hover,:focus-visible)::before { width:2.4rem; height:2.4rem; margin:-1.2rem }
-@media (max-width:59.99rem) { .night li:nth-child(n+13) { display:none } .night-map { margin-top:-1.5rem } .night-map picture { display:block; margin-bottom:-1.5rem } }
+.night ul { margin:0; padding:0; list-style:none }
+.night li a { position:absolute; left:calc(var(--x) * 1cqw); top:calc(var(--y) * .83cqw); display:grid; place-items:center; width:44px; height:44px; margin:-22px; color:var(--white); font-weight:600; text-decoration:none }
+.night b { display:grid; place-items:center; border-radius:999px; background:var(--sun); color:var(--coal); font-variant-numeric:tabular-nums }
+.night li a::before { content:""; position:absolute; left:50%; top:50%; border-radius:50%; background:radial-gradient(circle,rgb(255 199 44 / .55),transparent 68%); transition:width .2s,height .2s,margin .2s }
+/* Below 60rem only lights: the first tap says the name, the second opens its jobs (app.js). */
+@media (max-width:59.99rem) {
+  .night-map { margin-top:-1.5rem; margin-bottom:-1.5rem; cursor:pointer }
+  .night li a::before { width:1.5rem; height:1.5rem; margin:-.75rem; background:radial-gradient(circle,#fff3c4 14%,var(--sun) 30%,rgb(255 199 44 / .4) 42%,transparent 70%) }
+  .night li a:is(.lit,:focus-visible) { z-index:3 }
+  .night li a:is(.lit,:focus-visible)::before { width:2.8rem; height:2.8rem; margin:-1.4rem }
+  .night :is(b,li span) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .night li a:is(.lit,:focus-visible)::after { content:attr(data-name); position:absolute; top:calc(50% + 1.35rem); left:calc(clamp(6rem,var(--x) * 1cqw,100cqw - 6rem) - var(--x) * 1cqw + 22px); translate:-50% 0; padding:.35rem .8rem; border-radius:.5rem; background:var(--sun); color:var(--coal); white-space:nowrap }
+}
 @media (min-width:60rem) {
   .night .wrap { display:grid; grid-template-columns:minmax(0,1fr) 50rem; align-items:start }
   .night-text { padding-top:4rem }
   .night-map { margin:-3.5rem -4rem -3rem -3rem }
-  .night ul { display:block; padding:0 }
-  .night li a { position:absolute; left:calc(var(--x) * 1cqw); top:calc(var(--y) * .83cqw); width:44px; height:44px; margin:-22px; padding:0; justify-content:center; border:0; background:none }
-  .night li a:is(:hover,:focus-visible) { background:none; z-index:2 }
-  .night li a::before { left:50%; top:50%; width:3.6rem; height:3.6rem; margin:-1.8rem; background:radial-gradient(circle,rgb(255 199 44 / .55),transparent 68%) }
+  .night li a:is(:hover,:focus-visible) { z-index:2 }
+  .night li a::before { width:3.6rem; height:3.6rem; margin:-1.8rem }
   .night li a:is(:hover,:focus-visible)::before { width:5.4rem; height:5.4rem; margin:-2.7rem }
   .night b { position:relative; min-width:1.75rem; height:1.75rem; font-size:.875rem; transition:transform .25s var(--ease) }
   .night li a:is(:hover,:focus-visible) b { transform:scale(1.25) }
@@ -807,11 +817,13 @@ footer.flush { margin-top:0 }   /* not main:has(.night): the browser would check
   .js .night:not(.seen) picture { --lit:0% }
   .js .night:not(.seen) li { opacity:0 }
   .night.seen .night-plane { position:absolute; left:0; top:0; width:3px; height:3px; border-radius:50%; background:#fff; box-shadow:0 0 6px 2px rgb(255 244 214 / .9),0 0 18px 5px rgb(255 226 160 / .35); animation:land-night 11s 1.5s linear infinite backwards; pointer-events:none }
+  .night.seen .night-plane.fr { animation:land-night-fr 13s 6s linear infinite backwards }
   .foot-strip i { position:absolute; left:50%; bottom:0; width:46%; aspect-ratio:1/1.05; margin-left:-23%; opacity:0; background:#060a0c; filter:blur(5px); clip-path:polygon(50% 0,53% 6%,54% 34%,98% 62%,98% 68%,54% 55%,53% 82%,66% 92%,66% 96%,50% 92%,34% 96%,34% 92%,47% 82%,46% 55%,2% 68%,2% 62%,46% 34%,47% 6%); pointer-events:none }
   .foot-strip.seen i { animation:roll-out 3.4s .2s cubic-bezier(.35,.05,.6,1) }
 }
 @keyframes shutter-left { from { transform:perspective(14rem) rotateY(172deg) } }
 @keyframes shutter-right { from { transform:perspective(14rem) rotateY(-172deg) } }
+@keyframes land-night-fr { 0% { transform:translate(38cqw,4.3cqw); opacity:0 } 6% { opacity:1 } 62% { transform:translate(61cqw,12.3cqw) } 84% { transform:translate(71cqw,15.8cqw); opacity:1 } 90%,100% { transform:translate(74cqw,16.9cqw); opacity:0 } }
 @keyframes land-night { 0% { transform:translate(-2cqw,61.1cqw); opacity:0 } 6% { opacity:1 } 62% { transform:translate(25cqw,57.3cqw) } 84% { transform:translate(35cqw,55.9cqw); opacity:1 } 90%,100% { transform:translate(36cqw,55.7cqw); opacity:0 } }
 @keyframes roll-out { 0% { transform:translateY(70%) scale(1.25); opacity:0 } 15% { opacity:.55 } 70% { opacity:.5 } 100% { transform:translateY(-190%) scale(.55); opacity:0 } }
 
@@ -947,14 +959,6 @@ a,button,summary,label { -webkit-tap-highlight-color:transparent }
   .wrap.listing > .front { flex-basis:calc(100% + 2 * var(--out)) }
   .wrap.listing > :is(.mini,.filters):not([open]) { flex-basis:calc(50% - .5rem) }
   .wrap.listing > .search { position:sticky; top:.5rem; z-index:6; box-shadow:0 0 0 .5rem var(--paper) } .wrap.listing:has(.filters[open]) > .search { position:static }
-}
-@media (max-width:59.99rem) {
-  .night-map picture { cursor:pointer }
-  .night li a.lit { background:var(--board); border-color:var(--sun) }
-  .night li a.lit::before { width:3.4rem; height:3.4rem; margin:-1.7rem }
-  /* its name on the map, next to its light */
-  .night li a.lit span { position:relative }
-  .night li a.lit::after { content:attr(data-name); position:absolute; z-index:3; left:calc(var(--x) * 1cqw); top:calc(var(--y) * .83cqw + 1.5rem); translate:-50% 0; padding:.2rem .7rem; border-radius:.5rem; background:var(--sun); color:var(--coal); font-size:.9375rem; white-space:nowrap }
 }
 /* A phone held sideways: little height, so one row on top and a flat roof. */
 @media (max-height:30rem) and (min-width:36rem) and (max-width:68.7em) {

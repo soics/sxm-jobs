@@ -965,15 +965,15 @@
     });
     for (const digit of digits) observer.observe(digit);
   }
-  // On a phone the night map itself can be tapped: the nearest district lights up and says its name; a second tap opens its jobs.
+  // On a phone the night map shows only lights: a tap lights the nearest district and says its name, a second tap opens its jobs.
   const map = $('.night-map');
   map?.addEventListener('click', e => {
-    if (e.target.closest('a') || matchMedia('(min-width:60rem)').matches) return;
+    if (matchMedia('(min-width:60rem)').matches || !e.detail) return;   // no detail: Enter on a link, which already shows its name
     const box = map.getBoundingClientRect(), far = a => { const s = getComputedStyle(a); return Math.hypot(s.getPropertyValue('--x') / 100 * box.width - e.clientX + box.x, s.getPropertyValue('--y') * .0083 * box.width - e.clientY + box.y); };
-    if (e.clientY - box.y > box.width * .83) return;
-    const links = [...map.querySelectorAll('li a')].filter(a => a.offsetParent), best = links.reduce((a, b) => far(b) < far(a) ? b : a);
-    if (best.classList.contains('lit')) return best.click();
-    for (const a of links) a.classList.toggle('lit', a === best);
+    const links = [...map.querySelectorAll('li a')], best = links.find(a => a.matches('.lit') && a.contains(e.target)) || links.reduce((a, b) => far(b) < far(a) ? b : a);
+    e.preventDefault();
+    if (best.classList.contains('lit')) location.href = best.href;
+    else for (const a of links) a.classList.toggle('lit', a === best);
   });
   // Pictures that come to life the first time they are really on screen; the movement itself is in style.css.
   const wakes = all('.night,.foot-strip,.street');
