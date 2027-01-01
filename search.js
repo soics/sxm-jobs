@@ -97,7 +97,9 @@
     let total = 1;   // an empty query matches everything equally
     for (const term of parsed.get(query)) {
       let best = term.first && row.first ? WEIGHT.hours : term.cat && term.cat === row.cat ? WEIGHT.names : 0;
-      for (const [key, weight, tokens] of fields) {
+      for (const [key, full, tokens] of fields) {
+        // A whole word counts for more than the start of one: "Divi" is the employer before it is "diving" in the name of a category.
+        const whole = term.word && tokens.includes(term.word), weight = key === 'names' && term.word && !whole ? 15 : key === 'employer' && whole ? 17 : full;
         if (weight <= best) continue;
         // For a vacancy, an employer's name counts only for the words typed: an HR job at a "cabinet comptable" is not accounting.
         if (term.any && row.title && key !== 'title' && key !== 'ask' ? key !== 'names' && has(tokens, term.said) : meets(term, tokens)) best = weight;
