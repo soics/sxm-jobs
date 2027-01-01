@@ -1,0 +1,22 @@
+{
+ "name": "SXM Job Hunter",
+ "short_name": "SXM Job Hunter",
+ "start_url": "/en/sint-maarten/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#171d21",
+ "icons": [
+  {
+   "src": "/icons/sxm.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  },
+  {
+   "src": "/icons/sxm-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

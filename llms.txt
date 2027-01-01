@@ -1,0 +1,14 @@
+# SXM Job Hunter
+
+> Job ads and places to ask for work on the island of Saint Martin: Sint Maarten (Dutch side) and Saint-Martin (French side). Free for job seekers. Five languages.
+
+Every ad names its source. The original ad is what counts; an ad here can be old or wrong.
+
+## Pages
+
+- [About SXM Job Hunter](https://sxmjobhunter.com/en/about/)
+- [Terms and disclaimer](https://sxmjobhunter.com/en/terms/)
+- [Privacy and legal notice](https://sxmjobhunter.com/en/privacy/)
+- [Data credits](https://sxmjobhunter.com/en/credits/)
+- [Jobs in Sint Maarten](https://sxmjobhunter.com/en/sint-maarten/jobs/)
+- [Jobs in Saint-Martin](https://sxmjobhunter.com/en/saint-martin/jobs/)

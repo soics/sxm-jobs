@@ -1,0 +1,3 @@
+Source : Insee, répertoire Sirene, https://www.insee.fr/ — données diffusées par l’API Recherche d’entreprises, mise à jour du 13 décembre 2026. La dernière mise à jour Insee des unités légales varie selon la fiche et remonte au plus tard au 11 décembre 2026 dans cet extrait.
+Licence Ouverte / Open Licence 2.0 — https://www.data.gouv.fr/pages/legal/licences/etalab-2-0
+SXM Job Hunter a sélectionné les établissements de Saint-Martin, harmonisé leurs noms et catégories et rapproché les doublons. L’Insee ne valide ni ces modifications ni les offres d’emploi.
