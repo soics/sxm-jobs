@@ -90,17 +90,19 @@
 
   const WEIGHT = { title: 100, ask: 60, names: 20, employer: 10, area: 10, hours: 10 };
   const parsed = new Map(), split = new WeakMap();
-  function score(query, row) {
-    if (!parsed.has(query)) { parsed.clear(); parsed.set(query, parse(query)); }
-    let fields = split.get(row);
-    if (!fields) split.set(row, fields = Object.keys(WEIGHT).map(k => [k, WEIGHT[k], words(row[k])]));
+  const termsOf = query => { if (!parsed.has(query)) { parsed.clear(); parsed.set(query, parse(query)); } return parsed.get(query); };
+  const fieldsOf = row => { if (!split.has(row)) split.set(row, Object.keys(WEIGHT).map(k => [k, WEIGHT[k], words(row[k])])); return split.get(row); };
+  // The words of a query that are the name of an employer with a job in the list: there "divi" is the hotel and not the start of diving.
+  const hiring = (query, rows) => new Set(termsOf(query).map(t => t.word).filter(w => w && rows.some(r => r.title && fieldsOf(r).some(([key, , tokens]) => key === 'employer' && tokens.includes(w)))));
+  function score(query, row, employers) {
+    const fields = fieldsOf(row);
     let total = 1;   // an empty query matches everything equally
-    for (const term of parsed.get(query)) {
+    for (const term of termsOf(query)) {
       let best = term.first && row.first ? WEIGHT.hours : term.cat && term.cat === row.cat ? WEIGHT.names : 0;
       for (const [key, full, tokens] of fields) {
         // A whole word counts for more than the start of one: "Divi" is the employer before it is "diving" in the name of a category.
         const whole = term.word && tokens.includes(term.word), weight = key === 'names' && term.word && !whole ? 15 : key === 'employer' && whole ? 17 : full;
-        if (weight <= best) continue;
+        if (weight <= best || (weight === 15 && employers?.has(term.word))) continue;
         // For a vacancy, an employer's name counts only for the words typed: an HR job at a "cabinet comptable" is not accounting.
         if (term.any && row.title && key !== 'title' && key !== 'ask' ? key !== 'names' && has(tokens, term.said) : meets(term, tokens)) best = weight;
       }
@@ -155,5 +157,5 @@
   }
   // Someone who asks for nothing but work without experience.
   const beginner = query => { const terms = parse(query); return terms.length > 0 && terms.every(t => t.first); };
-  root.SXMJ_SEARCH = { score, correct, anywhere, beginner };
+  root.SXMJ_SEARCH = { score, hiring, correct, anywhere, beginner };
 })(globalThis);

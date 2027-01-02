@@ -1,5 +1,5 @@
 # Found a hole in this site? Thank you for telling me first.
 Contact: mailto:sxmjobhunter@gmail.com
-Expires: 2027-06-30T00:00:00Z
+Expires: 2027-07-01T00:00:00Z
 Preferred-Languages: en, fr, es, nl
 Canonical: https://sxmjobhunter.com/.well-known/security.txt

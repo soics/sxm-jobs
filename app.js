@@ -574,7 +574,7 @@
     return (y.posted || '').localeCompare(x.posted || '');
   }
   function filter(rows, params, jobs) {
-    const query = params.get('q');
+    const query = params.get('q'), employers = query && self.SXMJ_SEARCH.hiring(query, rows.map(r => r.searchRow));
     const cat = params.get('category'), area = params.get('district');
     const pay = params.get('pay'), km = params.get('distance'), buses = params.get('buses');
     const within = (value, limit) => !limit || (value == null ? params.has('unknown') : value <= Number(limit));
@@ -583,7 +583,7 @@
       if (savedPage && !saved.has(j.id)) return false;
       if (!jobs && params.has('has-contact') && !r.biz.contact) return false;
       if ((cat && j.cat !== cat && j.also !== cat) || (area && r.district !== area)) return false;
-      r.score = query ? self.SXMJ_SEARCH.score(query, r.searchRow) : 1;
+      r.score = query ? self.SXMJ_SEARCH.score(query, r.searchRow, employers) : 1;
       if (!r.score) return false;
       if (jobs && (params.has('entry') || params.has('entry-check')) &&
           !(params.has('entry') && j.first === 'yes') &&
@@ -962,6 +962,7 @@
   // The browser's own bubble covers the next question and goes away by itself: the same words stand under the field instead.
   const complaint = el => { const at = el.closest('label').querySelector('.wrong') ?? node('small', null, 'wrong'); at.id = 'wrong-' + el.name; at.setAttribute('role', 'alert'); return at; };
   const checked = el => {
+    if (el.required || el.name === 'pay') checkField(el);   // back from another page the browser fills the form in without a word
     const at = complaint(el);
     at.textContent = el.validationMessage;
     el.setAttribute('aria-invalid', String(!el.validity.valid));
@@ -977,15 +978,30 @@
     mail.href = mail.href.split('?')[0] + '?subject=' + encodeURIComponent('SXM Job Hunter: ' + post.elements.job.value.trim()) + '&body=' + encodeURIComponent(written().replace(/\n/g, '\r\n'));
   });
   // Only in a build with the listing switch (build.py, LISTINGS): the ad goes to the server and waits there. The email link stays.
+  // Cloudflare's check that a person is sending. It is fetched with the first thing typed or chosen, or with the send button where the browser filled the form in again: who only reads the page or walks over it with the Tab key never meets it. Its answer stays out of the form: it is no part of the written message.
+  const human = $('#post-human'); let widget, asked = !human;
+  const askHuman = () => {
+    if (asked) return;
+    asked = true;
+    const script = node('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload = () => { widget = turnstile.render(human, { sitekey: human.dataset.key, language: lang === 'ht' ? 'fr' : lang, theme: $('.look')?.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark', size: 'flexible', 'response-field': false,
+      callback: () => { const said = $('#post-sent'); if (said.textContent === text('listing_human')) said.hidden = true; } }); };   // it speaks no Haitian Creole
+    document.head.append(script);
+  };
+  post?.addEventListener('input', askHuman);
   const sendAd = async button => {
-    const said = $('#post-sent'), at = post.elements;
+    const said = $('#post-sent'), at = post.elements, token = widget && turnstile.getResponse(widget);
+    said.hidden = false;
+    askHuman();
+    if (!token) { said.textContent = text('listing_human'); return; }
     const ad = Object.fromEntries([...at].filter(el => el.name).map(el => [el.name, el.value]));
-    Object.assign(ad, { lang, title: ad.job, side: at.side.value === 'Saint-Martin' ? 'fr' : 'nl', hours: ['full', 'part', 'shift'][at.hours.selectedIndex], proof: ['mail', 'call', 'page'][at.check.selectedIndex] });
+    Object.assign(ad, { 'cf-turnstile-response': token, lang, title: ad.job, side: at.side.value === 'Saint-Martin' ? 'fr' : 'nl', hours: ['full', 'part', 'shift'][at.hours.selectedIndex], proof: ['mail', 'call', 'page'][at.check.selectedIndex] });
     button.disabled = true;
     const ok = await fetch('/api/listing', { method:'POST', body:JSON.stringify(ad) }).then(r => r.status === 202, () => false);
     button.disabled = ok;
+    if (!ok) turnstile.reset(widget);   // an answer counts once
     said.textContent = text(ok ? 'listing_sent' : 'listing_failed');
-    said.hidden = false;
   };
   post?.addEventListener('submit', async e => {
     e.preventDefault();

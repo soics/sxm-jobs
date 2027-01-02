@@ -14,6 +14,13 @@ try {
 } catch { /* Storage is blocked: dark. */ }
 
 document.documentElement.classList.add('script');   // what needs a script may show from the first paint
+// A job whose closing day is over on the island (build.py, ends) never shows, not even before app.js has looked and counted it out.
+const over = (document.currentScript?.dataset.ends ?? '').split(' ').filter(day => day && day < new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10));
+if (over.length && document.adoptedStyleSheets) {
+  const sheet = new CSSStyleSheet();
+  sheet.insertRule(over.map(day => `html:not(.js) .entry:has([data-closes="${day}"])`).join() + '{display:none!important}');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+}
 
 // The address of our own list this tab was on just before this page, or ''. Asked before the first paint, so the way back never changes its name in sight.
 const depth = history.length;

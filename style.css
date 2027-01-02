@@ -59,14 +59,17 @@ small,.meta,footer { color:var(--muted); font-size:.9375rem }
 .primary { background:var(--sun); color:var(--coal); border:2px solid var(--sun); border-radius:999px; justify-content:center; font-weight:750; padding:.6rem 1.3rem; text-decoration:none }
 .primary:hover { background:var(--sun-soft); border-color:var(--sun-soft) }
 .primary:disabled { opacity:1 }
+/* A link as quiet as the other buttons: what comes next, not what to do first. */
+.pill { display:inline-block; margin:.2rem 0 1rem; border:2px solid var(--edge); border-radius:999px; background:var(--card); color:var(--ink); padding:.55rem 1.3rem; font-weight:650; text-decoration:none }
+.pill:hover { background:var(--tint) }
 /* The poster's "Search ↗": a drawn arrow, never an emoji. */
 .search .primary::after,.destinations a::after { content:""; width:.7em; height:.7em; flex:none; background:currentColor; mask:url(icons/arrow.svg) center/contain no-repeat }
 
 /* Header: the wordmark, and a switch between the two sides under their own flags. */
 header { position:relative; border-bottom:1px solid var(--line) }
 /* The runway lights of the footer begin here: a row along the edge, and one flash that runs in towards the page as it opens. */
-header:not(.front)::before,header:not(.front)::after { content:""; position:absolute; z-index:1; inset:auto 0 -4px; height:7px; pointer-events:none; background:radial-gradient(circle,var(--sun) 0 1.2px,transparent 3.2px) center/44px 7px repeat-x }
-header:not(.front)::before { opacity:.55 }
+header:not(.front)::before,header:not(.front)::after,.cine::after { content:""; position:absolute; z-index:1; inset:auto 0 -4px; height:7px; pointer-events:none; background:radial-gradient(circle,var(--sun) 0 1.2px,transparent 3.2px) center/44px 7px repeat-x }
+header:not(.front)::before,.cine::after { opacity:.55 }
 header:not(.front)::after { background-image:radial-gradient(circle,#fff 0 1.6px,var(--sun) 2px,transparent 3.5px); mask:linear-gradient(90deg,transparent,#000 45%,#000 55%,transparent) 130% 0/22% 100% no-repeat }
 @media (prefers-reduced-motion:no-preference) { header:not(.front)::after { animation:lamps 1.5s .3s cubic-bezier(.3,0,.5,1) both } }
 @keyframes lamps { from { mask-position:-40% 0 } to { mask-position:140% 0 } }
@@ -203,6 +206,7 @@ label select,label input,.fields label small { font-weight:400 }
 /* The divider hangs just left of its item, so on a new line it falls outside the list and is cut off. */
 .facts li + li { position:relative }
 .facts li + li::before { content:""; position:absolute; left:-.5rem; top:.15em; bottom:.15em; width:1px; background:var(--line) }
+.where,.detail li { text-wrap:pretty }
 .where span:first-child { color:var(--ink); font-weight:650 }
 .job {
   grid-template-columns:minmax(0,1fr) fit-content(20rem) auto;  /* some pay lines are whole sentences */
@@ -339,6 +343,7 @@ footer { margin-top:2.5rem; background:var(--night); color:var(--board-muted); o
 .foot-scene .stars { stroke:#dfeaf0; stroke-width:2.2; stroke-linecap:round; opacity:var(--dark,1) }
 .foot-scene .cloud { stroke:rgb(var(--low,124 204 246) / .17); stroke-width:7; stroke-linecap:round }
 .foot-scene .sun { fill:var(--sun) }
+@supports (color:color-mix(in srgb,red max(0%,calc((1 - .5) * 100%)),blue)) { .foot-scene .sun { fill:color-mix(in srgb,#e4ebee max(0%,calc((var(--dark,0) - .5) * 200%)),var(--sun)) } }   /* after sunset it is the moon */
 .foot-scene .far { fill:#2c4351 } .foot-scene .mid { fill:#1f333e } .foot-scene .near { fill:#14252e }
 .foot-scene :is(.far,.mid,.near) { stroke:rgb(var(--low,124 204 246) / .4); stroke-width:1.2; stroke-linejoin:round }
 .dim,.bright { fill:none; stroke:var(--sun-soft); stroke-linecap:round; stroke-width:3.4 } .dim { stroke-width:2; opacity:.7 } .hull { fill:#c3ced3 }   /* drawn through <use>: a rule that starts at .foot-scene does not reach in there */
@@ -448,7 +453,7 @@ html:not(.script) [data-js] { visibility:hidden }
     .entry { background:linear-gradient(90deg,var(--tint),transparent 85%) no-repeat 0 0 / 0 100%; transition:background-size 320ms var(--ease),border-color 200ms,box-shadow 200ms var(--ease),translate 200ms var(--ease) }
     .entry:hover { background-size:100% 100% }
   }
-  .primary:active,button:active { transform:translateY(1px) scale(.985) }
+  .primary:active,.pill:active,button:active { transform:translateY(1px) scale(.985) }
   .mast a:not(.lang a,.brand) { position:relative }
   .mast a:not(.lang a,.brand)::after { content:""; position:absolute; inset:auto 0 0; height:2px; background:var(--side); transform:scaleX(0); transform-origin:left; transition:transform 160ms var(--ease) }
   .mast a:not(.lang a,.brand):is(:hover,:focus-visible)::after { transform:scaleX(1) }
@@ -526,12 +531,6 @@ table { font-variant-numeric:tabular-nums }
 @keyframes lower { from { transform:perspective(40rem) rotateX(-55deg); opacity:.2 } }
 @keyframes flutter { 25% { transform:perspective(6rem) rotateY(24deg) skewY(-3deg) } 50% { transform:perspective(6rem) rotateY(-16deg) skewY(3deg) } 75% { transform:perspective(6rem) rotateY(9deg) } }
 @keyframes focus { 30% { transform:scale(.82) } 60% { transform:scale(1.14) } }
-/* Reserve the static list during expiry checks. Reveal it even if the script fails. */
-@media (scripting:enabled) {
-  html:not(.js) #results .entry:has([data-closes]),
-  html:not(.js) #results .entry:has([data-closes]) ~ .entry { animation:checking 800ms step-end }
-}
-@keyframes checking { from { visibility:hidden } to { visibility:visible } }
 
 /* Trust markup: safety note, scam line, quiet empty pay on detail pages. */
 .warn { border-left:6px solid var(--side); background:var(--tint); padding:.75rem 1rem; margin:.8rem 0 }
@@ -651,6 +650,7 @@ html:not(.dusk) .by-night, .dusk .by-day { display:none }
 .cine-copy { position:relative; z-index:1; padding-block:1rem clamp(6rem,14svh,10rem); color:var(--white); --link:var(--white); --ink:var(--coal) }
 .scroll-cue { display:none; margin-left:.75rem; font-weight:650; text-shadow:0 1px 5px #000 }
 .cine.live:not(.docked) .scroll-cue { display:inline-block }
+@media (prefers-reduced-motion:no-preference) { .scroll-cue::before { animation:cue 1.3s 4s ease-in-out 3 } @keyframes cue { 50% { translate:0 .3em } } }   /* three nods, for whoever still waits */
 .scroll-cue::before { content:""; display:inline-block; width:.5em; height:.5em; margin:0 .6em .2em 0; border:solid var(--sun); border-width:0 2px 2px 0; transform:rotate(45deg) }
 @media (max-width:42rem) {
   .scroll-cue { position:absolute; right:0; bottom:calc(100% + .5rem); margin:0; padding:.35rem .7rem; border-radius:1rem; background:rgb(8 22 30 / .8); font-size:.875rem }
@@ -712,10 +712,10 @@ html:not(.dusk) .by-night, .dusk .by-day { display:none }
 .toolbar select { padding-inline:.4rem }
 .filters summary { padding:.65rem 0 }
 /* The same small arrow as the language menu, in place of the browser's triangle. */
-:is(.mini,.filters) > summary { display:flex; align-items:center; gap:.65rem; list-style:none } :is(.mini,.filters) > summary::-webkit-details-marker { display:none }
-:is(.mini,.filters) > summary::after { content:""; width:.45rem; height:.45rem; margin-top:-.25rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
-:is(.mini,.filters)[open] > summary::after { margin-top:.2rem; transform:rotate(225deg) }
-@media (prefers-reduced-motion:no-preference) { :is(.mini,.filters) > summary::after { transition:transform 180ms var(--ease) } }
+:is(.mini,.filters,.quiet) > summary { display:flex; align-items:center; gap:.65rem; list-style:none } :is(.mini,.filters,.quiet) > summary::-webkit-details-marker { display:none }
+:is(.mini,.filters,.quiet) > summary::after { content:""; width:.45rem; height:.45rem; margin-top:-.25rem; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) }
+:is(.mini,.filters,.quiet)[open] > summary::after { margin-top:.2rem; transform:rotate(225deg) }
+@media (prefers-reduced-motion:no-preference) { :is(.mini,.filters,.quiet) > summary::after { transition:transform 180ms var(--ease) } }
 .applied { scroll-margin-top:5rem }
 .detail .where a { display:inline }
 .detail .gate .row { justify-content:flex-start; color:var(--muted); overflow-wrap:anywhere }
@@ -731,6 +731,7 @@ html:not(.dusk) .by-night, .dusk .by-day { display:none }
   .wrap.listing > .tabs { grid-column:1; margin:1rem 0 }
   .wrap.listing > .search { grid-column:2 }
   .wrap.listing > .intro { margin-top:.3rem }
+  .wrap.listing > .filters[open] { margin-top:0 } .wrap.listing > .filters[open] > summary { margin-left:calc(50% + .75rem) }   /* the switch stays under the pointer that opened it */
 }
 #results[aria-busy] { opacity:.65 }
 #results.pending::before,#results.pending::after {
@@ -817,7 +818,7 @@ main { overflow-x:clip }
   :root:not([data-theme="light"]) .pane img { filter:brightness(0) opacity(.8) }
 }
 /* No house alone at the end of the street: a row of four instead of five or three, or three instead of four. */
-@media (min-width:71rem) { .street:has(> :nth-child(5n+1):last-child) { grid-template-columns:repeat(4,1fr) } }
+@media (min-width:71rem) { .street:has(> :nth-child(5n+1):last-child) { grid-template-columns:repeat(4,1fr) } .street:has(> :nth-child(12):last-child) { grid-template-columns:repeat(6,1fr) } }
 @media (min-width:56.9rem) and (max-width:70.99rem) { .street:has(> :nth-child(4n+1):last-child) { grid-template-columns:repeat(3,1fr) } }
 @media (min-width:42.7rem) and (max-width:56.89rem) { .street:has(> :nth-child(3n+1):last-child) { grid-template-columns:repeat(4,1fr) } }
 @media (max-width:30rem) { .house:last-child:nth-child(odd) { grid-column:1/-1 } }
@@ -843,7 +844,7 @@ main { overflow-x:clip }
 .latest { display:grid; column-gap:clamp(2rem,5vw,4rem) }
 @media (min-width:1000px) {
   .latest { grid-template-columns:1fr 1fr }
-  .latest .job { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title save" "where save" "facts save" "pay pay" "badge date"; align-content:start }
+  .latest .job { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title save" "where save" "facts date" "pay pay" "badge badge"; align-content:start }
   .latest .job .pay { text-align:left }
   .latest .actions .badge { justify-self:start }
   .latest .job [data-save] { align-self:start }
@@ -859,6 +860,7 @@ main { overflow-x:clip }
 .post-form textarea { font:inherit; color:inherit; background:var(--card); border:2px solid var(--edge); border-radius:6px; padding:.55rem .8rem; min-height:7.5rem; resize:vertical; width:100% }
 .post-form :is(small,textarea) { font-weight:400 }
 .post-form :user-invalid,.post-form [aria-invalid="true"] { border-color:var(--side) }
+#post-human:empty { display:none }
 .post-form .wrong { color:var(--link); font-size:.9375rem; font-weight:600 }
 
 /* The end of the home page: the island after dark (tools/hero/nightmap.py), one light for every building. It fades into the
@@ -874,6 +876,7 @@ footer.flush { margin-top:0 }   /* not main:has(.night): the browser would check
 .night ul { margin:0; padding:0; list-style:none }
 .night li a { position:absolute; left:calc(var(--x) * 1cqw); top:calc(var(--y) * .83cqw); display:grid; place-items:center; width:44px; height:44px; margin:-22px; color:var(--white); font-weight:600; text-decoration:none }
 .night-said { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (min-width:60rem) { .taps { display:none } }   /* there one tap or click is enough (app.js) */
 .night .quiet { grid-column:1/-1; margin:0; padding-bottom:1.5rem; position:relative; z-index:1 } .night .quiet summary { color:var(--white) }
 .night .quiet div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); column-gap:2rem }
 .night .quiet a { color:var(--white); border-color:var(--board-line) } .night .quiet small { color:var(--board-muted) }
@@ -953,7 +956,8 @@ footer.flush { margin-top:0 }   /* not main:has(.night): the browser would check
 }
 .detail ul.contacts { list-style:none; display:flex; flex-wrap:wrap; gap:.6rem; padding:0 }
 ul.contacts li { min-width:0 }
-.gate h3 { margin:1.4rem 0 .6rem }
+.detail section :is(ul,p) + h3,.gate h3 { margin:1.4rem 0 .6rem }
+.detail .where + .start-area { margin-top:1rem }
 #post-message textarea { display:block; width:100%; margin-top:.5rem; padding:.8rem; color:var(--ink); background:var(--tint); font:400 1rem/1.5 var(--body) }
 [data-pagination] { justify-content:center; gap:.6rem; margin-block:1.5rem }
 [data-pagination] a { color:var(--coal); background:var(--sun); border-color:transparent; text-decoration:none; box-shadow:0 3px 0 #b77700 }
